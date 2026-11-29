@@ -287,6 +287,7 @@ const SPR = new Map(); // soldier sprite cache
 const $ = s => document.querySelector(s);
 const R = Math.random;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
 const hyp = Math.hypot;
 function angDiff(a, b) { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -369,7 +370,7 @@ function applyFactions(stage) {
 function DIFF(s) {
   return {
     eSpawn: Math.max(2.2, 7.4 - 0.5 * (s - 1)),
-    eMult: 1 + 0.19 * (s - 1),
+    eMult: 1 + 0.22 * (s - 1),
     eCap: Math.min(330, (30 + 7 * s) * POP),
     eTypes: ['sword', ...(s >= 2 ? ['spear'] : []), ...(s >= 3 || (enemyFaction(s).weights || {}).archer ? ['archer'] : []), ...(s >= 5 || (enemyFaction(s).weights || {}).knight ? ['knight'] : [])],
     towers: Math.min(5, Math.floor(s / 2)),
@@ -384,17 +385,17 @@ function DIFF(s) {
 function PLAYER() {
   const u = save.up;
   return {
-    heroHp: 320 * (1 + 0.25 * u.hp), heroAtk: 30 * (1 + 0.2 * u.atk), heroSpd: 140 * (1 + 0.06 * (u.horse || 0)), regen: 1 + 0.5 * (u.medic || 0),
+    heroHp: 320 * (1 + 0.25 * u.hp), heroAtk: 30 * (1 + 0.2 * u.atk), heroSpd: 178 * (1 + 0.06 * (u.horse || 0)), regen: 1 + 0.5 * (u.medic || 0),
     followR: 230 * (1 + 0.15 * u.command), cap: (36 + 6 * u.command) * POP,
     spawn: 5.4 * Math.pow(0.88, u.barracks), hpM: 1 + 0.12 * u.drill, atkM: 1 + 0.08 * u.drill,
     types: ['sword', ...(u.spear ? ['spear'] : []), ...(u.archer ? ['archer'] : []), ...(u.knight ? ['knight'] : [])],
   };
 }
 const TYPES = {
-  sword: { hp: 60, atk: 9, reach: 9, cd: 0.85, spd: 72, r: 9, aggro: 190, w: 4, gold: 3 },
-  spear: { hp: 72, atk: 8, reach: 24, cd: 1.05, spd: 64, r: 9, aggro: 190, w: 3, gold: 3 },
-  archer: { hp: 40, atk: 7, reach: 230, cd: 1.7, spd: 66, r: 8, aggro: 260, w: 3, gold: 4, ranged: true },
-  knight: { hp: 140, atk: 15, reach: 11, cd: 1.0, spd: 116, r: 12, aggro: 230, w: 2, gold: 6 },
+  sword: { hp: 60, atk: 9, reach: 9, cd: 0.85, spd: 98, r: 9, aggro: 190, w: 4, gold: 3 },
+  spear: { hp: 72, atk: 8, reach: 24, cd: 1.05, spd: 88, r: 9, aggro: 190, w: 3, gold: 3 },
+  archer: { hp: 40, atk: 7, reach: 230, cd: 1.7, spd: 90, r: 8, aggro: 260, w: 3, gold: 4, ranged: true },
+  knight: { hp: 140, atk: 15, reach: 11, cd: 1.0, spd: 150, r: 12, aggro: 230, w: 2, gold: 6 },
 };
 function pickType(list, wts) {
   const W = t => (wts && wts[t]) || TYPES[t].w;
@@ -454,7 +455,7 @@ function newBattle(stage) {
   const d = DIFF(stage), p = PLAYER();
   G = {
     stage, d, p, t: 0, units: [], structs: [], obst: [], arrows: [], fx: [], decals: [], texts: [], sparks: [],
-    gold: 0, kills: 0, lost: 0, heroKills: 0, captured: 0, stance: 'attack', rallyUntil: -1, nid: 1, over: false, result: null, overT: 0,
+    dying: [], hitstop: 0, gold: 0, kills: 0, lost: 0, heroKills: 0, captured: 0, stance: 'attack', rallyUntil: -1, nid: 1, over: false, result: null, overT: 0,
     heroDead: 0, deaths: 0, count: [0, 0], waveT: 0, incomeT: 0, banner: null, shake: 0, general: null, generalT: 0,
     tips: [], cam: { x: 0, y: 0 }, paused: false
   };
@@ -586,7 +587,7 @@ function spawnGeneral() {
   const g = {
     id: G.nid++, team: 1, type: 'general', hero: true, general: true, name: `${enemyFaction(s).name} 장수 ${GENERAL_NAMES[(s - 3) % GENERAL_NAMES.length]}`, beard: true,
     x: G.ec.x - 120, y: G.ec.y, vx: 0, vy: 0, r: 14, hp: 420 + 150 * s, maxHp: 420 + 150 * s, atk: 20 * m, reach: 42,
-    cd: 0, cdMax: 0.75, spd: 108, face: Math.PI, swing: 0, swingDir: 1, alive: true, retarget: 0, target: null, goal: null,
+    cd: 0, cdMax: 0.75, spd: 140, face: Math.PI, swing: 0, swingDir: 1, alive: true, retarget: 0, target: null, goal: null,
     hitFlash: 0, rage: 0, stun: 0, retreat: false, aggro: 250, following: false
   };
   G.general = g; G.units.push(g);
@@ -878,7 +879,7 @@ function avoid(u, dx, dy) {
 function moveToward(u, x, y, dt, sp) {
   let dx = x - u.x, dy = y - u.y; const d = hyp(dx, dy) || 1; dx /= d; dy /= d;
   [dx, dy] = avoid(u, dx, dy);
-  const k = Math.min(1, dt * 7);
+  const k = Math.min(1, dt * 9);
   u.vx += (dx * sp - u.vx) * k; u.vy += (dy * sp - u.vy) * k;
   if (!u.target) u.face += angDiff(Math.atan2(u.vy, u.vx), u.face) * Math.min(1, dt * 8);
 }
@@ -886,6 +887,9 @@ function brake(u, dt) { const k = 1 - Math.min(1, dt * 10); u.vx *= k; u.vy *= k
 
 function updateUnit(u, dt) {
   u.cd -= dt; u.swing = Math.max(0, u.swing - dt); u.hitFlash = Math.max(0, u.hitFlash - dt); u.rage = Math.max(0, u.rage - dt);
+  u.hurtT = Math.max(0, (u.hurtT || 0) - dt); u.blockT = Math.max(0, (u.blockT || 0) - dt);
+  if (u.pend && u.swing <= SWT - u.pend.fire) resolveAttack(u);
+  if (u.type === 'knight' && (u.vx * u.vx + u.vy * u.vy) > 3600 && R() < dt * 4 && inView(u.x, u.y)) dust(u.x - Math.cos(u.face) * 12, u.y);
   if (u.stun > 0) { u.stun -= dt; brake(u, dt); return; }
   if (u.general) { generalAI(u, dt); return; }
   u.retarget -= dt;
@@ -944,31 +948,58 @@ function generalAI(g, dt) {
 }
 
 /* ---------------- Combat ---------------- */
+const SWT = 0.32;          // soldier attack animation length (wind-up → strike → recover)
+const HSWT = 0.22;         // commander swing length
 function attack(u, t) {
-  u.cd = u.cdMax * (0.85 + R() * 0.3); u.swing = 0.22;
-  let dmg = u.atk * atkMul(u) * (0.85 + R() * 0.3);
-  if (u.type === 'spear' && t.type === 'knight') dmg *= 2.5;
-  if (u.type === 'knight' && !t.kind) dmg *= 1.1;
-  if (t.kind) dmg *= 0.5; // walls hold against massed troops
-  if (u.ranged) { fireArrow(u, t, dmg, u.team); sfxAt('arrow', u.x, u.y, 0.5); }
-  else {
-    hit(t, dmg, u);
-    if (R() < 0.5) sfxAt('hit', u.x, u.y, 0.35);
-    if (inView(t.x, t.y) && G.sparks.length < 160) spark(t.x - Math.cos(u.face) * t.r, t.y - Math.sin(u.face) * t.r, 2);
+  u.cd = u.cdMax * (0.85 + R() * 0.3); u.swing = SWT;
+  let dmg0 = u.atk * atkMul(u) * (0.85 + R() * 0.3);
+  if (u.type === 'spear' && t.type === 'knight') dmg0 *= 2.5;
+  if (u.type === 'knight' && !t.kind) dmg0 *= 1.1;
+  if (t.kind) dmg0 *= 0.5; // walls hold against massed troops
+  // the blow lands at the strike frame, not at the start of the wind-up
+  u.pend = { t, dmg: dmg0, fire: SWT * (u.ranged ? 0.45 : 0.52) };
+}
+function resolveAttack(u) {
+  const P = u.pend; u.pend = null;
+  const t = P.t, dmg = P.dmg;
+  if (!t || t.alive === false || (t.kind && t.hp <= 0)) return;
+  if (u.ranged) { fireArrow(u, t, dmg, u.team); sfxAt('arrow', u.x, u.y, 0.5); return; }
+  if (hyp(t.x - u.x, t.y - u.y) > u.r + t.r + u.reach + 12) return; // target stepped away
+  const a = Math.atan2(t.y - u.y, t.x - u.x), view = inView(t.x, t.y);
+  const hx = t.x - Math.cos(a) * t.r, hy = t.y - Math.sin(a) * t.r - 14;
+  if (t.kind) { hit(t, dmg, u); if (view) streaks(hx, hy + 10, 3, '#ffe9a8', a); return; }
+  // swordsmen sometimes catch the blow on their shield
+  if (t.type === 'sword' && !t.hero && t.stun <= 0 && Math.abs(angDiff(t.face, a + Math.PI)) < 1.2 && R() < 0.22) {
+    t.blockT = 0.22; hit(t, dmg * 0.35, u);
+    if (view) { streaks(hx, hy, 5, '#fff2b0', a + Math.PI); sfxAt('clang', t.x, t.y, 0.45); }
+    return;
   }
+  hit(t, dmg, u);
+  if (t.alive) { t.hurtT = 0.2; t.hurtDir = a; t.vx += Math.cos(a) * 70; t.vy += Math.sin(a) * 70; }
+  if (view && G.sparks.length < 260) { streaks(hx, hy, 2, '#ffe9a8', a); blood(hx, hy, 3, a); }
+  if (R() < 0.5) sfxAt('hit', u.x, u.y, 0.35);
 }
 function swingArc(h) {
-  h.cd = h.cdMax; h.swing = 0.2; h.swingDir = -h.swingDir;
-  G.fx.push({ k: 'slash', x: h.x, y: h.y, a: h.face, dir: h.swingDir, t: 0.2, max: 0.2, r: h.reach + 8, team: h.team });
+  h.combo = (G.t - (h.lastSwing || -9) < 0.65) ? ((h.combo || 0) + 1) % 3 : 0;
+  h.lastSwing = G.t;
+  const spin = h.combo === 2;
+  h.cd = h.cdMax * (spin ? 1.35 : 1); h.swing = HSWT; h.swingDir = h.combo === 1 ? -1 : 1; h.spin = spin;
+  const reach = h.reach * (spin ? 1.18 : 1);
+  G.fx.push({ k: 'slash', x: h.x, y: h.y - 14, a: h.face, dir: h.swingDir, spin, t: 0.24, max: 0.24, r: reach + 6, team: h.team, me: h === G.hero });
   let hits = 0;
-  const mult = (h.rage > 0 ? 1.3 : 1);
-  query(h.x, h.y, h.reach + 20, o => {
+  const mult = (h.rage > 0 ? 1.3 : 1) * (spin ? 1.35 : 1);
+  query(h.x, h.y, reach + 20, o => {
     if (o.team === h.team || !o.alive) return;
-    const d = hyp(o.x - h.x, o.y - h.y); if (d > h.reach + o.r) return;
-    if (Math.abs(angDiff(Math.atan2(o.y - h.y, o.x - h.x), h.face)) > 1.15 && d > o.r + h.r + 4) return;
-    hit(o, h.atk * mult * (0.9 + R() * 0.2), h);
-    if (!o.hero) { const k = 7 / (d || 1); o.x += (o.x - h.x) * k; o.y += (o.y - h.y) * k; }
-    spark(o.x, o.y, 3); hits++;
+    const d = hyp(o.x - h.x, o.y - h.y); if (d > reach + o.r) return;
+    const a = Math.atan2(o.y - h.y, o.x - h.x);
+    if (!spin && Math.abs(angDiff(a, h.face)) > 1.15 && d > o.r + h.r + 4) return;
+    const dmg = h.atk * mult * (0.9 + R() * 0.2);
+    hit(o, dmg, h);
+    if (o.alive) { o.hurtT = 0.22; o.hurtDir = a; }
+    if (!o.hero) { const k = (spin ? 12 : 8) / (d || 1); o.x += (o.x - h.x) * k; o.y += (o.y - h.y) * k; }
+    if (inView(o.x, o.y)) { streaks(o.x - Math.cos(a) * o.r, o.y - 16, 3, '#fff3c0', a); blood(o.x, o.y - 14, 3, a); }
+    if (h === G.hero) addText(o.x + (R() - 0.5) * 10, o.y - 34, Math.round(dmg), spin ? '#ffd23f' : '#ffffff', 0.7, spin ? 16 : 13);
+    hits++;
   });
   for (const s of G.structs) {
     if (s.kind === 'outpost' || s.team === h.team || s.hp <= 0) continue;
@@ -976,7 +1007,7 @@ function swingArc(h) {
   }
   if (h === G.hero) SFX.play(hits ? 'clang' : 'swish', hits ? 1 : 0.6);
   else sfxAt(hits ? 'clang' : 'swish', h.x, h.y, 0.8);
-  if (hits && h === G.hero) G.shake = Math.max(G.shake, 2.5);
+  if (hits && h === G.hero) { G.shake = Math.max(G.shake, spin ? 5 : 2.5); G.hitstop = spin ? 0.075 : 0.045; }
 }
 function hit(t, dmg, src) {
   if (t.kind) {
@@ -993,6 +1024,7 @@ function hit(t, dmg, src) {
 }
 function killUnit(u, src) {
   u.alive = false;
+  if (u !== G.hero && G.dying.length < 160) G.dying.push({ u, t: 0, dir: src && src.x > u.x ? -1 : 1 });
   if (groundCanvas) {
     const g = groundCanvas.getContext('2d'), S = 0.5;
     g.globalAlpha = 0.32; g.fillStyle = '#3b1d14'; g.beginPath(); g.ellipse(u.x * S, u.y * S, u.r * 1.3 * S, u.r * 0.8 * S, R() * TAU, 0, TAU); g.fill();
@@ -1026,7 +1058,7 @@ function destroyStruct(s, src) {
   if (s.kind === 'castle') endBattle(s.team === 1 ? 'win' : 'lose');
 }
 function fireArrow(from, t, dmg, team) {
-  const sp = 430;
+  const sp = 520;
   const d = hyp(t.x - from.x, t.y - from.y), tt = d / sp;
   const tx = t.x + (t.vx || 0) * tt * 0.8 + (R() - 0.5) * d * 0.09, ty = t.y + (t.vy || 0) * tt * 0.8 + (R() - 0.5) * d * 0.09;
   const dd = hyp(tx - from.x, ty - from.y) || 1;
@@ -1146,7 +1178,7 @@ function updateHero(dt) {
   h.rage = Math.max(0, h.rage - dt); h.inv = Math.max(0, h.inv - dt);
   if (h.stun > 0) { h.stun -= dt; brake(h, dt); return; }
   const [mx, my] = moveVec();
-  if (h.dashT > 0) { h.dashT -= dt; h.vx = h.dashDx * 560; h.vy = h.dashDy * 560; if (R() < 0.6) G.sparks.push({ x: h.x, y: h.y, vx: 0, vy: 0, t: 0.25, max: 0.25, col: 'rgba(240,220,170,.6)', s: 6 }); }
+  if (h.dashT > 0) { h.dashT -= dt; h.vx = h.dashDx * 680; h.vy = h.dashDy * 680; if (R() < 0.6) G.sparks.push({ x: h.x, y: h.y, vx: 0, vy: 0, t: 0.25, max: 0.25, col: 'rgba(240,220,170,.6)', s: 6 }); }
   else {
     const sp = h.spd * (h.rage > 0 ? 1.15 : 1);
     const k = Math.min(1, dt * 12);
@@ -1169,6 +1201,7 @@ function updateHero(dt) {
     }
     swingArc(h);
   }
+  if (h.dashT > 0 && R() < 0.7) G.fx.push({ k: 'ghost', x: h.x, y: h.y, t: 0.22, max: 0.22, f: Math.cos(h.face) < 0 ? -1 : 1 });
   if (G.t - h.lastHurt > 4) h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.025 * G.p.regen * dt);
 }
 
@@ -1228,10 +1261,19 @@ function spark(x, y, n, col) {
     G.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0.25 + R() * 0.2, max: 0.45, col: col || '#ffe9a8', s: 2 });
   }
 }
-function addText(x, y, txt, col, dur) { G.texts.push({ x, y, txt, col, t: dur, max: dur }); }
+function addText(x, y, txt, col, dur, size) { G.texts.push({ x, y, txt, col, t: dur, max: dur, size: size || 13 }); }
+// metal sparks fly as short streaks, mostly away from the blow
+function streaks(x, y, n, col, a) {
+  for (let i = 0; i < n; i++) { const d = a + (R() - 0.5) * 1.6, s = 140 + R() * 160; G.sparks.push({ x, y, vx: Math.cos(d) * s, vy: Math.sin(d) * s - 40, t: 0.18 + R() * 0.12, max: 0.3, col, s: 1.6, st: true }); }
+}
+function blood(x, y, n, a) {
+  for (let i = 0; i < n; i++) { const d = a + (R() - 0.5) * 1.2, s = 50 + R() * 90; G.sparks.push({ x, y, vx: Math.cos(d) * s, vy: Math.sin(d) * s - 50, t: 0.35 + R() * 0.2, max: 0.55, col: '#8a1a14', s: 2.2, g: 380 }); }
+}
+function dust(x, y) { G.sparks.push({ x, y, vx: (R() - 0.5) * 30, vy: -15 - R() * 15, t: 0.5, max: 0.5, col: 'rgba(170,150,110,.45)', s: 5, grow: 10 }); }
 function updateFx(dt) {
   for (let i = G.fx.length - 1; i >= 0; i--) { G.fx[i].t -= dt; if (G.fx[i].t <= 0) G.fx.splice(i, 1); }
-  for (let i = G.sparks.length - 1; i >= 0; i--) { const s = G.sparks[i]; s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.9; s.vy *= 0.9; if (s.t <= 0) G.sparks.splice(i, 1); }
+  for (let i = G.sparks.length - 1; i >= 0; i--) { const s = G.sparks[i]; s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; if (s.g) s.vy += s.g * dt; else { s.vx *= 0.9; s.vy *= 0.9; } if (s.grow) s.s += s.grow * dt; if (s.t <= 0) G.sparks.splice(i, 1); }
+  for (let i = G.dying.length - 1; i >= 0; i--) { const d = G.dying[i]; d.t += dt; if (d.t > 1.6) G.dying.splice(i, 1); }
   for (let i = G.texts.length - 1; i >= 0; i--) { const s = G.texts[i]; s.t -= dt; s.y -= 22 * dt; if (s.t <= 0) G.texts.splice(i, 1); }
   G.shake = Math.max(0, G.shake - dt * 20);
   G.hurtFlash = Math.max(0, (G.hurtFlash || 0) - dt);
@@ -1323,6 +1365,7 @@ function render(dt) {
   const vis = [];
   for (const u of G.units) if (u.alive && inView(u.x, u.y, 60)) vis.push(u);
   vis.sort((a, b) => a.y - b.y);
+  for (const d of G.dying) if (inView(d.u.x, d.u.y, 60)) drawDying(d);
   for (const u of vis) drawUnit(u);
   // trees (canopy over units, translucent when hero is near)
   for (const o of G.obst) if (o.kind === 'tree' && inView(o.x, o.y, o.r + 10)) drawTree(o);
@@ -1335,15 +1378,27 @@ function render(dt) {
     const x = a.x, y = a.y - lift;
     ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x - Math.cos(ang) * 10, a.y - Math.sin(ang) * 10); ctx.stroke();
-    ctx.strokeStyle = '#efe1bd'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(ang) * 12, y - Math.sin(ang) * 12 + (p - 0.5) * 6); ctx.stroke();
+    const tilt = Math.atan2(Math.sin(ang) * 12 + (p - 0.5) * 6 * 1.4, Math.cos(ang) * 12);
+    const cx = Math.cos(tilt), cy = Math.sin(tilt);
+    ctx.strokeStyle = '#8a6a3e'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - cx * 14, y - cy * 14); ctx.stroke();
+    ctx.fillStyle = '#d6dadd'; ctx.beginPath(); ctx.moveTo(x + cx * 3, y + cy * 3); ctx.lineTo(x - cx * 1 - cy * 1.8, y - cy * 1 + cx * 1.8); ctx.lineTo(x - cx * 1 + cy * 1.8, y - cy * 1 - cx * 1.8); ctx.fill();
+    ctx.strokeStyle = '#f2ead6'; ctx.lineWidth = 1.2; ctx.beginPath();
+    ctx.moveTo(x - cx * 12, y - cy * 12); ctx.lineTo(x - cx * 15 - cy * 2.5, y - cy * 15 + cx * 2.5);
+    ctx.moveTo(x - cx * 12, y - cy * 12); ctx.lineTo(x - cx * 15 + cy * 2.5, y - cy * 15 - cx * 2.5); ctx.stroke();
   }
   // fx
   for (const f of G.fx) drawFx(f);
-  for (const s of G.sparks) { ctx.globalAlpha = Math.max(0, s.t / s.max); ctx.fillStyle = s.col; ctx.fillRect(s.x - s.s / 2, s.y - s.s / 2, s.s, s.s); }
+  for (const s of G.sparks) {
+    ctx.globalAlpha = Math.max(0, s.t / s.max);
+    if (s.st) { ctx.strokeStyle = s.col; ctx.lineWidth = s.s; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.035, s.y - s.vy * 0.035); ctx.stroke(); }
+    else if (s.grow) { ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, s.s, 0, TAU); ctx.fill(); }
+    else { ctx.fillStyle = s.col; ctx.fillRect(s.x - s.s / 2, s.y - s.s / 2, s.s, s.s); }
+  }
   ctx.globalAlpha = 1;
-  ctx.textAlign = 'center'; ctx.font = '700 13px "Noto Sans KR",sans-serif';
+  ctx.textAlign = 'center';
   for (const t of G.texts) {
+    ctx.font = `700 ${t.size || 13}px "Noto Sans KR",sans-serif`;
     ctx.globalAlpha = Math.min(1, t.t / t.max * 2);
     ctx.fillStyle = '#000'; ctx.fillText(t.txt, t.x + 1, t.y + 1);
     ctx.fillStyle = t.col; ctx.fillText(t.txt, t.x, t.y);
@@ -1401,7 +1456,7 @@ function drawUnit(u) {
   const flip = Math.cos(u.face) < 0 ? -1 : 1;
   const moving = hyp(u.vx, u.vy) > 8;
   const wf = moving ? (((u.walk || 0) * 0.16 / TAU * 8) | 0) % 8 : -1;
-  const sf = u.swing > 0 ? Math.min(4, ((1 - u.swing / 0.22) * 5) | 0) : -1;
+  const sf = u.swing > 0 ? Math.min(7, ((1 - u.swing / SWT) * 8) | 0) : -1;
   const ab = Math.round(Math.atan2(Math.sin(u.face), Math.abs(Math.cos(u.face))) / (Math.PI / 2) * 2);
   const key = `${F.mark}${u.team}${u.type}${bearer ? 'b' + flip : ''}|${wf}|${sf}|${ab}`;
   let sp = SPR.get(key);
@@ -1413,7 +1468,7 @@ function drawUnit(u) {
     c.width = Math.ceil((bx1 - bx0) * k); c.height = Math.ceil((box[3] - box[1]) * k);
     const pseudo = {
       x: 0, y: 0, face: bearer && flip < 0 ? Math.PI - ab * Math.PI / 4 : ab * Math.PI / 4, vx: moving ? 20 : 0, vy: 0,
-      walk: wf >= 0 ? (wf + 0.5) / 8 * TAU / 0.16 : 0, swing: sf >= 0 ? 0.22 * (1 - (sf + 0.5) / 5) : 0,
+      walk: wf >= 0 ? (wf + 0.5) / 8 * TAU / 0.16 : 0, swing: sf >= 0 ? SWT * (1 - (sf + 0.5) / 8) : 0,
       hero: false, type: u.type, id: bearer ? 7 : 1, team: u.team, r: u.r, hp: 1, maxHp: 1, following: false, rage: 0, hitFlash: 0, inv: 0, stun: 0
     };
     const savedCtx = ctx, savedT = G.t;
@@ -1427,10 +1482,15 @@ function drawUnit(u) {
   // live overlays under the figure
   if (u.following) { ctx.strokeStyle = hexA(F.clothL, 0.65); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(u.x, u.y + 1, knight ? 17 : 10, knight ? 6 : 4.2, 0, 0, TAU); ctx.stroke(); }
   if (u.rage > 0) { ctx.strokeStyle = `rgba(226,173,59,${0.55 + Math.sin(G.t * 12) * 0.25})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(u.x, u.y + 1, 14, 6, 0, 0, TAU); ctx.stroke(); }
-  if (flip < 0 && !bearer) {
-    ctx.save(); ctx.translate(u.x, u.y); ctx.scale(-1, 1);
-    ctx.drawImage(sp.c, sp.x0, sp.y0, sp.w, sp.h); ctx.restore();
-  } else ctx.drawImage(sp.c, u.x + sp.x0, u.y + sp.y0, sp.w, sp.h);
+  // live motion on top of the cached pose: step into the strike, stagger when hit
+  let ox = 0, oy = 0, rot = 0;
+  if (u.swing > 0) { const sw = 1 - u.swing / SWT, l = Math.sin(clamp((sw - 0.3) / 0.5, 0, 1) * Math.PI) * (u.ranged ? 1 : 4); ox += Math.cos(u.face) * l; oy += Math.sin(u.face) * l * 0.5; }
+  if (u.hurtT > 0) { const k = u.hurtT / 0.2; ox += Math.cos(u.hurtDir) * 3 * k; oy += Math.sin(u.hurtDir) * 1.5 * k; rot = (Math.cos(u.hurtDir) > 0 ? 1 : -1) * 0.28 * k; }
+  ctx.save(); ctx.translate(u.x + ox, u.y + oy); if (rot) ctx.rotate(rot);
+  if (flip < 0 && !bearer) ctx.scale(-1, 1);
+  ctx.drawImage(sp.c, sp.x0, sp.y0, sp.w, sp.h);
+  ctx.restore();
+  if (u.blockT > 0) { ctx.strokeStyle = `rgba(255,240,170,${u.blockT / 0.22})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(u.x + ox - flip * 4, u.y - 18 + oy, 8, 0, TAU); ctx.stroke(); }
   if (u.hitFlash > 0) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(u.x, u.y - (knight ? 26 : 17), 7, knight ? 11 : 14, 0, 0, TAU); ctx.fill(); }
   const top = u.y - (knight ? 50 : 40);
   if (u.stun > 0) { ctx.fillStyle = '#ffe9a8'; for (let i = 0; i < 3; i++) { const a = G.t * 6 + i * 2.1; ctx.fillRect(u.x + Math.cos(a) * 8 - 1.5, top + 2 + Math.sin(a) * 3 - 1.5, 3, 3); } }
@@ -1438,6 +1498,15 @@ function drawUnit(u) {
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(u.x - 9, top, 18, 3);
     ctx.fillStyle = u.team === 0 ? '#9fe08a' : '#ff7a66'; ctx.fillRect(u.x - 9, top, 18 * Math.max(0, u.hp / u.maxHp), 3);
   }
+}
+// a fallen soldier topples over and fades; uses the same cached pose as the living
+function drawDying(d) {
+  const u = d.u, p = Math.min(1, d.t / 0.32), fall = (1 - Math.pow(1 - p, 3)) * (Math.PI / 2) * 0.92 * d.dir;
+  const a = d.t < 0.8 ? 1 : Math.max(0, 1 - (d.t - 0.8) / 0.8);
+  const ghost = { x: 0, y: 0, face: u.face, vx: 0, vy: 0, walk: 0, swing: 0, hero: u.hero, general: u.general, name: u.name, type: u.type, id: u.id, team: u.team, r: u.r, hp: 1, maxHp: 1, following: false, rage: 0, hitFlash: 0, inv: 0, stun: 0, hurtT: 0, blockT: 0, beard: u.beard };
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(u.x, u.y); ctx.rotate(fall);
+  if (u.hero) drawUnitLive(ghost, true); else drawUnit(ghost);
+  ctx.restore(); ctx.globalAlpha = 1;
 }
 function drawUnitLive(u, sprite) {
   const F = u.team === 0 ? FAC_US : FAC_THEM;
@@ -1448,8 +1517,9 @@ function drawUnitLive(u, sprite) {
   const wk = (u.walk || 0) * 0.16;
   const ph = moving ? Math.sin(wk) : 0;
   const y0 = moving ? -Math.abs(Math.cos(wk)) * 0.9 : 0;
-  const smax = u.hero ? 0.2 : 0.22;
+  const smax = u.hero ? HSWT : SWT;
   const sw = u.swing > 0 ? 1 - u.swing / smax : 0;
+  const seg = (x, a, b) => clamp((x - a) / (b - a), 0, 1), ease = x => x * x * (3 - 2 * x);
   const knight = u.type === 'knight';
   const bearer = u.type === 'sword' && !u.hero && u.id % 7 === 0;
   const myHero = u.hero && u.team === 0;
@@ -1538,7 +1608,7 @@ function drawUnitLive(u, sprite) {
     ctx.fillStyle = F.trim; ctx.fillRect(-18 + fw, -27, 16.5, 1.5);
     flagText = { x: hx - 9.5 + fw / 2, y: hy - 34.5, size: 9, col: '#f3e6c8' };
   } else if (u.type === 'spear' || knight) {
-    const th = sw > 0 ? Math.sin(sw * Math.PI) * 10 : 0;
+    const th = sw <= 0 ? 0 : sw < 0.42 ? -7 * ease(seg(sw, 0, 0.42)) : sw < 0.56 ? lerp(-7, 15, seg(sw, 0.42, 0.56)) : lerp(15, 0, ease(seg(sw, 0.56, 1)));
     ctx.rotate(aim * 0.8 - 0.12); ctx.translate(th, 0);
     const L = knight ? 34 : 27;
     ctx.strokeStyle = '#5a3d22'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(L, 0); ctx.stroke();
@@ -1546,15 +1616,16 @@ function drawUnitLive(u, sprite) {
     ctx.fillStyle = F.cloth; ctx.beginPath(); ctx.moveTo(L - 2, 0); ctx.quadraticCurveTo(L - 5, 4, L - 8, 4.5); ctx.lineTo(L - 3, 0.5); ctx.fill();
   } else if (u.type === 'archer') {
     ctx.rotate(aim);
-    const pull = sw > 0 ? Math.sin(sw * Math.PI) * 3.5 : 0;
+    const pull = sw <= 0 ? 0 : sw < 0.45 ? 5 * ease(seg(sw, 0, 0.45)) : sw < 0.5 ? lerp(5, -1, seg(sw, 0.45, 0.5)) : lerp(-1, 0, seg(sw, 0.5, 0.7));
+    if (sw > 0 && sw < 0.47) { ctx.strokeStyle = '#8a6a3e'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-pull, 0); ctx.lineTo(12, 0); ctx.stroke(); ctx.fillStyle = '#d6dadd'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(11, -1.4); ctx.lineTo(11, 1.4); ctx.fill(); }
     ctx.strokeStyle = '#4a2e16'; ctx.lineWidth = 1.7;
     ctx.beginPath(); ctx.moveTo(-1, -11); ctx.quadraticCurveTo(1, -10, 3, -7); ctx.quadraticCurveTo(6, -3, 4, 0); ctx.quadraticCurveTo(6, 3, 3, 7); ctx.quadraticCurveTo(1, 10, -1, 11); ctx.stroke();
     ctx.strokeStyle = 'rgba(240,230,200,.8)'; ctx.lineWidth = 0.55; ctx.beginPath(); ctx.moveTo(-1, -11); ctx.lineTo(-pull, 0); ctx.lineTo(-1, 11); ctx.stroke();
   } else {
     // 환두대도 (ring-pommel sword)
     let a;
-    if (u.hero) a = u.swing > 0 ? (u.swingDir || 1) * (1.3 - sw * 2.6) + aim : -1.0 + aim;
-    else a = (sw > 0 ? -1.5 + Math.sin(sw * Math.PI) * 2.3 : -1.0) + aim;
+    if (u.hero) a = u.swing > 0 ? (u.spin ? -1.0 + ease(sw) * TAU : (u.swingDir || 1) * (1.4 - ease(sw) * 2.8)) + aim : -1.0 + aim;
+    else a = (sw <= 0 ? -1.0 : sw < 0.4 ? lerp(-1.0, -2.4, ease(seg(sw, 0, 0.4))) : sw < 0.58 ? lerp(-2.4, 1.0, seg(sw, 0.4, 0.58)) : lerp(1.0, -1.0, ease(seg(sw, 0.58, 1)))) + aim;
     ctx.rotate(a);
     const L = u.hero ? 19 : 14;
     ctx.strokeStyle = '#e8ecef'; ctx.lineWidth = u.hero ? 2.3 : 1.7; ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(L, 0); ctx.stroke();
@@ -1793,12 +1864,20 @@ function drawOutpostFlag(s) {
 function drawFx(f) {
   const p = 1 - f.t / f.max;
   if (f.k === 'slash') {
-    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a);
-    ctx.globalAlpha = 1 - p;
-    ctx.strokeStyle = f.team === 0 ? '#fff6dc' : '#ffb2a8'; ctx.lineWidth = 6 * (1 - p) + 1; ctx.lineCap = 'round';
-    const a0 = -1.1 * f.dir, a1 = a0 + 2.2 * f.dir * Math.min(1, p * 2.2);
-    ctx.beginPath(); ctx.arc(0, 0, f.r, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke();
+    // crescent sword trail: thick at the blade's head, thinning toward the tail
+    ctx.save(); ctx.translate(f.x, f.y); ctx.scale(1, 0.62); ctx.rotate(f.a);
+    const span = f.spin ? TAU : 2.6, head = Math.min(1, p * 2.4) * span, tail = Math.max(0, p * 2.4 - 0.9) * span * 0.7;
+    const a0 = f.spin ? -1.0 : -1.3 * f.dir, s0 = a0 + tail * (f.dir || 1), s1 = a0 + head * (f.dir || 1);
+    const col = f.team === 0 ? '255,244,214' : '255,170,160';
+    ctx.globalAlpha = Math.max(0, 1 - p * 0.9);
+    ctx.fillStyle = `rgba(${col},.55)`;
+    ctx.beginPath(); ctx.arc(0, 0, f.r, Math.min(s0, s1), Math.max(s0, s1)); ctx.arc(0, 0, f.r * 0.66, Math.max(s0, s1), Math.min(s0, s1), true); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = `rgba(${col},.95)`; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 0, f.r, Math.min(s0, s1), Math.max(s0, s1)); ctx.stroke();
     ctx.restore(); ctx.globalAlpha = 1;
+  } else if (f.k === 'ghost') {
+    ctx.globalAlpha = (1 - p) * 0.35; ctx.fillStyle = '#f0dca8';
+    ctx.beginPath(); ctx.ellipse(f.x, f.y - 22, 9, 22, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
   } else if (f.k === 'ring') {
     ctx.globalAlpha = (1 - p) * 0.8; ctx.strokeStyle = f.col; ctx.lineWidth = 4 * (1 - p) + 1;
     ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.15 + p * 0.85), 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
@@ -2015,8 +2094,9 @@ function frame(now) {
     if (state === 'play') {
       let step = dt;
       if (G.over) { G.overT += dt; step = dt * 0.35; if (G.overT > 2.4) { showResult(); } }
+      if (G.hitstop > 0) { G.hitstop -= dt; step = 0; }
       const n = step > 0.025 ? 2 : 1;
-      for (let i = 0; i < n; i++) update(step / n);
+      if (step > 0) for (let i = 0; i < n; i++) update(step / n);
     } else if (state !== 'pause') {
       // attract mode behind menus: slow pan across the battlefield
       G.t += dt; updateFx(dt);
