@@ -34,6 +34,7 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets
           cp siege/index.html android/app/src/main/assets/index.html
+          if [ -d siege/assets ]; then cp -r siege/assets android/app/src/main/assets/assets; fi
 
       - name: Build APK
         working-directory: android
