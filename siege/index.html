@@ -633,9 +633,11 @@ function buildGround(rng) {
   g.fillStyle = RG.base; g.fillRect(0, 0, W, H);
   if (tex) {
     // one 1024px tile covers ~640 world units; slight variation patches keep the repeat from showing
-    const pat = g.createPattern(tex, 'repeat'), k = 320 / tex.width;
+    // one tile covers ~260 world units (soldiers are ~40 tall); laid at partial strength over the base colour
+    // so the painted detail stays a texture and never competes with the troops
+    const pat = g.createPattern(tex, 'repeat'), k = 130 / tex.width;
     if (pat.setTransform) pat.setTransform(new DOMMatrix().scale(k, k));
-    g.fillStyle = pat; g.fillRect(0, 0, W, H);
+    g.globalAlpha = 0.62; g.fillStyle = pat; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
   }
   const greens = RG.greens;
   for (let i = 0; i < (tex ? 260 : 1400); i++) {
