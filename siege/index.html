@@ -594,6 +594,34 @@ function spawnGeneral() {
   return g;
 }
 
+/* ---------------- Optional painted assets (assets/*.png) ----------------
+   Every image is optional: when a file is missing the game keeps its drawn graphics.
+   See assets/README.md for the list, sizes and prompts. */
+const ASSET_NAMES = [
+  'ground_korea', 'ground_china', 'ground_steppe', 'ground_desert', 'ground_medit', 'ground_europe', 'ground_north', 'ground_prairie',
+  'castle_east', 'castle_west', 'tower', 'tree_broadleaf', 'tree_pine', 'tree_palm', 'rock_1', 'rock_2', 'title',
+];
+const ASSETS = {};
+const WEST = new Set(['rome', 'frank', 'viking', 'america']);
+for (const name of ASSET_NAMES) {
+  for (const ext of ['png', 'jpg', 'webp']) {
+    const img = new Image();
+    img.onload = () => {
+      if (ASSETS[name]) return;
+      ASSETS[name] = img;
+      if (name.startsWith('ground_') && G && enemyFaction(G.stage).region === name.slice(7)) buildGround(mulberry32(G.stage * 7919 + 3));
+      if (name === 'title') { const t = document.getElementById('scrTitle'); t.style.background = `linear-gradient(rgba(22,19,15,.35),rgba(22,19,15,.75)), url(${img.src}) center/cover`; }
+    };
+    img.src = `assets/${name}.${ext}`;
+  }
+}
+function treeImage(o) {
+  const region = (REGIONS[FAC_THEM.region] ? FAC_THEM.region : 'korea');
+  return region === 'desert' ? ASSETS.tree_palm || ASSETS.tree_broadleaf
+    : (region === 'north' || (region === 'europe' && o.s > 0.5)) ? ASSETS.tree_pine || ASSETS.tree_broadleaf
+    : ASSETS.tree_broadleaf;
+}
+
 /* ---------------- Ground prerender ---------------- */
 function buildGround(rng) {
   const S = 0.5, W = MAPW * S, H = MAPH * S;
@@ -601,10 +629,17 @@ function buildGround(rng) {
   c.width = W; c.height = H; groundCanvas = c;
   const g = c.getContext('2d');
   const RG = REGIONS[enemyFaction(G.stage).region];
+  const tex = ASSETS['ground_' + enemyFaction(G.stage).region];
   g.fillStyle = RG.base; g.fillRect(0, 0, W, H);
+  if (tex) {
+    // one 1024px tile covers ~640 world units; slight variation patches keep the repeat from showing
+    const pat = g.createPattern(tex, 'repeat'), k = 320 / tex.width;
+    if (pat.setTransform) pat.setTransform(new DOMMatrix().scale(k, k));
+    g.fillStyle = pat; g.fillRect(0, 0, W, H);
+  }
   const greens = RG.greens;
-  for (let i = 0; i < 1400; i++) {
-    g.globalAlpha = 0.25 + rng() * 0.3; g.fillStyle = greens[(rng() * greens.length) | 0];
+  for (let i = 0; i < (tex ? 260 : 1400); i++) {
+    g.globalAlpha = (tex ? 0.06 : 0.25) + rng() * (tex ? 0.08 : 0.3); g.fillStyle = greens[(rng() * greens.length) | 0];
     g.beginPath(); g.arc(rng() * W, rng() * H, 6 + rng() * 34, 0, TAU); g.fill();
   }
   g.globalAlpha = 1;
@@ -1756,6 +1791,8 @@ function drawHorse(F, step) {
 }
 
 function drawRock(o) {
+  const rimg = o.s > 0.5 ? ASSETS.rock_2 || ASSETS.rock_1 : ASSETS.rock_1 || ASSETS.rock_2;
+  if (rimg) { const w = o.r * 2.6, h = w * rimg.height / rimg.width; ctx.drawImage(rimg, o.x - w / 2, o.y + o.r * 0.5 - h, w, h); return; }
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(o.x + 3, o.y + o.r * 0.4, o.r * 1.05, o.r * 0.6, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = '#7d7a70'; ctx.beginPath();
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, rr = o.r * (0.85 + ((o.s * 97 * (i + 1)) % 1) * 0.25); ctx.lineTo(o.x + Math.cos(a) * rr, o.y + Math.sin(a) * rr * 0.85); }
@@ -1765,6 +1802,13 @@ function drawRock(o) {
 function drawTree(o) {
   const near = G.hero.alive && hyp(G.hero.x - o.x, G.hero.y - o.y) < o.r + 30;
   ctx.globalAlpha = near ? 0.45 : 1;
+  const img = treeImage(o);
+  if (img) {
+    const w = o.r * 3.4, h = w * img.height / img.width;
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(o.x + 6, o.y + o.r * 0.6, o.r * 1.2, o.r * 0.55, 0, 0, TAU); ctx.fill();
+    ctx.drawImage(img, o.x - w / 2, o.y + o.r * 0.7 - h, w, h);
+    ctx.globalAlpha = 1; return;
+  }
   ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(o.x + 5, o.y + 6, o.r * 1.1, o.r * 0.8, 0, 0, TAU); ctx.fill();
   const RG = REGIONS[FAC_THEM.region] || REGIONS.korea;
   ctx.fillStyle = RG.tree[0]; ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 1.12, 0, TAU); ctx.fill();
@@ -1779,6 +1823,17 @@ function hpBar(x, y, w, frac, team) {
 }
 function drawCastle(s) {
   const x = s.x, y = s.y, w = 64;
+  // our castle is always Silla (eastern); the enemy's is western from the Eastern Roman campaign onward
+  const west = s.team === 1 && WEST.has(CAMPAIGN.find(k => FACTIONS[k] === FAC_THEM));
+  const cimg = west ? ASSETS.castle_west || ASSETS.castle_east : ASSETS.castle_east;
+  if (cimg && s.hp > 0) {
+    const cw = 230, ch = cw * cimg.height / cimg.width;
+    ctx.drawImage(cimg, x - cw / 2, y + 70 - ch, cw, ch);
+    if (s.flash > 0) { ctx.globalAlpha = 0.35; ctx.fillStyle = '#fff'; ctx.fillRect(x - cw / 2, y + 70 - ch, cw, ch); ctx.globalAlpha = 1; }
+    drawCastleBanner(s, x, y);
+    hpBar(x, y + 70 - ch - 14, 140, s.hp / s.maxHp, s.team);
+    return;
+  }
   if (s.hp <= 0) {
     ctx.fillStyle = '#5e574c';
     for (let i = 0; i < 14; i++) { const a = i * 2.4, rr = (i * 13) % 60; ctx.beginPath(); ctx.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr, 10 + (i % 4) * 4, 0, TAU); ctx.fill(); }
@@ -1795,12 +1850,7 @@ function drawCastle(s) {
     ctx.fillStyle = teamCol(s.team); ctx.beginPath(); ctx.arc(x + dx * w, y + dy * w, 11, 0, TAU); ctx.fill();
   }
   drawPavilion(x, y + 8, 1.15, s.team);
-  // banner
-  ctx.strokeStyle = '#3a2f22'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x + 44, y + 30); ctx.lineTo(x + 44, y - 50); ctx.stroke();
-  const wave = Math.sin(G.t * 4) * 4;
-  ctx.fillStyle = teamCol(s.team); ctx.beginPath(); ctx.moveTo(x + 44, y - 50); ctx.quadraticCurveTo(x + 58, y - 54 + wave, x + 72, y - 46 + wave); ctx.lineTo(x + 70, y - 28 + wave); ctx.quadraticCurveTo(x + 58, y - 34 + wave, x + 44, y - 30); ctx.closePath(); ctx.fill();
-  ctx.font = '700 13px "Noto Serif KR","Noto Sans KR",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#f3e6c8'; ctx.fillText(s.team === 0 ? PLAYER_FACTION.mark : enemyFaction(G.stage).mark, x + 57, y - 40 + wave * 0.6); ctx.textBaseline = 'alphabetic';
+  drawCastleBanner(s, x, y);
   hpBar(x, y - w - 28, 140, s.hp / s.maxHp, s.team);
 }
 // 누각: red pillars, green beams, curved tiled roof with upswept eaves
@@ -1825,9 +1875,25 @@ function drawPavilion(x, y, k, team) {
   ctx.fillStyle = team === 0 ? COL.blue : COL.red; ctx.fillRect(-6, -40, 12, 4);
   ctx.restore();
 }
+function drawCastleBanner(s, x, y) {
+  // banner
+  ctx.strokeStyle = '#3a2f22'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x + 44, y + 30); ctx.lineTo(x + 44, y - 50); ctx.stroke();
+  const wave = Math.sin(G.t * 4) * 4;
+  ctx.fillStyle = teamCol(s.team); ctx.beginPath(); ctx.moveTo(x + 44, y - 50); ctx.quadraticCurveTo(x + 58, y - 54 + wave, x + 72, y - 46 + wave); ctx.lineTo(x + 70, y - 28 + wave); ctx.quadraticCurveTo(x + 58, y - 34 + wave, x + 44, y - 30); ctx.closePath(); ctx.fill();
+  ctx.font = '700 13px "Noto Serif KR","Noto Sans KR",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#f3e6c8'; ctx.fillText(s.team === 0 ? PLAYER_FACTION.mark : enemyFaction(G.stage).mark, x + 57, y - 40 + wave * 0.6); ctx.textBaseline = 'alphabetic';
+}
 function drawTower(s) {
   if (s.hp <= 0) { ctx.fillStyle = '#5e574c'; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(s.x + Math.cos(i * 2.2) * 14, s.y + Math.sin(i * 2.2) * 12, 7, 0, TAU); ctx.fill(); } return; }
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(s.x + 6, s.y + 10, s.r * 1.1, s.r * 0.7, 0, 0, TAU); ctx.fill();
+  if (ASSETS.tower) {
+    const tw = 84, th = tw * ASSETS.tower.height / ASSETS.tower.width;
+    ctx.drawImage(ASSETS.tower, s.x - tw / 2, s.y + 18 - th, tw, th);
+    if (s.flash > 0) { ctx.globalAlpha = 0.35; ctx.fillStyle = '#fff'; ctx.fillRect(s.x - tw / 2, s.y + 18 - th, tw, th); ctx.globalAlpha = 1; }
+    ctx.fillStyle = teamCol(s.team); ctx.fillRect(s.x - 5, s.y + 18 - th - 8, 10, 7);
+    hpBar(s.x, s.y + 18 - th - 20, 56, s.hp / s.maxHp, s.team);
+    return;
+  }
   const x = s.x, y = s.y + 14;
   ctx.fillStyle = s.flash > 0 ? '#cfc6b4' : '#8b8478'; ctx.strokeStyle = '#4a453c'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.ellipse(x, y - 4, 24, 10, 0, 0, TAU); ctx.fill(); ctx.stroke();
