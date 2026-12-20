@@ -8,7 +8,7 @@
 
 ## 지금 들어 있는 그림
 
-땅 7종(눈 지역 제외), 동·서양 성, 망루, 나무 3종, 바위 2종, 첫 화면 그림은 Claude가 **SDXL-Turbo** 모델로 직접 생성했습니다
+땅 7종(눈 지역 제외), 동·서양 성, 나라별 성 10종, 장수 초상화 10종, 망루, 나무 3종, 바위 2종, 첫 화면 그림은 Claude가 **SDXL-Turbo** 모델로 직접 생성했습니다
 (`tools/gen_art.py`, CPU로 장당 약 10초). 마음에 들지 않는 그림은 같은 이름으로 덮어쓰면 바로 바뀝니다.
 SDXL-Turbo는 Stability AI 커뮤니티 라이선스를 따릅니다. 개인 용도는 문제없고, 상업적으로 쓰려면 라이선스 조건을 확인하세요.
 
@@ -68,6 +68,12 @@ text, letters, watermark, signature, logo, frame, border, UI, people, soldiers, 
 |---|---|---|
 | `castle_east` | 신라 성, 백제·고구려·당·돌궐·페르시아 성 | `ancient Korean Three Kingdoms era fortress, stone walls with crenellations and a gate, two-tier wooden pavilion with curved dark tiled roof and red pillars, isolated on plain white background` |
 | `castle_west` | 동로마·프랑크·바이킹·아메리카 성 | `medieval stone castle keep with four round towers and battlements, wooden gate, isolated on plain white background` |
+
+나라마다 성을 따로 넣을 수도 있습니다: `castle_silla`(우리 성), `castle_baekje`, `castle_goguryeo`, `castle_tang`, `castle_turk`, `castle_persia`, `castle_rome`, `castle_frank`, `castle_viking`, `castle_america`. 나라별 성이 없으면 위의 동·서양 성을 씁니다.
+
+### ②-1 장수 초상화
+
+정사각형 `jpg`/`png`(320 × 320 정도). `portrait_silla`는 내 장수(화면 왼쪽 위 체력 칸, 승리 화면), 나머지 `portrait_<나라>`는 그 나라 적장(적장 등장·처치 알림, 패배 화면)에 나옵니다. 나라 이름은 성과 같습니다.
 
 성 위에 나라 깃발과 체력 막대는 게임이 직접 그립니다(그림에 깃발이 있어도 괜찮습니다).
 
