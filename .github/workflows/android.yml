@@ -35,6 +35,7 @@ jobs:
           mkdir -p android/app/src/main/assets
           cp siege/index.html android/app/src/main/assets/index.html
           if [ -d siege/assets ]; then cp -r siege/assets android/app/src/main/assets/assets; fi
+          for f in r3d.js vendor utils; do if [ -e siege/$f ]; then cp -r siege/$f android/app/src/main/assets/; fi; done
 
       - name: Build APK
         working-directory: android

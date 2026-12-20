@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>철기 공성전</title>
+<meta name="claude:search" content="삼국시대부터 세계 원정까지 이어지는 실시간 공성전 액션 게임. 장수를 움직여 칼을 휘두르고 병사를 이끌어 깃발 거점을 점령하고 적의 성을 무너뜨린다. 비스듬히 내려다보는 3D 화면에 그림자가 있는 병사, 성, 탑, 나무가 나온다. 전략 액션, 공성 게임.">
 <meta name="description" content="신라 장수가 되어 군대를 이끌고 원정하는 공성전 게임">
 <meta name="theme-color" content="#16130f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -37,6 +38,10 @@ img.portrait{display:block;object-fit:cover;border-radius:4px;background:#0d0b09
 #resPortrait{float:right;width:120px;height:120px;margin:0 0 10px 14px;border:2px solid #8a7552;box-shadow:0 0 0 4px #2b2419}
 @media (max-width:520px){#resPortrait{width:84px;height:84px}}
 #game{position:fixed;left:0;top:0;width:100%;height:100%;display:block;background:var(--ink)}
+#g3d{position:fixed;left:0;top:0;width:100%;height:100%;display:none}
+body.r3d #g3d{display:block}
+#note3d{position:fixed;left:50%;top:120px;transform:translateX(-50%);z-index:60;max-width:min(92vw,520px);padding:10px 14px;border-radius:10px;background:rgba(20,16,12,.88);color:#f3e6c8;font-size:14px;line-height:1.4;text-align:center;pointer-events:none}
+body.r3d #game{background:transparent}
 button{font-family:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums}
@@ -187,6 +192,8 @@ body.touch #tip{bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}
 
 </style>
 
+<canvas id="g3d"></canvas>
+<div id="note3d" hidden></div>
 <canvas id="game"></canvas>
 
 <div id="hud" hidden>
@@ -287,6 +294,8 @@ body.touch #tip{bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}
 </div>
 
 
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<script type="module" src="r3d.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -633,6 +642,7 @@ for (const name of ASSET_NAMES) {
       ASSETS[name] = img;
       if (name.startsWith('ground_') && G && enemyFaction(G.stage).region === name.slice(7)) buildGround(mulberry32(G.stage * 7919 + 3));
       if (name.startsWith('portrait_')) refreshPortraits();
+      if (name.startsWith('castle_')) dispatchEvent(new Event('castle-art'));
       if (name === 'title') { const t = document.getElementById('scrTitle'); t.style.background = `linear-gradient(rgba(22,19,15,.35),rgba(22,19,15,.75)), url(${img.src}) center/cover`; }
     };
     img.src = `assets/${name}.${ext}`;
@@ -647,7 +657,7 @@ function treeImage(o) {
 
 /* ---------------- Ground prerender ---------------- */
 function buildGround(rng) {
-  const S = 0.5, W = MAPW * S, H = MAPH * S;
+  const S = R3D_ON ? 1 : 0.5, W = MAPW * S, H = MAPH * S;
   const c = groundCanvas || document.createElement('canvas');
   c.width = W; c.height = H; groundCanvas = c;
   const g = c.getContext('2d');
@@ -658,14 +668,14 @@ function buildGround(rng) {
     // one 1024px tile covers ~640 world units; slight variation patches keep the repeat from showing
     // one tile covers ~260 world units (soldiers are ~40 tall); laid at partial strength over the base colour
     // so the painted detail stays a texture and never competes with the troops
-    const pat = g.createPattern(tex, 'repeat'), k = 130 / tex.width;
+    const pat = g.createPattern(tex, 'repeat'), k = (R3D_ON ? 360 : 260) * S / tex.width;
     if (pat.setTransform) pat.setTransform(new DOMMatrix().scale(k, k));
-    g.globalAlpha = 0.62; g.fillStyle = pat; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+    g.globalAlpha = R3D_ON ? 0.92 : 0.62; g.fillStyle = pat; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
   }
   const greens = RG.greens;
   for (let i = 0; i < (tex ? 260 : 1400); i++) {
     g.globalAlpha = (tex ? 0.06 : 0.25) + rng() * (tex ? 0.08 : 0.3); g.fillStyle = greens[(rng() * greens.length) | 0];
-    g.beginPath(); g.arc(rng() * W, rng() * H, 6 + rng() * 34, 0, TAU); g.fill();
+    g.beginPath(); g.arc(rng() * W, rng() * H, (6 + rng() * 34) * S * 2, 0, TAU); g.fill();
   }
   g.globalAlpha = 1;
   // roads (minimum spanning tree over castles + outposts)
@@ -680,7 +690,7 @@ function buildGround(rng) {
   }
   g.lineCap = 'round'; g.lineJoin = 'round';
   for (const [w, col, a] of [[22, '#6d5a37', 0.5], [14, '#8f7a4e', 0.55], [6, '#a38d5c', 0.35]]) {
-    g.strokeStyle = col; g.globalAlpha = a; g.lineWidth = w;
+    g.strokeStyle = col; g.globalAlpha = a; g.lineWidth = w * S * 2;
     for (const [a1, b1] of edges) {
       const mx = (a1.x + b1.x) / 2 + (rng() - 0.5) * 160, my = (a1.y + b1.y) / 2 + (rng() - 0.5) * 160;
       g.beginPath(); g.moveTo(a1.x * S, a1.y * S); g.quadraticCurveTo(mx * S, my * S, b1.x * S, b1.y * S); g.stroke();
@@ -702,6 +712,7 @@ function buildGround(rng) {
     g.fillRect(rng() * W, rng() * H, 1.4, 1.4);
   }
   g.globalAlpha = 1;
+  if (R3D_ON) R3D.groundChanged(c);
 }
 
 /* ---------------- Input ---------------- */
@@ -729,6 +740,28 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; input.mo
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') pause(); });
 
 const cv = $('#game'); let ctx = cv.getContext('2d');
+// ---- 3D 화면: r3d.js(모듈)가 준비되면 켠다. 실패하면 원래 2D 그대로 ----
+let R3D_ON = false;
+function enable3D() {
+  if (R3D_ON || !window.R3D || /[?&]2d/.test(location.search)) return;
+  try { R3D.init($('#g3d')); R3D_ON = true; document.body.classList.add("r3d"); resize(); if (G) buildGround(mulberry32(G.stage * 7919 + 3)); }
+  catch (e) { console.warn('3D 끔:', e); note3D('이 기기에서는 3D 화면을 켤 수 없어 평면 화면으로 진행합니다.'); }
+}
+function disable3D() {
+  if (!R3D_ON) return;
+  R3D_ON = false; document.body.classList.remove('r3d'); resize(); if (G) buildGround(mulberry32(G.stage * 7919 + 3));
+  note3D('휴대폰 그래픽 메모리가 부족해 평면 화면으로 바꿨습니다. 앱을 다시 열면 3D로 돌아옵니다.');
+}
+function note3D(msg) {
+  const n = $('#note3d'); if (!n) return;
+  n.textContent = msg; n.hidden = false;
+  clearTimeout(note3D.t); note3D.t = setTimeout(() => n.hidden = true, 9000);
+}
+addEventListener('r3d-ready', enable3D);
+addEventListener('r3d-lost', disable3D);
+if (window.R3D) setTimeout(enable3D, 0);
+// 3D 파일을 끝내 못 불러온 경우(오래된 브라우저 등)도 알려 준다
+addEventListener('load', () => setTimeout(() => { if (!window.R3D && !/[?&]2d/.test(location.search)) note3D('이 브라우저에서는 3D 화면을 불러오지 못해 평면 화면으로 진행합니다. 크롬이나 사파리 최신판에서 열어 주세요.'); }, 2500));
 const stickEl = $('#stick');
 let joyId = null, joyBase = { x: 0, y: 0 };
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -1381,14 +1414,15 @@ function resize() {
   cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
   SPR.clear();
   const base = clamp(Math.sqrt(VW * VH) / 900, 0.55, 1.15);
-  zoom = base * SIZES[save.size ?? 1].k;
+  zoom = base * SIZES[save.size ?? 1].k * (typeof R3D_ON !== "undefined" && R3D_ON ? 1.35 : 1);
 }
 addEventListener('resize', resize); resize();
-function screenToWorld(sx, sy) { return { x: (sx - VW / 2) / zoom + G.cam.x, y: (sy - VH / 2) / zoom + G.cam.y }; }
+function screenToWorld(sx, sy) { return { x: (sx - VW / 2) / zoom + G.cam.x, y: (sy - VH / 2) / (zoom * (R3D_ON ? R3D.S : 1)) + G.cam.y }; }
 let view = { x0: 0, y0: 0, x1: 0, y1: 0 };
 function inView(x, y, m = 40) { return x > view.x0 - m && x < view.x1 + m && y > view.y0 - m && y < view.y1 + m; }
 
 function render(dt) {
+  if (R3D_ON) return render3D(dt);
   const h = G.hero;
   const focus = G.attract && G.attractPt ? G.attractPt : h.alive ? h : G.pc;
   if (G.attract || G.camEase > 0) {
@@ -1470,6 +1504,99 @@ function render(dt) {
     ctx.beginPath(); ctx.arc(h.x, h.y, G.p.followR, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
   }
   // screen-space overlays
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  drawOffscreenMarkers();
+  if (G.hurtFlash > 0) {
+    const gr = ctx.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * 0.3, cv.width / 2, cv.height / 2, cv.height * 0.8);
+    gr.addColorStop(0, 'rgba(160,0,0,0)'); gr.addColorStop(1, `rgba(160,0,0,${G.hurtFlash * 1.2})`);
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, cv.width, cv.height);
+  }
+  if (h.alive && h.hp < h.maxHp * 0.3) {
+    const a = 0.18 + Math.sin(G.t * 6) * 0.08;
+    const gr = ctx.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * 0.35, cv.width / 2, cv.height / 2, cv.height * 0.8);
+    gr.addColorStop(0, 'rgba(120,0,0,0)'); gr.addColorStop(1, `rgba(120,0,0,${a})`);
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, cv.width, cv.height);
+  }
+}
+
+// 3D 모드: 세상은 r3d.js 가 그리고, 이 캔버스에는 체력바·글자·효과만 겹친다.
+// 기울어진 정사영이라 땅 위 좌표는 (x, y*S) 로, 높이 h 는 y 방향 -h*C/S 로 옮기면 정확히 겹친다.
+function render3D(dt) {
+  const h = G.hero;
+  const focus = G.attract && G.attractPt ? G.attractPt : h.alive ? h : G.pc;
+  if (G.attract || G.camEase > 0) {
+    const k = Math.min(1, dt * 5);
+    G.cam.x += (focus.x - G.cam.x) * k; G.cam.y += (focus.y - G.cam.y) * k;
+    G.camEase = Math.max(0, (G.camEase || 0) - dt);
+  } else { G.cam.x = focus.x; G.cam.y = focus.y; }
+  const S3 = R3D.S, HY = v => v * R3D.C / S3;
+  const hw = VW / 2 / zoom, hh = VH / 2 / zoom / S3;
+  const sx = G.shake ? (R() - 0.5) * G.shake : 0, sy = G.shake ? (R() - 0.5) * G.shake : 0;
+  const cx = G.cam.x + sx, cy = G.cam.y + sy;
+  view = { x0: cx - hw, y0: cy - hh - 60, x1: cx + hw, y1: cy + hh + 40 };
+  R3D.frame(cx, cy, zoom, VW, VH, DPR);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  const sc = DPR * zoom;
+  ctx.setTransform(sc, 0, 0, sc * S3, -cx * sc + VW * DPR / 2, -cy * sc * S3 + VH * DPR / 2);
+  // 깃발 거점 교전 표시
+  ctx.textAlign = 'center';
+  for (const s of G.structs) if (s.kind === 'outpost' && s.n0 > 0 && s.n1 > 0 && inView(s.x, s.y, 80)) {
+    ctx.save(); ctx.translate(s.x, s.y + 52); ctx.scale(1, 1 / S3); ctx.font = '700 12px "Noto Sans KR",sans-serif';
+    ctx.fillStyle = '#000'; ctx.fillText('교전 중', 1, 1); ctx.fillStyle = '#ffe9a8'; ctx.fillText('교전 중', 0, 0); ctx.restore();
+  }
+  // 성·탑 체력바
+  for (const s of G.structs) {
+    if (s.kind === 'outpost' || s.hp <= 0 || !inView(s.x, s.y, 160)) continue;
+    const top = s.kind === 'castle' ? 175 : 112;
+    ctx.save(); ctx.translate(s.x, s.y - HY(top)); ctx.scale(1, 1 / S3);
+    hpBar(0, 0, s.kind === 'castle' ? 140 : 56, s.hp / s.maxHp, s.team); ctx.restore();
+  }
+  // 병사 체력바·기절·적장 이름
+  for (const u of G.units) {
+    if (!u.alive || !inView(u.x, u.y, 60)) continue;
+    const knight = u.type === 'knight', scl = u.hero ? 1.3 : 1;
+    const top = u.y - HY((knight ? 56 : 44) * scl);
+    ctx.save(); ctx.translate(u.x, top); ctx.scale(1, 1 / S3);
+    if (u.stun > 0) { ctx.fillStyle = '#ffe9a8'; for (let i = 0; i < 3; i++) { const a = G.t * 6 + i * 2.1; ctx.fillRect(Math.cos(a) * 8 - 1.5, -4 + Math.sin(a) * 3 - 1.5, 3, 3); } }
+    if (u.hp < u.maxHp && u !== G.hero) {
+      const w = u.hero ? 40 : 18;
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(-w / 2, 0, w, u.hero ? 5 : 3);
+      ctx.fillStyle = u.team === 0 ? '#9fe08a' : '#ff7a66'; ctx.fillRect(-w / 2, 0, w * Math.max(0, u.hp / u.maxHp), u.hero ? 5 : 3);
+    }
+    if (u.general) { ctx.font = '700 11px "Noto Sans KR",sans-serif'; ctx.fillStyle = '#000'; ctx.fillText(u.name, 1, -5); ctx.fillStyle = COL.redL; ctx.fillText(u.name, 0, -6); }
+    ctx.restore();
+  }
+  // 화살 (높이 포함)
+  ctx.lineCap = 'round';
+  for (const a of G.arrows) {
+    if (!inView(a.x, a.y)) continue;
+    const p = 1 - a.life / a.life0, lift = 18 + Math.sin(p * Math.PI) * a.life0 * 60;
+    const ang = Math.atan2(a.vy, a.vx), x = a.x, y = a.y - HY(lift);
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x - Math.cos(ang) * 10, a.y - Math.sin(ang) * 10); ctx.stroke();
+    ctx.strokeStyle = '#8a6a3e'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(ang) * 15, y - Math.sin(ang) * 15); ctx.stroke();
+    ctx.fillStyle = '#d6dadd'; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, TAU); ctx.fill();
+  }
+  // 효과: 몸통 높이로 올려서
+  ctx.save(); ctx.translate(0, -HY(16));
+  for (const f of G.fx) drawFx(f);
+  for (const s of G.sparks) {
+    ctx.globalAlpha = Math.max(0, s.t / s.max);
+    if (s.st) { ctx.strokeStyle = s.col; ctx.lineWidth = s.s; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.035, s.y - s.vy * 0.035); ctx.stroke(); }
+    else if (s.grow) { ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, s.s, 0, TAU); ctx.fill(); }
+    else { ctx.fillStyle = s.col; ctx.fillRect(s.x - s.s / 2, s.y - s.s / 2, s.s, s.s); }
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+  for (const t of G.texts) {
+    ctx.save(); ctx.translate(t.x, t.y - HY(30)); ctx.scale(1, 1 / S3);
+    ctx.font = `700 ${t.size || 13}px "Noto Sans KR",sans-serif`; ctx.globalAlpha = Math.min(1, t.t / t.max * 2);
+    ctx.fillStyle = '#000'; ctx.fillText(t.txt, 1, 1); ctx.fillStyle = t.col; ctx.fillText(t.txt, 0, 0); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  if (h.alive && !G.attract) {
+    ctx.strokeStyle = hexA(COL.blueL, 0.3); ctx.setLineDash([6, 10]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(h.x, h.y, G.p.followR, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   drawOffscreenMarkers();
   if (G.hurtFlash > 0) {
@@ -2106,9 +2233,17 @@ const ICON_SHRINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5
 $('#btnFull').innerHTML = ICON_EXPAND;
 const syncFull = () => { $('#btnFull').innerHTML = isFull() ? ICON_SHRINK : ICON_EXPAND; $('#btnFull').setAttribute('aria-label', isFull() ? '전체 화면 끄기' : '전체 화면'); setTimeout(resize, 120); };
 document.addEventListener('fullscreenchange', syncFull); document.addEventListener('webkitfullscreenchange', syncFull);
-function startBattle() {
+let starting = false;
+async function startBattle() {
+  if (starting) return;
   SFX.init();
   if (touchMode) enterFull();
+  // 3D 성·나무 모델을 다 받은 뒤에 시작 (느린 인터넷에서 네모 성이 보이지 않게). 최대 20초.
+  if (R3D_ON && R3D.ready) {
+    starting = true; const b = $('#btnStart'), old = b.textContent; b.textContent = '3D 성 불러오는 중…'; b.disabled = true;
+    await Promise.race([R3D.ready, new Promise(r => setTimeout(r, 20000))]);
+    b.textContent = old; b.disabled = false; starting = false;
+  }
   newBattle(save.stage);
   state = 'play'; $('#stanceTxt').textContent = '돌격';
   showScreen(null);

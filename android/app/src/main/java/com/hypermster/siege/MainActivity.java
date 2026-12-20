@@ -23,6 +23,10 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);          // localStorage keeps campaign progress
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
+        // the 3D view loads ES modules and model files next to index.html; file:// pages need these
+        // to read their own bundled files (the app only ever loads its own assets)
+        s.setAllowFileAccessFromFileURLs(true);
+        s.setAllowUniversalAccessFromFileURLs(true);
         s.setTextZoom(100);                     // ignore system font scaling so the HUD fits
         web.setWebViewClient(new WebViewClient());
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
