@@ -34,7 +34,30 @@ JOBS = {
     "rock_1":         ("one grey mossy boulder, " + ISO, "cut", (512, 384), (512, 384), 27),
     "rock_2":         ("two sandstone rocks, " + ISO, "cut", (512, 384), (512, 384), 28),
     "title":          ("epic cinematic painting, a Korean general in golden lamellar armor and a red cape standing on a hill, a large ancient army with red banners marching toward a fortress at sunset, dust and light rays, cinematic wide shot", "plain", (768, 432), (1600, 900), 31),
+    # one fortress per kingdom (the enemy castle changes with the campaign)
+    "castle_silla":    ("Korean Silla stone fortress gate with tiled roof pavilion and red pillars, " + ISO, "cut", (640, 512), (1024, 820), 41),
+    "castle_baekje":   ("Korean wooden fortress gate on earthen rampart, grey tiled roof, blue banners, " + ISO, "cut", (640, 512), (1024, 820), 42),
+    "castle_goguryeo": ("ancient Korean mountain fortress of stacked grey stone blocks with a wooden gate tower, " + ISO, "cut", (640, 512), (1024, 820), 43),
+    "castle_tang":     ("Chinese Tang dynasty city gate tower with yellow tiled roof on thick rammed earth walls, " + ISO, "cut", (640, 512), (1024, 820), 44),
+    "castle_turk":     ("nomad steppe stronghold, wooden palisade with felt yurts and horse banners, " + ISO, "cut", (640, 512), (1024, 820), 45),
+    "castle_persia":   ("ancient Persian mud brick fortress with a big arched gate and round towers, " + ISO, "cut", (640, 512), (1024, 820), 46),
+    "castle_rome":     ("Byzantine stone city walls with an arched gate and square towers with domes, " + ISO, "cut", (640, 512), (1024, 820), 47),
+    "castle_frank":    ("medieval stone keep castle with blue roofs and a drawbridge gate, " + ISO, "cut", (640, 512), (1024, 820), 48),
+    "castle_viking":   ("viking wooden stronghold, log palisade around a longhouse with dragon head roof, " + ISO, "cut", (640, 512), (1024, 820), 49),
+    "castle_america":  ("colonial wooden log fort with corner blockhouses and a gate, " + ISO, "cut", (640, 512), (1024, 820), 50),
+    # commander portraits: the player's Silla general and one enemy general per kingdom
+    "portrait_silla":    ("Korean Silla general in red and gold lamellar armor, helmet with red plume", "face", (512, 512), (320, 320), 61),
+    "portrait_baekje":   ("Korean Baekje general in blue lamellar armor and tasseled helmet, stern face, beard", "face", (512, 512), (320, 320), 62),
+    "portrait_goguryeo": ("Korean Goguryeo general in green scale armor, helmet with feathers, fierce face", "face", (512, 512), (320, 320), 63),
+    "portrait_tang":     ("Chinese Tang dynasty general in golden armor and round helmet, long beard", "face", (512, 512), (320, 320), 64),
+    "portrait_turk":     ("Gokturk steppe warlord in leather armor and fur hat, braided hair", "face", (512, 512), (320, 320), 65),
+    "portrait_persia":   ("Sasanian Persian commander in teal robes and chainmail, turban helmet, curled beard", "face", (512, 512), (320, 320), 66),
+    "portrait_rome":     ("Byzantine general in purple cloak and bronze armor, crested helmet", "face", (512, 512), (320, 320), 67),
+    "portrait_frank":    ("Frankish knight commander in chainmail and nasal helmet, blue surcoat", "face", (512, 512), (320, 320), 68),
+    "portrait_viking":   ("viking chieftain with horned iron helmet, big braided beard, fur cloak", "face", (512, 512), (320, 320), 69),
+    "portrait_america":  ("18th century colonial militia commander in navy blue coat and tricorne hat", "face", (512, 512), (320, 320), 70),
 }
+FACE = ", head and shoulders portrait, painterly hand-painted game character portrait, dramatic side light, plain dark background, original character"
 NEG = "text, letters, watermark, signature, logo, frame, border, blurry, lowres, landscape, mountains, sky, clouds, horizon"
 
 
@@ -82,6 +105,7 @@ def main():
     for spec in names:
         name, _, sd = spec.partition('@')
         prompt, mode, (gw, gh), (ow, oh), seed = JOBS[name]
+        if mode == "face": prompt += FACE
         if sd: seed = int(sd)
         circular(pipe.unet, mode == "tile"); circular(pipe.vae, mode == "tile")
         t = time.time()

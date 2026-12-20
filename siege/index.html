@@ -29,6 +29,13 @@
 html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(--parch);font-family:var(--f-body);
   -webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+img.portrait{display:block;object-fit:cover;border-radius:4px;background:#0d0b09}
+.hero-card{position:relative;padding-left:62px!important;min-height:44px}
+#hPortrait{position:absolute;left:6px;top:6px;width:48px;height:48px;border:1px solid rgba(226,173,59,.55)}
+.hero-card:not(:has(#hPortrait:not([hidden]))){padding-left:10px!important}
+#banner img.portrait{width:96px;height:96px;margin:0 auto 8px;border:2px solid rgba(226,173,59,.7);box-shadow:0 4px 18px rgba(0,0,0,.6)}
+#resPortrait{float:right;width:120px;height:120px;margin:0 0 10px 14px;border:2px solid #8a7552;box-shadow:0 0 0 4px #2b2419}
+@media (max-width:520px){#resPortrait{width:84px;height:84px}}
 #game{position:fixed;left:0;top:0;width:100%;height:100%;display:block;background:var(--ink)}
 button{font-family:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -108,6 +115,8 @@ body.touch #tip{bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}
 @media (orientation:portrait) and (max-width:700px){
   .top{display:grid;grid-template-columns:1fr auto;grid-template-areas:"hero right" "war war";gap:6px;padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
   .hero-card{grid-area:hero;min-width:0;padding:6px 9px}
+  .hero-card{padding-left:52px!important}
+  #hPortrait{width:40px;height:40px;left:5px;top:5px}
   .hero-card .stage{font-size:13px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hero-card .meta{margin-top:2px}
   .right{grid-area:right}
@@ -183,6 +192,7 @@ body.touch #tip{bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}
 <div id="hud" hidden>
   <div class="top">
     <div class="card hero-card">
+      <img class="portrait" id="hPortrait" alt="" hidden>
       <div class="stage" id="hStage">1장</div>
       <div class="bar hp"><i id="hHp"></i></div>
       <div class="meta"><span>영웅 체력</span><span class="num" id="hHpTxt">0</span></div>
@@ -258,6 +268,7 @@ body.touch #tip{bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}
 
 <div class="screen" id="scrResult" hidden>
   <div class="sheet">
+    <img class="portrait res" id="resPortrait" alt="" hidden>
     <div class="seal" id="resSeal">승전보</div>
     <h2 id="resTitle">승리</h2>
     <p class="lede" id="resText"></p>
@@ -554,7 +565,8 @@ function newBattle(stage) {
       [30, '적의 성을 무너뜨리면 승리. 우리 성이 무너지면 패배입니다'],
     ];
   } else G.tips = [];
-  showBanner(stageName(stage), stage >= 3 ? `${G.general ? G.general.name + '이(가) 적군을 이끕니다' : ''}` : `${enemyFaction(stage).name}의 성을 무너뜨려라`, 3);
+  showBanner(stageName(stage), stage >= 3 ? `${G.general ? G.general.name + '이(가) 적군을 이끕니다' : ''}` : `${enemyFaction(stage).name}의 성을 무너뜨려라`, 3, G.general ? facKey(enemyFaction(stage)) : null);
+  setPortrait($('#hPortrait'), 'silla');
 }
 
 function addStruct(s) { s.flash = 0; s.shootCd = s.shootCd || 0; G.structs.push(s); return s; }
@@ -600,7 +612,17 @@ function spawnGeneral() {
 const ASSET_NAMES = [
   'ground_korea', 'ground_china', 'ground_steppe', 'ground_desert', 'ground_medit', 'ground_europe', 'ground_north', 'ground_prairie',
   'castle_east', 'castle_west', 'tower', 'tree_broadleaf', 'tree_pine', 'tree_palm', 'rock_1', 'rock_2', 'title',
+  ...['silla', 'baekje', 'goguryeo', 'tang', 'turk', 'persia', 'rome', 'frank', 'viking', 'america'].flatMap(k => ['castle_' + k, 'portrait_' + k]),
 ];
+const facKey = F => Object.keys(FACTIONS).find(k => FACTIONS[k] === F);
+// portrait <img> elements wait for their picture; when it is missing they stay hidden
+function setPortrait(el, key) {
+  if (!el) return;
+  const img = ASSETS['portrait_' + key];
+  el.dataset.key = key;
+  if (img) { el.src = img.src; el.hidden = false; } else el.hidden = true;
+}
+function refreshPortraits() { document.querySelectorAll('img.portrait').forEach(el => el.dataset.key && setPortrait(el, el.dataset.key)); }
 const ASSETS = {};
 const WEST = new Set(['rome', 'frank', 'viking', 'america']);
 for (const name of ASSET_NAMES) {
@@ -610,6 +632,7 @@ for (const name of ASSET_NAMES) {
       if (ASSETS[name]) return;
       ASSETS[name] = img;
       if (name.startsWith('ground_') && G && enemyFaction(G.stage).region === name.slice(7)) buildGround(mulberry32(G.stage * 7919 + 3));
+      if (name.startsWith('portrait_')) refreshPortraits();
       if (name === 'title') { const t = document.getElementById('scrTitle'); t.style.background = `linear-gradient(rgba(22,19,15,.35),rgba(22,19,15,.75)), url(${img.src}) center/cover`; }
     };
     img.src = `assets/${name}.${ext}`;
@@ -1074,7 +1097,7 @@ function killUnit(u, src) {
     G.gold += g;
     if (src === G.hero) { G.heroKills++; addText(u.x, u.y - 14, `+${g}`, COL.gold, 0.9); }
     if (u.general) {
-      showBanner(`${u.name} 처치!`, '적장이 쓰러졌습니다. 45초 뒤 다시 나타납니다', 2.4);
+      showBanner(`${u.name} 처치!`, '적장이 쓰러졌습니다. 45초 뒤 다시 나타납니다', 2.4, facKey(FAC_THEM));
       G.generalT = 45; G.shake = 8; SFX.play('boom');
       for (const o of G.units) if (o.alive && o.team === 1 && hyp(o.x - u.x, o.y - u.y) < 300) o.stun = 1.2;
     }
@@ -1206,7 +1229,7 @@ function updateHero(dt) {
       const nh = makeHero(G.pc.x + 120, G.pc.y); nh.inv = 2;
       const i = G.units.indexOf(h); if (i >= 0) G.units[i] = nh; else G.units.push(nh);
       nh.dashCd = 0; nh.shoutCd = Math.max(0, h.shoutCd - 5); nh.rallyCd = 0;
-      G.hero = nh; G.camEase = 0.8; showBanner('장수 복귀', '다시 병사를 모으세요', 1.4);
+      G.hero = nh; G.camEase = 0.8; showBanner('장수 복귀', '다시 병사를 모으세요', 1.4, 'silla');
     }
     return;
   }
@@ -1287,7 +1310,7 @@ function enemyStrategy(dt) {
   }
   if (G.d.general && G.general && !G.general.alive) {
     G.generalT -= dt;
-    if (G.generalT <= 0 && G.ec.hp > 0) { spawnGeneral(); showBanner(`${G.general.name} 재등장`, '적장이 다시 전장에 나섰습니다', 1.8); }
+    if (G.generalT <= 0 && G.ec.hp > 0) { spawnGeneral(); showBanner(`${G.general.name} 재등장`, '적장이 다시 전장에 나섰습니다', 1.8, facKey(FAC_THEM)); }
   }
 }
 
@@ -1826,8 +1849,9 @@ function hpBar(x, y, w, frac, team) {
 function drawCastle(s) {
   const x = s.x, y = s.y, w = 64;
   // our castle is always Silla (eastern); the enemy's is western from the Eastern Roman campaign onward
-  const west = s.team === 1 && WEST.has(CAMPAIGN.find(k => FACTIONS[k] === FAC_THEM));
-  const cimg = west ? ASSETS.castle_west || ASSETS.castle_east : ASSETS.castle_east;
+  const key = s.team === 0 ? 'silla' : facKey(FAC_THEM);
+  const west = s.team === 1 && WEST.has(key);
+  const cimg = ASSETS['castle_' + key] || (west ? ASSETS.castle_west || ASSETS.castle_east : ASSETS.castle_east);
   if (cimg && s.hp > 0) {
     const cw = 230, ch = cw * cimg.height / cimg.width;
     ctx.drawImage(cimg, x - cw / 2, y + 70 - ch, cw, ch);
@@ -1989,10 +2013,11 @@ function renderMinimap() {
 /* ---------------- HUD ---------------- */
 const bannerEl = $('#banner'), tipEl = $('#tip');
 let tipTimer = null;
-function showBanner(big, small, t) {
+function showBanner(big, small, t, face) {
   if (!G) return;
   G.banner = { t };
   bannerEl.innerHTML = '';
+  if (face && ASSETS['portrait_' + face]) { const im = document.createElement('img'); im.className = 'portrait'; im.alt = ''; im.src = ASSETS['portrait_' + face].src; bannerEl.appendChild(im); }
   const b = document.createElement('div'); b.className = 'big'; b.textContent = big; bannerEl.appendChild(b);
   if (small) { const s = document.createElement('div'); s.className = 'small'; s.textContent = small; bannerEl.appendChild(s); }
 }
@@ -2124,6 +2149,7 @@ function showResult() {
   state = 'result';
   const win = G.result === 'win';
   $('#resSeal').textContent = win ? '승전보' : '패전보';
+  setPortrait($('#resPortrait'), win ? 'silla' : facKey(FAC_THEM));
   $('#resTitle').textContent = win ? `${stageName(G.stage)} 승리` : `${stageName(G.stage)} 패배`;
   $('#resText').textContent = win
     ? (G.stage === CAMPAIGN.length * 2 ? '아메리카의 마지막 성까지 무너뜨렸습니다. 천하통일입니다! 이제부터는 더 강해진 적들과 끝없는 원정이 이어집니다.' : `적의 성이 무너졌습니다. 다음 전장은 ${stageName(G.stage + 1)}, 상대는 ${enemyFaction(G.stage + 1).name}입니다. 적은 더 빨리 병사를 뽑고 더 단단해집니다.`)
