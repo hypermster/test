@@ -3,7 +3,9 @@
 // 좌표: 게임 (x, y) → three (x, 높이, y). 카메라는 기울어진 정사영(pitch PITCH)이라
 // 화면 = 아핀 변환이 되어 2D 오버레이(체력바·글자·효과)를 그대로 겹쳐 그릴 수 있다.
 import * as THREE from './vendor/three.module.min.js';
-import { GLTFLoader } from './vendor/GLTFLoader.js';
+// GLTFLoader: 같이 들어 있는 파일을 먼저 쓰고, 없으면(claude.ai 공개 링크) CDN 에서 받는다
+const { GLTFLoader } = await import('./vendor/GLTFLoader.js')
+  .catch(() => import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'));
 
 const PITCH = 52 * Math.PI / 180;            // 내려다보는 각도
 const S = Math.sin(PITCH), C = Math.cos(PITCH);
