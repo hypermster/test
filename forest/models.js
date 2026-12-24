@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { CHARS, COATS } from './chars.js';
 import { geo, rigged, live, pose, heroParts, poseHero } from './rig.js';
 import { wear, snap, ready, tex, turning, bring } from './coat.js';
-export { poseHero, snap, ready, tex }; export { clock, PIC } from './rig.js';
+export { poseHero, snap, ready, tex }; export { clock, PIC, loaded, need, files } from './rig.js';
 
 /* ---------- 모양 합치기 ---------- */
 const prim = {
@@ -124,6 +124,7 @@ export const ANIMALS = {
 };
 const geoCache = {};
 const cgeo = k => geoCache[k] ??= geo(k.endsWith('*') ? [k.slice(0, -1), k] : [k]);
+export const CAST = [...Object.keys(ANIMALS), 'cloud_bad', 'cloud_good', 'tree'];      // 집 밖으로 나가려면 있어야 하는 모양들
 export function animalMesh(kind, special) { return wear(live(rigged(cgeo(kind), CHARS[kind].b), kind), [kind], { crown: special }); }
 // 도감 그림처럼 한 장면만 그릴 때: 고양이는 손을 흔든다
 export function posed(m, kind) { m.userData.live.off = true; pose(m.bones, kind, 1, 0, 0, 0, { blink: 9, tw: 2, sit: 1, wave: 1 }, .01); return m; }

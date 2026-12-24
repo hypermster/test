@@ -1,6 +1,6 @@
-// 뼈대가 든 캐릭터: chars.js를 풀어 SkinnedMesh로 만들고, 움직임에 맞춰 스스로 걷고 깜빡이고 귀와 꼬리를 흔든다.
+// 뼈대가 든 캐릭터: chars.js(주인공)와 bodies/*.js(동물·옷)를 풀어 SkinnedMesh로 만들고, 움직임에 맞춰 스스로 걷고 깜빡이고 귀와 꼬리를 흔든다.
 import * as THREE from './vendor/three.module.min.js';
-import { CHARS, DATA, SIZE } from './chars.js';
+import { CHARS, COATS, TURNS, DATA, SIZE } from './chars.js';
 
 /* 작은 압축 풀기 (deflate) */
 function inflate(src, size) {
@@ -15,10 +15,16 @@ function inflate(src, size) {
   }
   return out;
 }
-export const unpack = (d, n) => inflate(Uint8Array.from(atob(d), c => c.charCodeAt(0)), n), RAW = unpack(DATA, SIZE), cache = {}, _v = new THREE.Vector3();
+export const unpack = (d, n) => { const s = atob(d), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return inflate(b, n); }; const RAW = unpack(DATA, SIZE), cache = {}, _v = new THREE.Vector3(), own = (T, r) => { for (const k in T) if (!Array.isArray(T[k])) T[k].raw = r; };
+[CHARS, COATS, TURNS].forEach(T => own(T, RAW));
+/* 동물과 옷의 모양은 하나씩 따로 받아 온다. 받아 온 것은 다시 받지 않고, 못 받으면 false. 한 번 못 받은 주소를 기억하는 브라우저가 있어 다시 할 때는 주소를 조금 바꾼다 */
+const got = {}, tries = {}; export const waits = [];
+export const grab = p => import(`./${p}.js${tries[p] ? '?' + tries[p] : ''}`).catch(e => { tries[p] = (tries[p] || 0) + 1; throw e; });
+export const loaded = L => L.every(k => got[k]?.ok);
+export function need(L) { return Promise.all(L.map(k => { if (got[k]) return got[k].wait; const q = got[k] = {}; q.wait = grab('bodies/' + k).then(({ C, V, SIZE, DATA }) => { const r = unpack(DATA, SIZE); own(C, r); own(V, r); Object.assign(CHARS, C); Object.assign(COATS, V); return q.ok = true; }).catch(() => { delete got[k]; return false; }); waits.push(q.wait); return q.wait; })).then(r => r.every(Boolean)); }
 // 눌러 담은 숫자를 풀기: 위치, 방향, 색(제곱해서 1.3배), 뼈 번호와 힘, 바꿀 수 있는 색 번호. 모두 앞 꼭짓점과의 차이로 적혀 있다.
 export function raw(k) {
-  if (cache[k]) return cache[k]; const d = CHARS[k], n = d.n, t = d.t * 3; let o = d.o; const p = new Float32Array(n * 3), nn = new Float32Array(n * 3), c = new Float32Array(n * 3), w = new Float32Array(n * 4), si = new Uint8Array(n * 4), cls = new Uint8Array(n), f = new Uint16Array(t);
+  if (cache[k]) return cache[k]; const d = CHARS[k], RAW = d.raw, n = d.n, t = d.t * 3; let o = d.o; const p = new Float32Array(n * 3), nn = new Float32Array(n * 3), c = new Float32Array(n * 3), w = new Float32Array(n * 4), si = new Uint8Array(n * 4), cls = new Uint8Array(n), f = new Uint16Array(t);
   for (let a = 0; a < 3; a++) for (let i = 0, v = 0, q = o + a * n; i < n; i++) { const z = RAW[q + i] | RAW[q + n * 3 + i] << 8; v += (z >> 1) ^ -(z & 1); p[i * 3 + a] = v * d.s; } o += n * 6;
   const row = (out, m, fn) => { for (let a = 0; a < m; a++) for (let i = 0, v = 0; i < n; i++) { v = (v + RAW[o++]) & 255; out[i * m + a] = fn(v); } };
   row(nn, 3, v => (v > 127 ? v - 256 : v) / 60); row(c, 3, v => (v / 127) ** 2 * 1.3); row(si, 4, v => v); row(w, 4, v => v / 30); row(cls, 1, v => v); for (let i = 0, h = 0; i < t; i++) { const v = h - (RAW[o + i] | RAW[o + t + i] << 8); f[i] = v; if (v === h) h++; }
@@ -76,6 +82,7 @@ export function poseHero(m, t, speed, throwT = 0, cheer = 0) {
 
 /* 주인공이 입을 그림 고르기: 그려 준 그림과 똑같이 입었으면 그 그림을 통째로, 섞어 입었으면 그림마다 필요한 조각만 가져온다 */
 export const PIC = { bag: 'h_bag', cape: 'h_cape', bee: 'h_bee', butterfly: 'h_butterfly', long: 'h_long', pony: 'h_pony', bob: 'h_bob', bun: 'h_bun', curl: 'h_curl', ribbon: 'h_ribbon', straw: 'h_straw', beret: 'h_beret', bunny: 'h_bunny', wreath: 'h_wreath', wizard: 'h_wizard', crown: 'h_crown', fairy: 'h_fairy', gown: 'h_gown', overall: 'h_overall', hanbok: 'h_hanbok', rain: 'h_rain' };
+export const files = L => { const P = heroParts(L); return P.look ? [P.look] : [...new Set(P.base.map(k => COATS[k]).filter(Array.isArray).map(c => c[0].split(':')[0]))]; };      // 이 차림에 필요한 파일
 export function heroParts(L) {
   const hat = L.hat || 'none', back = L.back || 'none', out = L.outfit || 'dress', hair = L.hair || 'twin', odd = [hat, back].filter(x => x !== 'none'); if (out !== 'dress') odd.push(out); if (hair !== 'twin' && !(out === 'overall' && hair === 'bob')) odd.push(hair);
   if (!(out === 'overall' && hair === 'twin')) { if (!odd.length) return { base: ['hero_base', 'hero_dress', 'hero_shoe_red', 'hero_hair_twin', 'hero_tie_bow'] }; if (odd.length === 1) return { look: PIC[odd[0]] }; }
