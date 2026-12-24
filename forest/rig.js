@@ -15,7 +15,7 @@ function inflate(src, size) {
   }
   return out;
 }
-export const RAW = inflate(Uint8Array.from(atob(DATA), c => c.charCodeAt(0)), SIZE), cache = {}, _v = new THREE.Vector3();
+export const unpack = (d, n) => inflate(Uint8Array.from(atob(d), c => c.charCodeAt(0)), n), RAW = unpack(DATA, SIZE), cache = {}, _v = new THREE.Vector3();
 // 눌러 담은 숫자를 풀기: 위치, 방향, 색(제곱해서 1.3배), 뼈 번호와 힘, 바꿀 수 있는 색 번호. 모두 앞 꼭짓점과의 차이로 적혀 있다.
 export function raw(k) {
   if (cache[k]) return cache[k]; const d = CHARS[k], n = d.n, t = d.t * 3; let o = d.o; const p = new Float32Array(n * 3), nn = new Float32Array(n * 3), c = new Float32Array(n * 3), w = new Float32Array(n * 4), si = new Uint8Array(n * 4), cls = new Uint8Array(n), f = new Uint16Array(t);

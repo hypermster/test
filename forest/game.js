@@ -59,7 +59,7 @@ let world = new THREE.Group(); scene.add(world);
 let __fast = false, mode = 'boot', G = null, T = 0, paused = false;
 const hero = { x: 0, z: 6, a: 0, sp: 0, throwT: 0, m: null };
 const trail = [];
-function dress() { const old = hero.m; if (old) { scene.remove(old.g); old.m.geometry.dispose(); old.g.traverse(o => { if (o.userData.worn) o.material.dispose(); }); freeBones(old.m); } const L = sheet === 'closet' ? { ...S.look, ...tryOn } : S.look; hero.m = heroModel(L); adorn(hero.m, L); hero.m.g.scale.setScalar(1.2); scene.add(hero.m.g); }
+function dress() { const old = hero.m; if (old) { scene.remove(old.g); old.m.geometry.dispose(); old.g.traverse(o => { if (o.userData.worn) o.material.dispose(); }); freeBones(old.m); } const L = sheet === 'closet' ? { ...S.look, ...tryOn } : S.look; const me = hero.m = heroModel(L); adorn(me, L); me.g.scale.setScalar(1.2); scene.add(me.g); if (me.wait) me.wait.then(ok => { if (ok && hero.m === me) dress(); }); }
 
 /* ---------- 반짝이 알갱이 ---------- */
 const FX = {}, _o = new THREE.Object3D(), _c = new THREE.Color();
