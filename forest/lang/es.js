@@ -760,7 +760,7 @@ export default {
   "풍선 다발": "Ramo de globos",
   "눈사람": "Muñeco de nieve",
   "왕곰 인형": "Oso gigante",
-  "허수아비": "Espantapájaros",
+  "허수아비": "Espanta­pájaros",
   "초롱 등": "Farolito de papel",
   "별 조명": "Luces de estrella",
   "하트 조형물": "Escultura de corazón",

@@ -1,6 +1,8 @@
 // 여러 나라 말: 한국어 글을 그대로 열쇠로 쓰고, 다른 말은 lang/*.js 사전에서 찾는다. 사전에 없으면 한국어가 나온다.
 // 사전 글의 {0}은 끼워 넣을 자리, {0|star|stars}는 그 수가 하나일 때와 여럿일 때 다른 낱말이다.
-export const LANGS = { en: 'English', ko: '한국어', es: 'Español' };
+export const LANGS = { en: 'English', ko: '한국어', es: 'Español', ja: '日本語' };
+// 주아체에는 한글과 영어 글자만 있어서, 다른 말은 그 말을 고를 때 어울리는 글꼴을 따로 받는다
+const FONT = { es: 'Fredoka:wght@500', ja: 'M+PLUS+Rounded+1c:wght@700' };
 export const MISS = new Set();                 // 사전에 빠진 글 (시험에서 확인)
 const KO = /[가-힣]/, KEY = 'forest-rescue-lang', SRC = [];
 let D = {}, cur = 'ko';
@@ -18,6 +20,7 @@ export function keepPage(root) {
 }
 export async function setLang(l) {
   if (!LANGS[l]) l = 'en'; try { D = l === 'ko' ? {} : (await import(`./lang/${l}.js`)).default; cur = l; } catch (e) { console.warn(e.message); return; }
+  if (FONT[l] && !document.getElementById('f-' + l)) document.head.append(Object.assign(document.createElement('link'), { id: 'f-' + l, rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?family=${FONT[l]}&display=swap` }));
   document.documentElement.lang = l; for (const [o, k, s] of SRC) o[k] = tr(s); document.title = tr('숲속 마을 구조대');
 }
 export const pickLang = l => { try { localStorage.setItem(KEY, l); } catch { /* 저장소를 못 쓰면 이번만 */ } return setLang(l); };
