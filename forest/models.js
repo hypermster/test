@@ -1,5 +1,9 @@
 // 숲속 마을 구조대 — 모든 모형을 코드로 빚는다. 한 모형 = 정점 색이 들어간 합쳐진 메시 하나.
 import * as THREE from './vendor/three.module.min.js';
+import { CHARS, COATS } from './chars.js';
+import { geo, rigged, live, pose, heroParts, poseHero } from './rig.js';
+import { wear, snap, ready, tex } from './coat.js';
+export { poseHero, snap, ready, tex }; export { clock, PIC } from './rig.js';
 
 /* ---------- 모양 합치기 ---------- */
 const prim = {
@@ -60,6 +64,9 @@ export const life = {
 };
 const LIFE = `uniform vec3 uSpots[12];uniform float uTime;varying vec3 vLW;
 float lifeAt(vec2 p){float l=0.;for(int i=0;i<12;i++){vec3 s=uSpots[i];if(s.z>0.)l=max(l,1.-smoothstep(s.z-2.2,s.z,distance(p,s.xy)));}return l;}\n`;
+const FADE = `{vec2 q=vLW.xz+vec2(sin(vLW.z*.9),cos(vLW.x*.9))*.5;float l=lifeAt(q);float g=dot(diffuseColor.rgb,vec3(.3,.5,.2));
+      diffuseColor.rgb=mix(mix(vec3(g),uWither*(.35+g),.6),diffuseColor.rgb,l);
+      diffuseColor.rgb+=l*(1.-l)*1.5*vec3(1.,.8,.4);}`;
 export function lifeMat({ grow = false, sway = 0, ...o } = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: !o.map, ...o });
   m.onBeforeCompile = sh => {
@@ -74,9 +81,7 @@ export function lifeMat({ grow = false, sway = 0, ...o } = {}) {
       ${sway ? `transformed.x+=sin(uTime*1.7+lc.x*.6+lc.y*.4)*${sway.toFixed(3)}*transformed.y;` : ''}
       vLW=(lm*vec4(transformed,1.)).xyz;`);
     sh.fragmentShader = LIFE + 'uniform vec3 uWither;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      {vec2 q=vLW.xz+vec2(sin(vLW.z*.9),cos(vLW.x*.9))*.5;float l=lifeAt(q);float g=dot(diffuseColor.rgb,vec3(.3,.5,.2));
-      diffuseColor.rgb=mix(mix(vec3(g),uWither*(.35+g),.6),diffuseColor.rgb,l);
-      diffuseColor.rgb+=l*(1.-l)*1.5*vec3(1.,.8,.4);}`);
+      ${FADE}`);
   };
   m.customProgramCacheKey = () => 'life' + grow + sway + !!o.map;
   return m;
@@ -99,112 +104,43 @@ function face(b, y, z, k = 1, { gap = .19, nose = INK, muzzle, blush = PINK, mou
   if (nose) b.add('ball', nose, [0, y - .06 * k, z + (muzzle ? .06 : .01)], [.038 * k, .028 * k, .025]);
   if (mouth) b.pair('smile', INK, [.028 * k, y - .105 * k, z + (muzzle ? .055 : .005)], [.028 * k, .024 * k, .03], [0, 0, Math.PI]);
 }
-// 앉은뱅이 네발 몸통: 큰 머리 + 짧은 다리
-function pal(col, belly, opt = {}) {
-  const b = clay(), { fat = 1, legs = col } = opt;
-  b.add('ball', col, [0, .38, -.1], [.34 * fat, .31, .42]).add('ball', belly, [0, .33, .06], [.24 * fat, .24, .3]);
-  b.pair('ball', legs, [.17 * fat, .11, .16], [.095, .12, .11]).pair('ball', legs, [.19 * fat, .11, -.32], [.1, .12, .12]);
-  b.add('ball', col, [0, .78, .2], [.4, .36, .35]);
-  return b;
-}
-const Z = .53;
+// 모양과 뼈대는 chars.js, 각도마다의 그림은 skins/ 에 있다
 export const ANIMALS = {
-  rabbit: { name: '토끼', say: '깡충깡충 뛰는 걸 제일 좋아해요.', make() {
-    const b = pal('#fff4ea', '#ffffff'); face(b, .78, Z, 1, { nose: '#ff8fa3' });
-    b.pair('ball', '#fff4ea', [.14, 1.28, .12], [.095, .31, .065], [-.12, 0, -.16]).pair('ball', '#ffb9c4', [.145, 1.28, .175], [.05, .22, .03], [-.12, 0, -.16]);
-    return b.add('ball', '#ffffff', [0, .42, -.54], .13); } },
-  deer: { name: '아기 사슴', say: '수줍지만 한번 친해지면 꼭 붙어 다녀요.', make() {
-    const b = pal('#d9995c', '#fbe6c8'); face(b, .78, Z, 1, { muzzle: '#fbe6c8' });
-    b.pair('ball', '#d9995c', [.42, .95, .14], [.17, .075, .06], [0, 0, .35]).pair('cyl', '#8a5a34', [.13, 1.17, .12], [.024, .2, .024], [0, 0, -.2]).pair('cyl', '#8a5a34', [.2, 1.22, .12], [.02, .12, .02], [0, 0, -.95]);
-    for (const [x, z] of [[.15, -.2], [-.12, -.3], [.02, -.08], [-.2, -.1], [.2, -.36]]) b.add('lo', '#fff6e4', [x, .66 - Math.abs(x) * .25, z], [.04, .02, .04]);
-    return b.add('ball', '#fff6e4', [0, .46, -.52], .09); } },
-  fox: { name: '여우', say: '꼬리가 폭신폭신해서 낮잠 베개로 최고예요.', make() {
-    const b = pal('#f58b45', '#fff3e2', { legs: '#5a3a35' }); face(b, .78, Z, 1, { muzzle: '#fff3e2' });
-    b.pair('cone', '#f58b45', [.23, 1.14, .16], [.13, .27, .09], [0, 0, -.2]).pair('cone', '#5a3a35', [.25, 1.21, .165], [.065, .14, .055], [0, 0, -.2]);
-    return b.add('ball', '#f58b45', [0, .52, -.62], [.17, .17, .32], [.7, 0, 0]).add('ball', '#fff3e2', [0, .7, -.82], [.12, .12, .16], [.7, 0, 0]); } },
-  cat: { name: '고양이', say: '햇볕 드는 모래밭을 찾는 데 천재예요.', make() {
-    const b = pal('#ffd08a', '#fff7ea'); face(b, .78, Z, 1, { muzzle: '#fff7ea', nose: '#ff8fa3' });
-    b.pair('cone', '#ffd08a', [.24, 1.11, .17], [.13, .23, .09], [0, 0, -.22]).pair('cone', '#ffb0b8', [.24, 1.1, .205], [.07, .14, .06], [0, 0, -.22]);
-    for (const x of [-.1, 0, .1]) b.add('ball', '#e89a4c', [x, 1.1 - Math.abs(x) * .3, .27], [.03, .03, .11], [.5, 0, 0]);
-    return b.add('ball', '#ffd08a', [0, .62, -.58], [.065, .3, .065], [-.35, 0, 0]).add('ball', '#e89a4c', [0, .87, -.68], .08); } },
-  turtle: { name: '거북이', say: '느려 보여도 절대 포기하지 않아요.', make() {
-    const b = clay().add('dome', '#5aa873', [0, .28, -.12], [.5, .42, .55]).add('disc', '#f3dda4', [0, .26, -.12], [.5, .1, .55]);
-    for (const [x, z] of [[0, -.12], [.26, .1], [-.26, .1], [.27, -.35], [-.27, -.35]]) b.add('ball', '#86cf90', [x, .7 - (x * x + (z + .12) ** 2) * 1.3, z], [.13, .05, .13], [-(z + .12) * -.8, 0, -x]);
-    b.pair('ball', '#9ddb93', [.36, .12, .22], [.12, .11, .15]).pair('ball', '#9ddb93', [.36, .12, -.45], [.12, .11, .14]).add('ball', '#9ddb93', [0, .62, .46], [.33, .31, .3]);
-    face(b, .64, .75, .9, { nose: null }); return b; } },
-  duck: { name: '아기 오리', say: '물웅덩이만 보면 첨벙 뛰어들어요.', make() {
-    const b = clay().add('ball', '#ffe173', [0, .38, -.08], [.36, .33, .42]).add('ball', '#ffe173', [0, .84, .12], [.35, .33, .33]);
-    b.pair('ball', '#ffd04d', [.34, .42, -.1], [.09, .19, .27], [.3, 0, .2]).pair('ball', '#ff9a3c', [.14, .05, .08], [.11, .045, .17]);
-    b.add('ball', '#ff9a3c', [0, .78, .48], [.14, .05, .14]).add('cone', '#ffe173', [0, .56, -.52], [.12, .24, .1], [-1, 0, 0]).add('ball', '#ffd04d', [.02, 1.2, .08], [.04, .11, .04], [0, 0, -.4]);
-    face(b, .88, .42, .95, { nose: null, mouth: false }); return b; } },
-  squirrel: { name: '다람쥐', say: '도토리를 어디에 숨겼는지 자꾸 잊어버려요.', make() {
-    const b = pal('#c67a48', '#ffeacb'); face(b, .78, Z, 1, { muzzle: '#ffeacb' });
-    b.pair('ball', '#c67a48', [.24, 1.12, .15], [.09, .13, .06]).pair('ball', '#8a4c2c', [.08, .67, -.2], [.035, .05, .28]);
-    return b.add('ball', '#b0643a', [0, .62, -.62], [.2, .4, .2], [-.25, 0, 0]).add('ball', '#c67a48', [0, 1.02, -.62], [.19, .2, .22]).add('ball', '#ffeacb', [0, .75, -.8], [.09, .3, .06], [-.25, 0, 0]); } },
-  hedgehog: { name: '고슴도치', say: '가시가 뾰족해 보여도 마음은 말랑해요.', make() {
-    const b = clay().add('ball', '#8a6552', [0, .44, -.12], [.44, .42, .48]).add('ball', '#ffe5c9', [0, .42, .2], [.35, .33, .33]);
-    for (let r = 0; r < 4; r++) for (let k = 0; k < 9; k++) { const a = r * .42 + .1, t = k / 8 * 2.5 - 1.25, x = Math.sin(t) * .45, y = .46 + Math.cos(t) * .4 * Math.cos(a - .5), z = -.02 - Math.sin(a) * .5; b.add('cone', r % 2 ? '#6e4d3f' : '#a07a63', [x, y, z], [.06, .2, .06], [-a - .3, 0, -t]); }
-    b.pair('ball', '#ffe5c9', [.17, .08, .25], [.08, .08, .11]).pair('ball', '#8a6552', [.29, .76, .16], [.09, .09, .05]);
-    face(b, .5, .51, .95); return b; } },
-  bear: { name: '아기 곰', say: '꿀 냄새는 백 걸음 밖에서도 맡아요.', make() {
-    const b = pal('#a56e4a', '#e8c39a', { fat: 1.14 }); face(b, .78, Z, 1, { muzzle: '#f0d3ae' });
-    b.pair('ball', '#a56e4a', [.28, 1.08, .13], [.13, .13, .08]).pair('ball', '#f0b9a0', [.28, 1.08, .19], [.07, .07, .04]);
-    return b.add('ball', '#a56e4a', [0, .45, -.54], .09); } },
-  penguin: { name: '아기 펭귄', say: '뒤뚱뒤뚱 걷다가 배로 쭉 미끄러져요.', make() {
-    const b = clay().add('ball', '#47587a', [0, .45, 0], [.38, .44, .35]).add('ball', '#ffffff', [0, .42, .09], [.3, .37, .29]).add('ball', '#47587a', [0, .95, .04], [.37, .34, .34]).pair('ball', '#ffffff', [.13, .93, .2], [.18, .21, .18]);
-    b.pair('ball', '#47587a', [.38, .48, .02], [.07, .24, .13], [0, 0, .35]).pair('ball', '#ffab45', [.15, .04, .1], [.12, .045, .16]).add('cone', '#ffab45', [0, .87, .43], [.07, .14, .05], [1.57, 0, 0]);
-    face(b, .96, .385, .95, { nose: null, mouth: false }); return b; } },
-  puppy: { name: '강아지', say: '눈이 오면 제일 먼저 뛰어나가요.', make() {
-    const b = pal('#f7efe6', '#ffffff'); face(b, .78, Z, 1, { muzzle: '#ffffff' });
-    b.add('ball', '#b98a62', [.2, .86, .3], [.17, .17, .22]).pair('ball', INK, [.19, .78, .515], [.052, .072, .035]).add('lo', '#ffffff', [.175, .81, .54], .019);
-    b.pair('ball', '#b98a62', [.37, .86, .14], [.09, .24, .13], [0, 0, .25]).add('ring', '#f0584f', [0, .55, .08], [.27, .27, .2], [1.35, 0, 0]).add('ball', '#ffcf40', [0, .47, .36], .06);
-    return b.add('ball', '#f7efe6', [0, .62, -.52], [.08, .2, .08], [-.6, 0, 0]); } },
-  seal: { name: '아기 물범', say: '박수 치기 대회에서 늘 일등이에요.', make() {
-    const b = clay().add('ball', '#e4eaf2', [0, .33, -.15], [.42, .32, .6]).add('ball', '#e4eaf2', [0, .62, .25], [.4, .37, .36]).pair('ball', '#cdd7e4', [.42, .14, .05], [.21, .06, .14], [0, .5, -.25]).pair('ball', '#cdd7e4', [.15, .17, -.75], [.13, .05, .2], [.25, -.4, 0]);
-    for (const [x, z] of [[.2, -.3], [-.15, -.45], [-.22, -.15], [.1, -.55]]) b.add('lo', '#b9c6d6', [x, .6 - Math.abs(z) * .1, z], [.06, .03, .05]);
-    face(b, .64, .58, 1.1, { muzzle: '#ffffff', gap: .2 }); return b; } },
-  sheep: { name: '솜사탕 양', say: '털에서 달콤한 딸기 냄새가 나요.', make() {
-    const b = clay(); for (const [x, y, z, r] of [[0, .45, -.15, .36], [.22, .5, -.02, .23], [-.22, .5, -.02, .23], [.2, .45, -.36, .24], [-.2, .45, -.36, .24], [0, .66, -.2, .25], [0, 1.08, .12, .2], [.17, 1.03, .1, .16], [-.17, 1.03, .1, .16]]) b.add('ball', '#ffc4dc', [x, y, z], r);
-    b.add('ball', '#fff1e6', [0, .8, .2], [.32, .31, .3]).pair('ball', '#fff1e6', [.36, .84, .14], [.13, .06, .07], [0, 0, -.35]).pair('ball', '#c98fa8', [.17, .1, .1], [.08, .12, .09]).pair('ball', '#c98fa8', [.18, .1, -.35], [.08, .12, .09]);
-    face(b, .8, .49, .95); return b; } },
-  unicorn: { name: '유니콘', say: '뿔을 만지면 하루 종일 기분이 좋아져요.', make() {
-    const b = pal('#fdf7ff', '#ffffff', { legs: '#e6d5fa' }); face(b, .78, Z, 1, { muzzle: '#ffe3ee' });
-    b.add('cone', '#ffcf40', [0, 1.28, .32], [.065, .34, .065], [.25, 0, 0]).pair('cone', '#fdf7ff', [.22, 1.12, .12], [.08, .18, .06], [0, 0, -.2]);
-    ['#ff9fb8', '#ffd070', '#9fdcb0', '#8fc8f5', '#c3a5f0'].forEach((c, i) => { b.add('ball', c, [0, 1.12 - i * .13, .02 - i * .075], [.13, .12, .13]); b.add('ball', c, [(i - 2) * .06, .5 - Math.abs(i - 2) * .02, -.58], [.05, .2, .09], [.5, 0, 0]); });
-    return b; } },
-  hamster: { name: '햄스터', say: '볼 안에 젤리를 열두 개나 넣을 수 있어요.', make() {
-    const b = clay().add('ball', '#f2b66b', [0, .42, -.02], [.42, .4, .4]).add('ball', '#fffaf0', [0, .32, .1], [.33, .28, .33]).add('ball', '#f2b66b', [0, .72, .12], [.4, .34, .35]).pair('ball', '#fffaf0', [.2, .62, .28], [.18, .16, .17]);
-    b.pair('ball', '#f2b66b', [.27, 1.0, .08], [.11, .12, .06]).pair('ball', '#ffb0b8', [.27, 1.0, .125], [.06, .07, .035]).pair('ball', '#ffc9b8', [.12, .36, .42], .06).pair('ball', '#ffc9b8', [.17, .05, .15], [.1, .05, .13]);
-    face(b, .75, .455, 1, { nose: '#ff8fa3' }); return b; } },
+  rabbit: { name: '토끼', say: '깡충깡충 뛰는 걸 제일 좋아해요.' },
+  deer: { name: '아기 사슴', say: '수줍지만 한번 친해지면 꼭 붙어 다녀요.' },
+  fox: { name: '여우', say: '꼬리가 폭신폭신해서 낮잠 베개로 최고예요.' },
+  cat: { name: '고양이', say: '햇볕 드는 모래밭을 찾는 데 천재예요.' },
+  turtle: { name: '거북이', say: '느려 보여도 절대 포기하지 않아요.' },
+  duck: { name: '아기 오리', say: '물웅덩이만 보면 첨벙 뛰어들어요.' },
+  squirrel: { name: '다람쥐', say: '도토리를 어디에 숨겼는지 자꾸 잊어버려요.' },
+  hedgehog: { name: '고슴도치', say: '가시가 뾰족해 보여도 마음은 말랑해요.' },
+  bear: { name: '아기 곰', say: '꿀 냄새는 백 걸음 밖에서도 맡아요.' },
+  penguin: { name: '아기 펭귄', say: '뒤뚱뒤뚱 걷다가 배로 쭉 미끄러져요.' },
+  puppy: { name: '강아지', say: '눈이 오면 제일 먼저 뛰어나가요.' },
+  seal: { name: '아기 물범', say: '박수 치기 대회에서 늘 일등이에요.' },
+  sheep: { name: '솜사탕 양', say: '털에서 달콤한 딸기 냄새가 나요.' },
+  unicorn: { name: '유니콘', say: '뿔을 만지면 하루 종일 기분이 좋아져요.' },
+  hamster: { name: '햄스터', say: '볼 안에 젤리를 열두 개나 넣을 수 있어요.' },
 };
 const geoCache = {};
-export function animalMesh(kind, special) {
-  const key = kind + (special ? '*' : '');
-  if (!geoCache[key]) {
-    const b = ANIMALS[kind].make();
-    if (special) { const y = { turtle: 1, hedgehog: .95, duck: 1.2, seal: 1.0, penguin: 1.3, hamster: 1.08 }[kind] ?? 1.18, z = { turtle: .45, seal: .25, penguin: .04 }[kind] ?? .14; crown(b, y, z, .17); }
-    geoCache[key] = b.build();
-  }
-  return mesh(geoCache[key]);
-}
+const cgeo = k => geoCache[k] ??= geo(k.endsWith('*') ? [k.slice(0, -1), k] : [k]);
+export function animalMesh(kind, special) { return wear(live(rigged(cgeo(kind), CHARS[kind].b), kind), [kind], { crown: special }); }
+// 도감 그림처럼 한 장면만 그릴 때: 고양이는 손을 흔든다
+export function posed(m, kind) { m.userData.live.off = true; pose(m.bones, kind, 1, 0, 0, 0, { blink: 9, tw: 2, sit: 1, wave: 1 }, .01); return m; }
 function crown(b, y, z, r, x = 0) {
   b.add('cyl', '#ffcf40', [x, y, z], [r, r * .5, r]);
   for (let k = 0; k < 5; k++) { const a = k / 5 * 6.2832 + 1.5708; b.add('cone', '#ffcf40', [x + Math.cos(a) * r * .85, y + r * .5, z + Math.sin(a) * r * .85], [r * .3, r * .8, r * .3]).add('lo', '#ff7f9d', [x + Math.cos(a) * r * .85, y + r * .95, z + Math.sin(a) * r * .85], r * .16); }
 }
 
 /* ---------- 먹구름 ---------- */
-export function cloudGeo(col, dark, mood) {
-  const b = clay(); for (const [x, y, z, r] of [[0, 0, 0, .62], [.55, -.08, 0, .45], [-.55, -.08, 0, .45], [.28, .3, -.05, .42], [-.25, .34, -.05, .4], [.9, -.18, 0, .27], [-.9, -.18, 0, .27]]) b.add('ball', y < 0 ? dark : col, [x, y, z], [r, r * .88, r * .85]);
-  b.pair('ball', INK, [.2, .04, .57], [.07, .1, .05]).pair('lo', '#fff', [.18, .08, .615], .026).pair('ball', '#ff9fae', [.38, -.1, .5], [.09, .055, .05]);
-  if (mood) b.add('smile', INK, [0, -.06, .59], [.1, .09, .09], [0, 0, Math.PI]);
-  else b.add('smile', INK, [0, -.2, .57], [.09, .07, .09]).pair('ball', INK, [.21, .2, .56], [.09, .022, .03], [0, 0, -.35]);
-  return b.build();
-}
+export function cloudMesh() { tex('cloud_good'); return wear(live(rigged(cgeo('cloud_bad'), CHARS.cloud_bad.b), 'cloud'), ['cloud_bad'], { pull: 0 }); }
+export function smile(m) { m.geometry = cgeo('cloud_good'); m.userData.coat.swapTo('cloud_good'); }
+export const mood = (m, sad) => m.userData.coat.tint(sad ? '#8f9bb5' : '#ffffff');      // 시무룩하면 푸르스름하게
 
 /* ---------- 주인공 ---------- */
-export const HAIR_COLORS = ['#5a3527', '#2f2a35', '#c4703c', '#f2c25c', '#f08aa8', '#8c6fd0', '#5fa8d8', '#7fc49a'];
-export const CLOTH_COLORS = ['#ff7f7a', '#ffc247', '#7ccf7a', '#5fb8e8', '#a98be8', '#ff9fc4', '#ffffff', '#4d5f96'];
-export const SKINS = ['#ffe0c7', '#f6c9a2', '#d89f74', '#a06a48'];
+export const HAIR_COLORS = ['#6b4334', '#2f2a35', '#c4703c', '#f2c25c', '#f08aa8', '#8c6fd0', '#5fa8d8', '#7fc49a'];
+export const CLOTH_COLORS = ['#ff837d', '#ffc247', '#7ccf7a', '#5fb8e8', '#a98be8', '#ff9fc4', '#ffffff', '#4d5f96'];
+export const SKINS = ['#ffdac8', '#f6c9a2', '#d89f74', '#a06a48'];
 export const LOOKS = {
   hair: [['bob', '단발', 0], ['twin', '양갈래', 0], ['pony', '높이 묶기', 30], ['long', '긴 머리', 40], ['bun', '똥머리', 40], ['curl', '뽀글머리', 60]],
   outfit: [['dress', '원피스', 0], ['overall', '멜빵바지', 0], ['rain', '우비', 40], ['hanbok', '한복', 70], ['fairy', '요정 옷', 90], ['gown', '공주 드레스', 120]],
@@ -214,69 +150,13 @@ export const LOOKS = {
 };
 const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
 const tint = (c, k) => '#' + new THREE.Color(c).lerp(new THREE.Color('#fff'), k).getHexString();
+const lin = c => new THREE.Color(c), CUT = { straw: 1.42, wizard: 1.42, beret: 1.42 };   // 큰 모자 속으로 들어가는 머리는 이 높이에서 자른다
 export function heroModel(L) {
-  const g = new THREE.Group(), skin = SKINS[L.skin], hair = HAIR_COLORS[L.hairColor], main = CLOTH_COLORS[L.outfitColor], soft = tint(main, .6), deep = shade(main, .72);
-  const part = (b, x, y, z) => { const m = mesh(b.build()); m.position.set(x, y, z); g.add(m); return m; };
-  // 몸 + 옷
-  const b = clay(); let sleeve = main, legCol = skin, shoe = '#8a5140';
-  if (L.outfit === 'dress') { b.add('bell', main, [0, .3, 0], [.37, .52, .33]).add('ring', '#fff', [0, .06, 0], [.355, .315, .09], [1.57, 0, 0]).add('ball', '#fff', [0, .53, .07], [.17, .07, .13]); for (const y of [.4, .28]) b.add('lo', '#fff', [0, y, .19 + (.4 - y) * .55], .028); }
-  else if (L.outfit === 'overall') { b.add('ball', '#fff', [0, .4, 0], [.2, .24, .17]).add('taper', main, [0, .2, 0], [.25, .36, .21]).add('box', main, [0, .41, .15], [.22, .18, .06]).pair('box', main, [.09, .52, .1], [.05, .16, .16], [-.5, 0, 0]).pair('lo', '#ffcf40', [.08, .47, .185], .026).add('ball', soft, [0, .38, .185], [.06, .05, .02]); sleeve = '#ffffff'; legCol = main; shoe = '#f0584f'; }
-  else if (L.outfit === 'rain') { b.add('bell', main, [0, .29, 0], [.36, .54, .33]).add('ring', deep, [0, .05, 0], [.35, .32, .07], [1.57, 0, 0]).add('ring', main, [0, .55, -.02], [.16, .15, .3], [1.4, 0, 0]); for (const y of [.42, .3, .18]) b.add('lo', '#fff', [0, y, .165 + (.42 - y) * .55], .032); shoe = deep; }
-  else if (L.outfit === 'hanbok') { b.add('bell', main, [0, .2, 0], [.44, .56, .4]).add('ball', soft, [0, .45, 0], [.21, .15, .18]).pair('box', '#fff', [.05, .52, .15], [.035, .17, .05], [-.45, 0, .5]).add('box', deep, [.05, .33, .22], [.05, .26, .025], [-.35, 0, .1]).pair('ball', deep, [.05, .44, .2], [.06, .03, .025], [0, 0, .4]); sleeve = soft; shoe = '#ffd9e2'; }
-  else if (L.outfit === 'fairy') { b.add('ball', main, [0, .4, 0], [.19, .22, .16]); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.2832; b.add('ball', k % 2 ? main : soft, [Math.sin(a) * .22, .19, Math.cos(a) * .2], [.1, .2, .05], [-.6, a, 0]); } b.add('ball', '#ffcf40', [0, .45, .16], .045); sleeve = skin; shoe = main; }
-  else { b.add('bell', main, [0, .16, 0], [.48, .5, .44]).add('ball', main, [0, .42, 0], [.19, .2, .16]); for (let k = 0; k < 12; k++) { const a = k / 12 * 6.2832; b.add('ball', soft, [Math.sin(a) * .42, .0, Math.cos(a) * .385], [.13, .08, .11]); if (k % 2) b.add('lo', '#ffcf40', [Math.sin(a) * .34, .13, Math.cos(a) * .31], .035); } b.pair('ball', soft, [.2, .5, 0], [.1, .09, .1]).add('ball', '#ffcf40', [0, .46, .16], .04); sleeve = skin; shoe = '#ffcf40'; }
-  b.add('cyl', skin, [0, .6, 0], [.08, .1, .08]);
-  if (L.back === 'bag') b.add('ball', '#c98652', [0, .38, -.22], [.18, .19, .11]).add('box', '#a5653a', [0, .42, -.31], [.2, .1, .04]).add('lo', '#ffcf40', [0, .38, -.335], .03).pair('box', '#a5653a', [.12, .45, .06], [.04, .3, .26]);
-  if (L.back === 'cape') b.add('taper', deep, [0, .28, -.15], [.36, .62, .12], [.12, 0, 0]).add('ball', '#ffcf40', [0, .56, .14], .04);
-  const body = part(b, 0, .34, 0);
-  // 날개
-  let wings = [];
-  if (L.back === 'butterfly' || L.back === 'bee') for (const sgn of [1, -1]) {
-    const w = clay(), bee = L.back === 'bee', c1 = bee ? '#e9f7ff' : '#ff9fc4', c2 = bee ? '#cfeaf7' : '#8fd0f5';
-    w.add('ball', c1, [sgn * .32, .2, 0], [.32, .23, .025], [0, 0, sgn * .5]).add('ball', c2, [sgn * .25, -.12, 0], [.22, .17, .025], [0, 0, -sgn * .4]);
-    if (!bee) w.add('ball', '#fff2b8', [sgn * .42, .27, .02], [.09, .07, .02]).add('ball', '#fff', [sgn * .3, -.14, .02], [.06, .05, .02]);
-    const m = part(w, 0, .82, -.2); m.scale.setScalar(1.45); wings.push([m, sgn]);
-  }
-  // 팔다리
-  const limb = (x, y, make) => { const c = clay(); make(c); return part(c, x, y, 0); };
-  const arms = [1, -1].map(s => limb(s * .2, .84, c => { const wide = L.outfit === 'hanbok' ? 1.55 : 1; c.add('ball', sleeve, [s * .05, -.09, 0], [.075 * wide, .16, .075 * wide], [0, 0, s * .35]).add('ball', skin, [s * .1, -.24, 0], .062); }));
-  const legs = [1, -1].map(s => limb(s * .1, .36, c => c.add('cyl', legCol, [0, -.14, 0], [.065, .24, .065]).add('ball', shoe, [0, -.29, .03], [.085, .065, .12])));
-  // 머리
-  const h = clay().add('ball', skin, [0, .3, 0], [.4, .37, .37]);
-  face(h, .27, .365, 1.12, { gap: .15, nose: null, mouth: false }); h.add('smile', '#b04a4a', [0, .15, .345], [.05, .04, .04], [0, 0, Math.PI]).add('lo', shade(skin, .9), [0, .21, .375], .02).pair('smile', INK, [.17, .375, .35], [.05, .025, .05]);
-  h.pair('ball', skin, [.39, .27, 0], [.06, .08, .05]);
-  // 앞머리와 뒷머리
-  h.add('dome', hair, [0, .33, -.03], [.435, .4, .41], [-.32, 0, 0]).add('ball', hair, [0, .33, -.11], [.42, .37, .35]);
-  for (const [x, r] of [[-.24, .15], [-.08, .16], [.1, .16], [.26, .14]]) h.add('ball', hair, [x, .55, .25 - Math.abs(x) * .3], [r, .12, .12], [.35, 0, x]);
-  if (L.hair === 'bob') h.pair('ball', hair, [.35, .22, -.04], [.12, .26, .19]).add('ball', hair, [0, .17, -.2], [.36, .26, .22]);
-  if (L.hair === 'twin') h.pair('ball', hair, [.47, .34, -.06], [.13, .13, .13]).pair('ball', hair, [.54, .1, -.05], [.12, .25, .12], [0, 0, .15]).pair('ring', '#ffcf40', [.42, .36, -.06], [.07, .07, .1], [0, 1.4, 0]);
-  if (L.hair === 'pony') h.add('ball', hair, [0, .72, -.28], [.13, .13, .13]).add('ball', hair, [0, .5, -.5], [.15, .32, .15], [.35, 0, 0]).add('ring', '#ff7f7a', [0, .68, -.27], [.09, .09, .12], [.9, 0, 0]);
-  if (L.hair === 'long') h.add('ball', hair, [0, -.02, -.22], [.38, .5, .2]).pair('ball', hair, [.36, .08, .0], [.1, .36, .15]);
-  if (L.hair === 'bun') h.pair('ball', hair, [.27, .74, -.06], .17).pair('ball', hair, [.35, .28, .0], [.09, .16, .15]);
-  if (L.hair === 'curl') for (let k = 0; k < 15; k++) { const a = k / 14 * 4.3 - 2.15, y = .1 + (k % 3) * .2; h.add('ball', hair, [Math.sin(a) * .42, y, -Math.cos(a) * .34 - .03], .17); }
-  // 모자
-  const T = .7;
-  if (L.hat === 'ribbon') h.pair('ball', '#ff5f77', [.14, T + .06, .06], [.15, .11, .07], [0, 0, .35]).add('ball', '#d93f5c', [0, T + .05, .08], .06);
-  if (L.hat === 'straw') h.add('disc', '#f3d384', [0, T - .1, -.05], [.66, .04, .62], [-.12, 0, 0]).add('dome', '#f3d384', [0, T - .1, -.05], [.38, .28, .36], [-.12, 0, 0]).add('cyl', '#ff7f7a', [0, T - .04, -.055], [.385, .08, .365], [-.12, 0, 0]);
-  if (L.hat === 'beret') h.add('ball', '#e0483f', [.06, T - .02, -.06], [.42, .15, .38], [-.1, 0, -.18]).add('cyl', '#b5342d', [.09, T + .15, -.07], [.02, .08, .02]);
-  if (L.hat === 'bunny') h.add('ring', '#fff', [0, .4, -.03], [.42, .42, .16]).pair('ball', '#fff', [.17, T + .32, -.03], [.09, .3, .06], [0, 0, -.15]).pair('ball', '#ffb0c0', [.17, T + .32, .015], [.05, .21, .035], [0, 0, -.15]);
-  if (L.hat === 'wreath') for (let k = 0; k < 12; k++) { const a = k / 12 * 6.2832, x = Math.sin(a) * .39, z = Math.cos(a) * .37 - .04; h.add('ball', ['#ff8fa8', '#fff', '#ffd24a', '#a98be8'][k % 4], [x, T - .1 + Math.cos(a) * .03, z], .085).add('lo', k % 4 === 2 ? '#ff8a3c' : '#ffd24a', [x * 1.16, T - .08 + Math.cos(a) * .03, z * 1.16 + .005], .035).add('ball', '#6cba63', [Math.sin(a + .26) * .38, T - .14, Math.cos(a + .26) * .36 - .04], [.06, .03, .06]); }
-  if (L.hat === 'wizard') h.add('disc', '#6a55b8', [0, T - .1, -.05], [.58, .04, .54], [-.12, 0, 0]).add('cone', '#6a55b8', [0, T + .22, -.09], [.35, .66, .33], [-.12, 0, 0]).add('ball', '#6a55b8', [.06, T + .56, -.16], [.09, .1, .09]).add('cyl', '#ffcf40', [0, T - .04, -.055], [.355, .07, .33], [-.12, 0, 0]).add(SHAPES.star, '#ffe27a', [0, T + .17, .16], .1, [-.55, 0, 0]);
-  if (L.hat === 'crown') crown(h, T + .06, -.03, .25);
-  const head = part(h, 0, .98, 0);
-  return { g, body, head, arms, legs, wings };
-}
-// 걷기·서기·던지기 동작
-export function poseHero(m, t, speed, throwT = 0, cheer = 0) {
-  const w = Math.min(1, speed / 5), s = Math.sin(t * 11);
-  m.legs[0].rotation.x = s * .9 * w; m.legs[1].rotation.x = -s * .9 * w;
-  m.arms[0].rotation.set(-s * .8 * w, 0, .1 + Math.sin(t * 2) * .05 * (1 - w)); m.arms[1].rotation.set(s * .8 * w, 0, -.1 - Math.sin(t * 2) * .05 * (1 - w));
-  if (throwT > 0) m.arms[0].rotation.set(-2.6 + (1 - throwT) * 2, 0, .2);
-  if (cheer) { const c = Math.sin(t * 9) * .25; m.arms[0].rotation.set(0, 0, 2.6 + c); m.arms[1].rotation.set(0, 0, -2.6 - c); }
-  const hop = cheer ? Math.abs(Math.sin(t * 6)) * .3 : Math.abs(s) * .07 * w;
-  m.g.children.forEach(c => { c.userData.y ??= c.position.y; c.position.y = c.userData.y + hop; });
-  m.head.rotation.z = Math.sin(t * (w ? 5.5 : 1.3)) * .04; m.head.position.y += Math.sin(t * 2.2) * .008; m.body.rotation.x = w * .08;
-  for (const [x, sg] of m.wings) x.rotation.y = sg * (.35 + Math.sin(t * 8) * .4);
+  const P = heroParts(L), keys = P.look ? [P.look] : P.base, coats = P.look ? Object.keys(COATS).filter(k => k.startsWith(P.look + ':')) : P.base, up = P.cut ? CUT[L.hat] : 0, cut = k => k === P.cut && up;
+  // 고른 색이 그림의 색과 다를 때만 물들인다
+  const on = [0, L.skin ? 1 : 0, L.hairColor ? 1 : 0, L.outfitColor ? 1 : 0], to = [lin('#fff'), lin(SKINS[L.skin]), lin(HAIR_COLORS[L.hairColor]), lin(CLOTH_COLORS[L.outfitColor])], dyed = on.some(Boolean), main = k => { const q = CHARS[P.look || (CHARS[k]?.m?.[3] ? k : '')]?.m?.[3]; return q ? new THREE.Color(...q) : lin(CLOTH_COLORS[0]); };
+  const ref = k => [lin('#fff'), lin(SKINS[0]), lin(HAIR_COLORS[0]), main(k)], pal = dyed && ((k, c) => { if (c === 4 || c === 5) c = 3; if (!on[c]) return null; const r = ref(k)[c], t = to[c]; return [t.r / r.r, t.g / r.g, t.b / r.b].map(x => Math.min(8, x)); });
+  const g = new THREE.Group(), m = rigged(geo(keys, pal || undefined, up ? cut : undefined), CHARS.hero_base.b); wear(m, coats, { dye: k => dyed && { ref: ref(k), to, on }, cut }); g.add(m); return { g, m, b: m.bones, s: { blink: 2, hop: 0, v: 0, y: 0, w: 0 } };
 }
 
 /* ---------- 나무와 소품 (마을마다 다름) ---------- */
@@ -328,13 +208,7 @@ export function bedModel(col) {
   const bloom = mesh(f.build(), MAT.soft); bloom.position.y = 1.75; bloom.rotation.x = .55; bloom.scale.setScalar(.001); g.add(bloom);
   return { g, bud, bloom, col };
 }
-export function heartTree() {
-  const g = new THREE.Group(), b = clay().add('taper', '#a87355', [0, 1.6, 0], [.85, 3.6, .85]).pair('ball', '#a87355', [.8, .15, .3], [.75, .3, .35], [0, -.4, -.2]).add('ball', '#a87355', [0, .15, -.7], [.4, .3, .7]).pair('taper', '#a87355', [.95, 3.2, 0], [.3, 1.9, .3], [0, 0, -.8]);
-  b.pair('ball', INK, [.25, 1.85, .72], [.09, .13, .06]).add('smile', INK, [0, 1.55, .78], [.16, .13, .1], [0, 0, Math.PI]).pair('ball', '#ff9fae', [.44, 1.6, .64], [.13, .08, .06]);
-  g.add(mesh(b.build(), MAT.life)); const c = blobs(clay(), '#ff9cb8', '#ffbfd0', 5.4, 2.35);
-  for (let k = 0; k < 16; k++) { const a = k * 2.4, y = 4.2 + (k % 5) * .75, r = 2.2 - Math.abs(y - 5.2) * .2; c.add(SHAPES.heart, k % 2 ? '#fff' : '#ff5f85', [Math.cos(a) * r * 1.1, y, Math.abs(Math.sin(a)) * r * 1.05 + .35], .2, [-.3, Math.cos(a) * .8, 0]); }
-  g.add(mesh(c.build(), MAT.life)); return g;
-}
+export function heartTree() { return wear(live(rigged(cgeo('tree'), CHARS.tree.b), 'tree'), ['tree'], { life: ['uniform vec3 uWither;' + LIFE, FADE, life] }); }
 
 /* ---------- 내 마을에 놓는 물건 ---------- */
 export const DECOS = {
