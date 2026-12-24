@@ -22,6 +22,7 @@ const p = f => (...a) => { if (ac && on) f(ac.currentTime, ...a); };
 const seq = (t, ns, gap, len, vol, type) => ns.forEach((n, i) => note(n, t + i * gap, len, vol, type));
 let cn = 0, ct = 0;
 export const sfx = {
+  note: p((t, n, len = .3) => { note(n, t, len + .15, .3, 'triangle'); note(n + 12, t, len, .08, 'sine'); }),
   pop: p(t => note(76, t, .12, .25, 'sine', out, 7)), throw: p(t => note(84, t, .16, .13, 'triangle', out, 9)), hit: p(t => note(88 + Math.random() * 5 | 0, t, .14, .2, 'sine')), no: p(t => seq(t, [62, 58], .11, .2, .25)),
   coin: p(t => { cn = t - ct < .5 ? Math.min(cn + 1, 9) : 0; ct = t; note([79, 81, 84, 86, 88, 91, 93, 96, 98, 100][cn], t, .22, .16, 'sine'); }),
   friend: p((t, n = 1) => seq(t, [72, 76, 79].map(x => x + Math.min(n, 8)), .075, .28, .28)), bloom: p(t => seq(t, [67, 71, 74, 79, 83, 86, 91], .07, .55, .26)), cheer: p(t => seq(t, [79, 83, 86, 91], .06, .32, .25)), wet: p(t => { note(70, t, .35, .25, 'sine', out, -14); note(64, t + .08, .3, .2, 'sine', out, -12); }), thunder: p(t => { note(38, t, 1.1, .5, 'triangle', out, -7); note(33, t + .1, 1.3, .4, 'sine', out, -5); }), win: p(t => seq(t, [72, 76, 79, 84, 79, 84, 88, 91], .13, .6, .3)),
