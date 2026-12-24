@@ -1,6 +1,6 @@
-// 그림 껍질: 그려 준 그림을 각도마다 그대로 3D 뼈대에 입힌다. 보는 쪽에 가장 가까운 그림을 고르고, 바뀔 때는 살짝 섞는다.
+// 그림 껍질: 그려 준 그림을 3D 뼈대에 입힌다. 동물은 보는 쪽에 가장 가까운 그림을 고르고(wear), 주인공은 한 몸이 진짜로 돌면서 그림들이 이어서 섞인다(spin).
 import * as THREE from './vendor/three.module.min.js';
-import { CHARS, COATS } from './chars.js';
+import { CHARS, COATS, TURNS } from './chars.js';
 import { RAW } from './rig.js';
 
 /* ---------- 그림 불러오기 ---------- */
@@ -26,6 +26,26 @@ function coat(k) {
   return cache[k] = { V, i: c.i };
 }
 
+/* ---------- 한 몸으로 도는 껍질 풀기 ----------
+   반쪽만 들어 있고 왼쪽은 뒤집어 만든다. 점마다 그림별로 (조금 옮길 거리, 그림 속 자리, 믿을 만함)이 있고, 그림은 세 줄이다: 받은 그림 그대로 / 팔 / 몸. 아래 두 줄은 앞의 것에 가렸던 자리를 이어 그린 것이라 팔을 흔들어도 자국이 남지 않는다. 가만히 있으면 첫 줄, 움직이면 제 줄을 쓴다. 두 그림 사이 각도에서는 둘을 이어서 섞는다. */
+const spins = {};
+function turn(k) {
+  if (spins[k] !== undefined) return spins[k]; const c = TURNS[k]; if (!c) return spins[k] = null; const names = CHARS.hero_base.b.map(b => b[0]), sw = names.map(n => Math.max(0, names.indexOf(swap(n)))), { m, c: mid, t } = c, h = m + mid, n = h + m, nt = t * 3, mi = i => i < m ? i + h : i < h ? i : i - h; let o = c.o;
+  const wide = (out, N, s) => { for (let a = 0; a < 3; a++) for (let i = 0, v = 0, q = o + a * N; i < N; i++) { const z = RAW[q + i] | RAW[q + N * 3 + i] << 8; v += (z >> 1) ^ -(z & 1); out[i * 3 + a] = v * s; } o += N * 6; }, row = (out, N, d, fn) => { for (let a = 0; a < d; a++) for (let i = 0, v = 0; i < N; i++) { v = (v + RAW[o++]) & 255; out[i * d + a] = fn(v); } };
+  const p = new Float32Array(n * 3), si = new Uint8Array(n * 4), w = new Float32Array(n * 4), col = new Float32Array(n * 3), lay = new Uint8Array(n), f = new Uint16Array(nt * 2); wide(p, h, c.s); row(si, h, 4, v => v); row(w, h, 4, v => v / 30); row(col, h, 3, v => (v / 255) ** 2.2); row(lay, h, 1, v => v);
+  for (let i = 0; i < m; i++) { const j = i + h; for (let a = 0; a < 3; a++) { p[j * 3 + a] = a ? p[i * 3 + a] : -p[i * 3]; col[j * 3 + a] = col[i * 3 + a]; } lay[j] = lay[i]; for (let a = 0; a < 4; a++) { si[j * 4 + a] = sw[si[i * 4 + a]]; w[j * 4 + a] = w[i * 4 + a]; } }
+  const V = []; for (const g of c.v) {
+    const E = new Float32Array(n * 3), T = new Float32Array(n * 3), k = new Float32Array(n); wide(E, n, 5e-4); row(k, n, 1, v => (v / 255) ** 2);
+    const [a, e, r, z, dx, dy, dd, x0, y0, ox] = g, ca = Math.cos(a), sa = Math.sin(a), ce = Math.cos(e), se = Math.sin(e), cr = Math.cos(r), sr = Math.sin(r), D = 5.5 * c.z * Math.exp(dd), K = Math.exp(z) * 512 * .86 / c.z;      // 그림을 맞출 때 쓴 카메라 그대로
+    for (let i = 0; i < n; i++) { const X = p[i * 3] + E[i * 3] - c.y[0], Y = p[i * 3 + 1] + E[i * 3 + 1] - c.y[1], Z = p[i * 3 + 2] + E[i * 3 + 2] - c.y[2], x = X * ca - Z * sa, q = X * sa + Z * ca, y = Y * ce - q * se, s = D / (D - Y * se - q * ce) * K; T[i * 3] = (((x * cr - y * sr) * s + 256 + dx * 512 - x0) * c.k + ox) / c.w; T[i * 3 + 1] = ((256 + dy * 512 - (x * sr + y * cr) * s - y0) * c.k + lay[i] * c.l) / c.h; T[i * 3 + 2] = k[i]; }
+    V.push({ a, e, E, T }); if (Math.abs(Math.sin(a)) > .25) { const E2 = new Float32Array(n * 3), T2 = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const j = mi(i); for (let q = 0; q < 3; q++) { E2[i * 3 + q] = q ? E[j * 3 + q] : -E[j * 3]; T2[i * 3 + q] = T[j * 3 + q]; } } V.push({ a: -a, e, E: E2, T: T2 }); }
+  }
+  for (let i = 0, q = 0; i < nt; i++) { const z = RAW[o + i] | RAW[o + nt + i] << 8; q += (z >> 1) ^ -(z & 1); f[i] = q; f[nt + (i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i)] = mi(q); }
+  V.sort((a, b) => a.a - b.a); const at = (x, d) => new THREE.BufferAttribute(x, d), A = { position: at(p, 3), skinIndex: at(si, 4), skinWeight: at(w, 4), col: at(col, 3), lay: at(new Float32Array(lay), 1) }, idx = at(f, 1); for (const v of V) { v.E = at(v.E, 3); v.T = at(v.T, 3); }
+  const G = V.map((v, i) => { const g = new THREE.BufferGeometry(), b = V[(i + 1) % V.length]; for (const a in A) g.setAttribute(a, A[a]); g.setAttribute('ea', v.E); g.setAttribute('eb', b.E); g.setAttribute('ta', v.T); g.setAttribute('tb', b.T); g.setIndex(idx); return g; });
+  return spins[k] = { V, G, i: c.i, z: c.z, l: c.l / c.h };
+}
+
 /* ---------- 재질: 그림 색 그대로 (빛을 받지 않음). 높은 데서 내려다봐도 그림처럼 보이게 몸을 카메라 쪽으로 눕힌다 ---------- */
 const HEAD = 'uniform float uYaw, uTilt, uBack, uMove;', TURN = `
   { float c_ = cos( uYaw ), s_ = sin( uYaw ); transformed.xz = vec2( transformed.x * c_ + transformed.z * s_, transformed.z * c_ - transformed.x * s_ ); }
@@ -48,12 +68,22 @@ function mat(o, U, extra = {}) {
   };
   m.customProgramCacheKey = () => 'coat' + !!o.map + dyed + !!extra.life + (o.map && extra.cut || ''); return m;
 }
+function spinMat(map, U, dye, cut, cls) {
+  const m = new THREE.MeshBasicMaterial({ toneMapped: false, map });
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U); s.vertexShader = HEAD + 'uniform float uMix; attribute vec3 ea, eb, ta, tb, col; attribute float lay; varying vec3 vTa, vTb, vCol; varying float vY, vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += mix( ea, eb, uMix ); vTa = ta; vTb = tb; vCol = col; vY = position.y; vL = lay;').replace('#include <project_vertex>', TURN);
+    s.fragmentShader = 'uniform float uMix, uKeep, uRow; uniform vec3 uTint; varying vec3 vTa, vTb, vCol; varying float vY, vL;' + (dye ? DYE.replace('varying float vCls;', `const float vCls = ${cls}.;`) : '') + '\n' + s.fragmentShader.replace('void main() {', 'void main() {' + (cut ? ` if ( vY > ${cut.toFixed(3)} ) discard;` : '')).replace('#include <map_fragment>', `{ float a_ = vTa.z * ( 1. - uMix ), b_ = vTb.z * uMix, e_ = 6e-4 + .12 * uMix * ( 1. - uMix ), k_ = uKeep * ( 1. - smoothstep( .1, .8, 4. * uMix * ( 1. - uMix ) ) ); vec2 o_ = vec2( 0., vL * uRow );
+      diffuseColor.rgb = ( mix( texture2D( map, vTa.xy ).rgb, texture2D( map, vTa.xy - o_ ).rgb, k_ ) * a_ + mix( texture2D( map, vTb.xy ).rgb, texture2D( map, vTb.xy - o_ ).rgb, k_ ) * b_ + vCol * e_ ) / ( a_ + b_ + e_ ); }`).replace('#include <color_fragment>', (dye ? 'diffuseColor.rgb = dye( diffuseColor.rgb );' : '') + 'diffuseColor.rgb *= uTint;');
+  };
+  m.customProgramCacheKey = () => 'spin' + (dye ? cls : '-') + (cut || ''); return m;
+}
 const near = (V, a, cur) => { let b = 0, d = 9; V.forEach((v, i) => { let x = Math.abs(Math.atan2(Math.sin(a - v.a), Math.cos(a - v.a))); if (i === cur) x -= .1; if (x < d) { d = x; b = i; } }); return b; };
 const one = v => ({ value: v });
 const LIFT = .16;                       // 발이 바닥에 묻히지 않게 깊이만 카메라 쪽으로 조금 당긴다
 export const look = { pull: .3 };         // 그림과 그림 사이에서 몸을 얼마나 돌려 보일까 (0 = 그림에 딱 붙음)
 /* m = 받침 몸(SkinnedMesh), keys = 입을 껍질들. dye(열쇠) = { ref, to, on } 바꿀 색, cut(열쇠) = 이 높이 위로는 자르기 (모자 속 머리) */
 export function wear(m, keys, o = {}) {
+  if (keys.every(turn)) return spin(m, keys, o);
   const C = keys.map(k => [coat(k), k]).filter(q => q[0]); if (!C.length) return m; const Z = COATS[keys[0]].z || 1, mid = Z / 2, crown = o.crown ? 1 : 0, tint = one(new THREE.Color('#fff')); let V0 = C[0][0].V;
   const U = { uYaw: one(0), uTilt: one(0), uBack: one(-LIFT * Z), uFade: one(1), uMove: one(0), uTint: tint, ...(o.life?.[2]) }, O = { ...U, uYaw: one(0), uFade: one(0) }, B = { ...U, uYaw: one(0), uBack: one(((o.back ?? .15) - LIFT) * Z), uFade: one(1) }, mats = [];
   m.material = mat({ vertexColors: true }, B, { life: o.life }); mats.push(m.material);
@@ -74,6 +104,23 @@ export function wear(m, keys, o = {}) {
     snap(cam) { cam.updateMatrixWorld(); m.updateWorldMatrix(true, false); eye(cam); st.v = st.next = near(V0, Math.atan2(p.x, p.z), -1); st.old = -1; st.f = 1; U.uFade.value = 1; for (const q of L) { put(q, 'a', st.v); q.b.visible = false; } aim(cam); },
     swapTo(k) { const c = coat(k), q = L[0], a = V0[st.next].a; if (!c) return; V0 = q.c.V !== c.V ? c.V : V0; q.c = c; q.map = V0.map((_, i) => i); q.a.material.map = q.b.material.map = tex(c.i); st.v = st.next = near(V0, a, -1); st.old = -1; st.f = 1; U.uFade.value = 1; q.b.visible = false; put(q, 'a', st.next); },
   };
+  return m;
+}
+const CLS = k => /base$/.test(k) ? 1 : /hair_/.test(k) ? 2 : /(dress|overall|rain|hood|hanbok|fairy|gown)$/.test(k) ? 3 : 0, wrap = x => Math.atan2(Math.sin(x), Math.cos(x));
+/* 한 몸이 진짜로 도는 옷 입히기: 보는 각도의 양옆 그림 둘을 각도만큼 섞는다. 그림이 있는 각도에서는 그 그림과 똑같다. */
+function spin(m, keys, o) {
+  const C = keys.map(turn), Z = C[0].z, tint = one(new THREE.Color('#fff')), p = new THREE.Vector3(), inv = new THREE.Matrix4(), st = { frame: -1 }, keep = one(1), limbs = m.skeleton.bones.filter(b => /^(arm|leg)[LR]$/.test(b.name)), mats = [m.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })];       // 받침 몸은 그림자만 드리운다
+  const L = C.map((c, j) => { const k = keys[j], d = o.dye?.(k), bias = !/^hero_/.test(k) ? 0 : /^hero_back/.test(k) ? [.3, -.1] : /^hero_hat/.test(k) ? [.55, .2] : 0, U = { uYaw: one(0), uTilt: one(0), uBack: one(-LIFT * Z), uMove: one(0), uTint: tint, uMix: one(0), uKeep: keep, uRow: one(c.l) }; if (d) Object.assign(U, { uRef: one(d.ref), uTo: one(d.to), uDye: one(d.on) }); const M = spinMat(tex(c.i), U, !!d, o.cut?.(k) || 0, CLS(k)), s = new THREE.SkinnedMesh(c.G[0], M); mats.push(M); s.bind(m.skeleton, m.bindMatrix); s.boundingSphere = m.boundingSphere || m.geometry.boundingSphere; s.castShadow = false; m.add(s); return { c, s, U, bias, i: 0 }; });
+  const eye = cam => p.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(m.matrixWorld).invert()), seg = (V, a) => { let b = V.length - 1; for (let i = 0; i < V.length; i++) if (V[i].a <= a) b = i; return b; };
+  const aim = (cam, frame, now) => {
+    if (st.frame === frame && frame !== undefined) return; st.frame = frame; eye(cam); const a = Math.atan2(p.x, p.z), el = Math.atan2(p.y - Z / 2, Math.hypot(p.x, p.z)), c = Math.cos(a); let mv = 0; for (const b of limbs) mv = Math.max(mv, Math.abs(b.rotation.x), Math.abs(b.rotation.y), Math.abs(b.rotation.z)); mv = Math.max(0, Math.min(1, (mv - .06) / .24)); keep.value = 1 - mv * mv * (3 - 2 * mv);
+    for (const q of L) {
+      const V = q.c.V, n = seg(V, a), i = now ? n : q.i, A = V[i], B = V[(i + 1) % V.length], gap = (B.a - A.a + 6.28319) % 6.28319; let t = wrap(a - A.a - gap / 2) / gap + .5; t = Math.max(0, Math.min(1, t)); t *= t * (3 - 2 * t);      // 옆 칸으로 넘어가는 순간에는 둘 다 같은 그림이라 표가 나지 않는다
+      q.U.uMix.value = t; q.U.uTilt.value = Math.max(0, el - A.e * (1 - t) - B.e * t); if (q.bias) q.U.uBack.value = -(LIFT + (c < 0 ? -c * q.bias[0] : c * q.bias[1])) * Z; q.i = n; q.s.geometry = q.c.G[n];
+    }
+  };
+  const all = [m, ...L.map(q => q.s)]; for (const s of all) { const f = s === m ? m.onBeforeRender : null; s.onBeforeRender = (r, sc, cam, ...z) => { aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
+  m.userData.coat = { all, z: Z, tint: c => tint.value.set(c), move() { }, dispose: () => mats.forEach(q => q.dispose()), snap(cam) { cam.updateMatrixWorld(); m.updateWorldMatrix(true, false); aim(cam, undefined, true); } };
   return m;
 }
 export const snap = (o, cam) => o.traverse(q => q.userData.coat?.snap(cam));
