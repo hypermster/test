@@ -97,6 +97,23 @@ svg{width:1em;height:1em;fill:currentColor;flex:none;display:block}
   #menu{grid-auto-flow:column;justify-content:center;align-items:center}}
 @media(max-height:460px){#modal>div{gap:7px;padding:14px 20px 18px;width:min(94vw,520px)}#modal img{width:96px;height:96px;margin:-8px 0}#modal h2{font-size:26px}#modal p{font-size:17px}#modal .btn{min-height:46px}#modal input{height:44px}#modal .faces img{width:64px;height:64px;margin:0}}
 @media(max-width:480px){.pill{padding:0 11px 0 8px;font-size:19px;gap:4px;height:44px}.round{width:46px;height:46px;font-size:22px}#beds svg{font-size:20px}#beds{gap:1px}.top{gap:6px}#menu .row .btn{padding:8px 16px;font-size:19px}}
+.item .pic{width:92px;height:92px;background:url(assets/closet.webp) 0 0/700% 400% no-repeat;display:grid;place-items:center;font-size:34px;color:#e3cdd3}.item .pic.no{background:none}
+.item.try{border-color:var(--sun);background:#fff8dc}.item.gift img{filter:grayscale(.9) opacity(.55)}
+#sFoot{flex:none;display:flex;gap:8px;align-items:center;padding:10px 2px 2px;border-top:3px solid var(--line)}#sFoot p{flex:1;margin:0;font-size:18px;line-height:1.2}#sFoot b{font-weight:400;color:var(--deep)}#sFoot small{display:block;font-size:15px;color:#8b5a70}#sFoot .btn{min-height:48px;font-size:18px;padding:4px 15px;gap:5px;white-space:nowrap}
+#pAdv{padding:0 14px}#pAdv span{display:flex;gap:6px;align-items:center}#pAdv .dim{color:#e3d6db}
+#advT{position:fixed;z-index:4;left:calc(14px + var(--l));right:calc(14px + var(--r));top:calc(64px + var(--t));height:12px;border-radius:6px;background:#ffffffb0;overflow:hidden;pointer-events:none}#advT i{display:block;height:100%;border-radius:6px;background:var(--mint)}#advT.low i{background:var(--pink)}
+#adv{position:fixed;z-index:5;left:0;right:0;bottom:0;pointer-events:none}#adv button{pointer-events:auto}
+.card em{position:absolute;left:8px;top:8px;font-style:normal;font-size:16px;background:var(--sun);color:var(--ink);padding:3px 12px;border-radius:14px}.card.adv{position:relative}
+.cnt{position:fixed;inset:0 0 20%;display:grid;place-items:center;text-align:center;font-size:clamp(110px,30vmin,220px);line-height:1;color:#fff;-webkit-text-stroke:18px var(--deep);paint-order:stroke fill;pointer-events:none}.cnt.small{font-size:clamp(44px,11vmin,84px);-webkit-text-stroke-width:12px;inset:0 0 46%}.cnt.pop{animation:cnt .8s both}@keyframes cnt{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}40%{transform:scale(1)}80%{opacity:1}to{opacity:0}}
+.ice{display:grid;gap:8px;justify-items:center;padding:0 calc(8px + var(--r)) calc(14px + var(--b)) calc(8px + var(--l))}.ice .row{gap:8px;flex-wrap:nowrap;width:100%}.ice button{flex:0 1 86px;min-width:0;height:82px;border-radius:24px;background:#fff;box-shadow:0 5px 0 #0000001a;display:grid;justify-items:center;align-content:center;gap:2px;font-size:16px;padding:0;touch-action:none}.ice i{width:44px;height:40px;border-radius:50% 50% 44% 44%;box-shadow:inset 0 -6px 0 #0000000f,inset 5px 5px 0 #ffffff80}.ice i.s{width:30px;height:30px;border-radius:50%}.ice svg{font-size:30px;color:var(--pink)}.ice .hit{animation:tap .22s}@keyframes tap{40%{transform:translateY(5px) scale(.93);box-shadow:none}}
+.tag.ord{padding:8px 12px 10px;display:grid;justify-items:center;gap:5px;border-radius:22px}.tag.ord[hidden]{display:none}.tag.ord svg{display:block}.tag.ord b{width:62px;height:9px;border-radius:5px;background:#f1e3e6;overflow:hidden}.tag.ord b i{display:block;height:100%;border-radius:5px}.tag.ord.hurry{box-shadow:0 0 0 4px var(--pink)}
+@media(max-height:460px){.inadv #msg{top:calc(9px + var(--t));max-width:46vw;font-size:18px;padding:8px 20px}.hasmap #msg{top:calc(9px + var(--t))}.map{top:calc(64px + var(--t));padding:6px 12px}.map svg{width:26px;height:26px}.ice{grid-auto-flow:column;justify-content:center;gap:10px}.ice .row{width:auto}.ice button{width:66px;height:66px;font-size:14px}.ice i{width:32px;height:30px}}
+.map{position:fixed;left:50%;top:calc(84px + var(--t));transform:translateX(-50%);max-width:calc(100vw - 28px);display:flex;justify-content:center;gap:2px;align-items:center;padding:10px 16px;background:#fdf0cf;border:4px solid #d9b26a;border-radius:18px;box-shadow:0 5px 0 #00000022}.map[hidden]{display:none}.hasmap #msg{top:calc(160px + var(--t))}.map svg{width:32px;height:32px;min-width:0;flex:0 1 32px}.map .fl{width:32px;height:40px;margin-right:6px}.map span{display:flex;align-items:center;margin-right:6px}.map b{font-weight:400;font-size:28px;color:var(--ink)}.map.hit{animation:mapin .5s}@keyframes mapin{0%{transform:translateX(-50%) scale(.5) rotate(-6deg)}60%{transform:translateX(-50%) scale(1.08)}}
+.bath{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0 10px calc(18px + var(--b))}.bath span{display:inline-block;padding:7px 14px;border-radius:19px;background:#ffffffb8;font-size:17px;color:#a58a97}.bath span.on{background:var(--pink);color:#fff}.bath span.ok{color:var(--mint,#2f9c78)}.pickw{width:100%}.pickw button{min-height:56px;padding:6px 20px;border-radius:28px;background:#fff;font-size:20px;box-shadow:0 5px 0 #0000001a}
+.pop1{position:fixed;transform:translate(-50%,-50%);font-size:34px;color:#fff;-webkit-text-stroke:8px var(--deep);paint-order:stroke fill;animation:cnt .6s both}
+.tri{display:flex;gap:6px;justify-content:center}.tri svg{font-size:64px;color:#ecdfe3}.tri svg:nth-child(2){font-size:78px;margin-top:-10px}.tri .on{color:var(--sun)}
+.lvs{display:flex;gap:8px;justify-content:center;width:100%}.lvs .btn{flex:1;flex-direction:column;gap:2px;padding:8px 4px;font-size:19px}.lvs span{display:flex}.lvs svg{font-size:19px;color:#00000026}.lvs svg.on{color:var(--sun)}
+#modal .gift{display:flex;align-items:center;gap:8px;text-align:left;font-size:17px}#modal .gift img{width:64px;height:64px;margin:0}#modal .day{background:var(--sun);border-radius:16px;padding:2px 16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -125,6 +142,7 @@ svg{width:1em;height:1em;fill:currentColor;flex:none;display:block}
   <div class="pill"><svg class="star"><use href="#i-star"/></svg><span id="nStar">0</span></div>
   <div class="pill" id="pFriend" hidden><svg class="heart"><use href="#i-paw"/></svg><span id="nFriend">0</span></div>
   <div class="gap"></div>
+  <div class="pill" id="pAdv" hidden><span id="advN"></span></div>
   <div class="pill" id="pBeds" hidden><div id="beds"></div></div>
   <button class="round" id="bFull" aria-label="전체 화면"><svg><use href="#i-full"/></svg></button>
   <button class="round" id="bSound" aria-label="소리 켜고 끄기"><svg><use href="#i-on"/></svg></button>
@@ -145,12 +163,14 @@ svg{width:1em;height:1em;fill:currentColor;flex:none;display:block}
   <div id="arrow" hidden><svg><use href="#i-arrow"/></svg></div>
   <button id="throw" aria-label="반짝이 뿌리기"><svg><use href="#i-star"/></svg><span id="tThrow">반짝이</span></button>
 </div>
+<div id="advT" hidden><i></i></div>
+<div id="adv"></div>
 <div id="tags"></div>
 <div id="pz" hidden><button class="btn soft" id="pOut">나가기</button><h2 id="pTitle"></h2><button class="btn sun" id="pHelp">도움</button><ol id="pClue"></ol><p id="pSay" role="status"></p></div>
 <div id="stick" hidden><i></i></div>
 <div id="msg" class="off" role="status"></div>
 <div id="edit" hidden><button class="round" id="eTurn" aria-label="돌리기"><svg><use href="#i-turn"/></svg></button><button class="round" id="eStore" aria-label="상자에 넣기"><svg><use href="#i-box"/></svg></button></div>
-<section class="sheet" id="sheet" hidden><div class="head"><h2 id="sTitle"></h2><div class="pill"><svg class="star"><use href="#i-star"/></svg><span id="sStar"></span></div><button class="round" id="sX" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div><div class="tabs" id="sTabs"></div><div id="sBody" class="list"></div></section>
+<section class="sheet" id="sheet" hidden><div class="head"><h2 id="sTitle"></h2><div class="pill"><svg class="star"><use href="#i-star"/></svg><span id="sStar"></span></div><button class="round" id="sX" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div><div class="tabs" id="sTabs"></div><div id="sBody" class="list"></div><div id="sFoot" hidden></div></section>
 <div id="modal" hidden><div role="dialog" aria-modal="true"></div></div>
 <div id="fade"><svg><use href="#i-flower"/></svg><span id="fadeT">숲을 깨우는 중이에요</span></div>
 <script type="module" src="game.js"></script>
