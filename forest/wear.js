@@ -1,7 +1,7 @@
 // 악세사리: 얼굴·머리핀·목·손. 주인공의 뼈에 달아서 몸과 함께 움직인다
 import * as THREE from './vendor/three.module.min.js';
 import { Clay, SHAPES, MAT } from './models.js';
-import { worn } from './coat.js';
+import { worn, turning, eyeAt } from './coat.js';
 import { heroParts } from './rig.js';
 import { PAL, up, dn, INK, GOLD, TAU } from './shop/base.js';
 const C = Math.cos, S = Math.sin, X = Math.PI / 2, RB = ['#ff7f7a', '#ffb04d', '#ffe27a', '#8fd68a', '#7fc8f0', '#b79af0'];
@@ -92,7 +92,7 @@ const color = (w, i) => w.cols[(i || 0) % w.cols.length];
 export const wearMesh = (slot, id, i) => { const w = WEAR[slot][id], c = color(w, i); const m = new THREE.Mesh(cache[slot + id + c] ??= (() => { const b = new Clay(); w.fn(b, c, up(c, .35), dn(c)); return b.build(); })(), MAT.soft); m.castShadow = true; return m; };
 export function adorn(h, L) {
   const B = h.b, fit = h.m.userData.coat?.fit, at = (m, bone) => { const a = B[bone].userData.at; m.position.set(-a.x, -a.y, -a.z); B[bone].add(m); return m; }, on = s => { if (!WEAR[s][L[s]]) return; const m = wearMesh(s, L[s], L[s + 'C']); if (fit) { const M = m.material = worn(fit, s === 'hand' ? .03 : .06); m.userData.worn = true; m.frustumCulled = false; m.onBeforeRender = (r, sc, cam) => M.userData.aim(cam); } return m; };
-  let m = on('face'); if (m) { at(m, 'head'); const [ex, ey] = EYES[heroParts(L).look] || [.145, 1.09], kx = ex / .145, ky = Math.sqrt(kx); m.scale.set(kx, ky, 1); m.position.y += ey - 1.09 * ky; } if (m = on('neck')) at(m, 'chest');
+  let m = on('face'); if (m) { at(m, 'head'); const lk = heroParts(L).look, [ex, ey, ez = 0] = turning(lk) && eyeAt(lk) || EYES[lk] || [.145, 1.09], kx = ex / .145, ky = Math.sqrt(kx); m.scale.set(kx, ky, 1); m.position.y += ey - 1.09 * ky; m.position.z += ez; } if (m = on('neck')) at(m, 'chest');
   if (m = on('pin')) {   // 머리 모양마다 겉면이 다르니, 그 방향에서 가장 바깥인 점을 찾아 놓는다
     const D = new THREE.Vector3(L.hat && L.hat !== 'none' ? .74 : .66, L.hat && L.hat !== 'none' ? .2 : .42, .58).normalize(), P = h.m.geometry.attributes.position, O = [0, 1.18, 0], R = []; for (let i = 0; i < P.count; i++) { const x = P.getX(i) - O[0], y = P.getY(i) - O[1], z = P.getZ(i) - O[2], r = Math.hypot(x, y, z); if (r > .2 && r < .56 && (x * D.x + y * D.y + z * D.z) / r > .978) R.push(r); }
     R.sort((a, b) => a - b); const r = (R.length ? R[Math.floor(R.length * .9)] : .4) + .012; at(m, 'head'); m.position.x += O[0] + D.x * r; m.position.y += O[1] + D.y * r; m.position.z += O[2] + D.z * r; m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), D.set(D.x, D.y * .5, D.z).normalize()); }

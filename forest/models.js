@@ -2,8 +2,8 @@
 import * as THREE from './vendor/three.module.min.js';
 import { CHARS, COATS } from './chars.js';
 import { geo, rigged, live, pose, heroParts, poseHero } from './rig.js';
-import { wear, snap, ready, tex } from './coat.js';
-export { poseHero, snap, ready, tex }; export { clock, PIC } from './rig.js';
+import { wear, snap, ready, tex, turning, bring } from './coat.js';
+export { poseHero, snap, ready, tex }; export { clock, PIC, loaded, need, files } from './rig.js';
 
 /* ---------- 모양 합치기 ---------- */
 const prim = {
@@ -124,6 +124,7 @@ export const ANIMALS = {
 };
 const geoCache = {};
 const cgeo = k => geoCache[k] ??= geo(k.endsWith('*') ? [k.slice(0, -1), k] : [k]);
+export const CAST = [...Object.keys(ANIMALS), 'cloud_bad', 'cloud_good', 'tree'];      // 집 밖으로 나가려면 있어야 하는 모양들
 export function animalMesh(kind, special) { return wear(live(rigged(cgeo(kind), CHARS[kind].b), kind), [kind], { crown: special }); }
 // 도감 그림처럼 한 장면만 그릴 때: 고양이는 손을 흔든다
 export function posed(m, kind) { m.userData.live.off = true; pose(m.bones, kind, 1, 0, 0, 0, { blink: 9, tw: 2, sit: 1, wave: 1 }, .01); return m; }
@@ -152,11 +153,11 @@ const shade = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString(
 const tint = (c, k) => '#' + new THREE.Color(c).lerp(new THREE.Color('#fff'), k).getHexString();
 const lin = c => new THREE.Color(c), CUT = { straw: 1.42, wizard: 1.42, beret: 1.42 };   // 큰 모자 속으로 들어가는 머리는 이 높이에서 자른다
 export function heroModel(L) {
-  const P = heroParts(L), keys = P.look ? [P.look] : P.base, coats = P.look ? Object.keys(COATS).filter(k => k.startsWith(P.look + ':')) : P.base, up = P.cut ? CUT[L.hat] : 0, cut = k => k === P.cut && up;
+  const P = heroParts(L), keys = P.look ? [P.look] : P.base, wait = P.look && !turning(P.look) && bring(P.look), coats = P.look ? turning(P.look) || Object.keys(COATS).filter(k => k.startsWith(P.look + ':')) : P.base, up = P.cut ? CUT[L.hat] : 0, cut = k => k === P.cut && up;
   // 고른 색이 그림의 색과 다를 때만 물들인다
   const on = [0, L.skin ? 1 : 0, L.hairColor ? 1 : 0, L.outfitColor ? 1 : 0], to = [lin('#fff'), lin(SKINS[L.skin]), lin(HAIR_COLORS[L.hairColor]), lin(CLOTH_COLORS[L.outfitColor])], dyed = on.some(Boolean), main = k => { const q = CHARS[P.look || (CHARS[k]?.m?.[3] ? k : '')]?.m?.[3]; return q ? new THREE.Color(...q) : lin(CLOTH_COLORS[0]); };
   const ref = k => [lin('#fff'), lin(SKINS[0]), lin(HAIR_COLORS[0]), main(k)], pal = dyed && ((k, c) => { if (c === 4 || c === 5) c = 3; if (!on[c]) return null; const r = ref(k)[c], t = to[c]; return [t.r / r.r, t.g / r.g, t.b / r.b].map(x => Math.min(8, x)); });
-  const g = new THREE.Group(), m = rigged(geo(keys, pal || undefined, up ? cut : undefined), CHARS.hero_base.b); wear(m, coats, { dye: k => dyed && { ref: ref(k), to, on }, cut }); g.add(m); return { g, m, b: m.bones, s: { blink: 2, hop: 0, v: 0, y: 0, w: 0 } };
+  const g = new THREE.Group(), m = rigged(geo(keys, pal || undefined, up ? cut : undefined), CHARS.hero_base.b); wear(m, coats, { dye: k => dyed && { ref: ref(k), to, on }, cut }); g.add(m); return { g, m, wait, b: m.bones, s: { blink: 2, hop: 0, v: 0, y: 0, w: 0 } };
 }
 
 /* ---------- 나무와 소품 (마을마다 다름) ---------- */

@@ -1,20 +1,21 @@
 // 그림 껍질: 그려 준 그림을 3D 뼈대에 입힌다. 동물은 보는 쪽에 가장 가까운 그림을 고르고(wear), 주인공은 한 몸이 진짜로 돌면서 그림들이 이어서 섞인다(spin).
 import * as THREE from './vendor/three.module.min.js';
 import { CHARS, COATS, TURNS } from './chars.js';
-import { RAW } from './rig.js';
+import { unpack, waits, grab } from './rig.js';
 
 /* ---------- 그림 불러오기 ---------- */
-const TEX = {}, waits = []; const BLANK = document.createElement('canvas'); BLANK.width = BLANK.height = 1;     // 그림이 오기 전에는 투명하게 두어 받침 몸만 보인다
+const TEX = {}, BLANK = document.createElement('canvas'); BLANK.width = BLANK.height = 1;     // 그림이 오기 전에는 투명하게 두어 받침 몸만 보인다
 export function tex(i) {
-  if (TEX[i]) return TEX[i]; const t = TEX[i] = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.image = BLANK; t.needsUpdate = true;
-  waits.push(new Promise(ok => { const im = new Image(); im.onload = () => { t.dispose(); t.image = im; t.userData.ok = true; t.needsUpdate = true; ok(); }; im.onerror = () => ok(); im.src = `skins/${i}.webp`; })); return t;
+  if (TEX[i]) { if (TEX[i].userData.bad) pull(TEX[i], i); return TEX[i]; } const t = TEX[i] = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.image = BLANK; t.needsUpdate = true;
+  pull(t, i); return t;
 }
-export const ready = () => Promise.all(waits);
+function pull(t, i) { t.userData.bad = false; waits.push(t.userData.wait = new Promise(ok => { const im = new Image(); im.onload = () => { t.dispose(); t.image = im; t.userData.ok = true; t.needsUpdate = true; ok(); }; im.onerror = () => { t.userData.bad = true; ok(); }; im.src = `skins/${i}.webp`; })); }
+export async function ready() { for (let n = -1; n !== waits.length;) { n = waits.length; await Promise.all(waits); await new Promise(k => setTimeout(k)); } }      // 받아 온 옷이 새 그림을 부르면 그것까지
 
 /* ---------- 껍질 모양 풀기 ---------- */
 const cache = {}, swap = n => n.endsWith('L') ? n.slice(0, -1) + 'R' : n.endsWith('R') ? n.slice(0, -1) + 'L' : n;
 function coat(k) {
-  if (cache[k] !== undefined) return cache[k]; let c = COATS[k], W; if (!c) return cache[k] = null; if (Array.isArray(c)) { W = c[1]; c = COATS[c[0]]; } const names = (CHARS[k] || CHARS.hero_base).b.map(b => b[0]), sw = names.map(n => Math.max(0, names.indexOf(swap(n)))), V = [];
+  if (cache[k] !== undefined) return cache[k]; let c = COATS[k], W; if (!c) return null; if (Array.isArray(c)) { W = c[1]; c = COATS[c[0]]; } if (!c) return null; const RAW = c.raw, names = (CHARS[k] || CHARS.hero_base).b.map(b => b[0]), sw = names.map(n => Math.max(0, names.indexOf(swap(n)))), V = [];
   for (const v of c.v) {
     const { n, t } = v; let o = v.o; const nt = t * 3, p = new Float32Array(n * 3), uv = new Float32Array(n * 2), si = new Uint8Array(n * 4), w = new Float32Array(n * 4), cls = new Uint8Array(n), f = new Uint16Array(nt);
     const wide = (out, m, fn) => { for (let a = 0; a < m; a++) for (let i = 0, s = 0, q = o + a * n; i < n; i++) { const z = RAW[q + i] | RAW[q + n * m + i] << 8; s += (z >> 1) ^ -(z & 1); out[i * m + a] = fn(s, a); } o += n * m * 2; }, row = (out, m, fn) => { for (let a = 0; a < m; a++) for (let i = 0, s = 0; i < n; i++) { s = (s + RAW[o++]) & 255; out[i * m + a] = fn(s); } };
@@ -28,10 +29,18 @@ function coat(k) {
 
 /* ---------- 한 몸으로 도는 껍질 풀기 ----------
    반쪽만 들어 있고 왼쪽은 뒤집어 만든다. 점마다 그림별로 (조금 옮길 거리, 그림 속 자리, 믿을 만함)이 있고, 그림은 세 줄이다: 받은 그림 그대로 / 팔 / 몸. 아래 두 줄은 앞의 것에 가렸던 자리를 이어 그린 것이라 팔을 흔들어도 자국이 남지 않는다. 가만히 있으면 첫 줄, 움직이면 제 줄을 쓴다. 두 그림 사이 각도에서는 둘을 이어서 섞는다. */
-const spins = {};
+const spins = {}, got = {};
+/* 옷마다의 도는 몸은 입을 때만 받아 온다 (turns/*.js). 오기 전이나 받지 못할 때는 그림을 바꿔 가며 보이는 껍질을 그대로 쓴다. */
+const LOOK3D = new Set('h_bag h_bee h_beret h_bob h_bun h_bunny h_butterfly h_cape h_crown h_curl h_fairy h_gown h_hanbok h_long h_overall h_pony h_rain h_ribbon h_straw h_wizard h_wreath'.split(' ')), parts = look => Object.keys(TURNS).filter(k => k.startsWith(look + ':'));
+export const turning = look => got[look]?.ok ? parts(look) : null, eyeAt = look => got[look]?.eye;
+export function bring(look) {
+  if (!LOOK3D.has(look)) return null; if (got[look]) return got[look].wait; const q = got[look] = {};
+  q.wait = grab('turns/' + look).then(async ({ T, EYE, SIZE, DATA }) => { const t = tex('t_' + look); await t.userData.wait; if (!t.userData.ok) throw 0; const raw = unpack(DATA, SIZE); for (const k in T) TURNS[k] = { ...T[k], raw, thin: 1 }; parts(look).forEach(turn); q.eye = EYE; return q.ok = true; }).catch(() => { delete got[look]; delete TEX['t_' + look]; return false; });
+  waits.push(q.wait); return q.wait;
+}
 function turn(k) {
-  if (spins[k] !== undefined) return spins[k]; const c = TURNS[k]; if (!c) return spins[k] = null; const names = CHARS.hero_base.b.map(b => b[0]), sw = names.map(n => Math.max(0, names.indexOf(swap(n)))), { m, c: mid, t } = c, h = m + mid, n = h + m, nt = t * 3, mi = i => i < m ? i + h : i < h ? i : i - h; let o = c.o;
-  const wide = (out, N, s) => { for (let a = 0; a < 3; a++) for (let i = 0, v = 0, q = o + a * N; i < N; i++) { const z = RAW[q + i] | RAW[q + N * 3 + i] << 8; v += (z >> 1) ^ -(z & 1); out[i * 3 + a] = v * s; } o += N * 6; }, row = (out, N, d, fn) => { for (let a = 0; a < d; a++) for (let i = 0, v = 0; i < N; i++) { v = (v + RAW[o++]) & 255; out[i * d + a] = fn(v); } };
+  if (spins[k]) return spins[k]; const c = TURNS[k]; if (!c) return null; const RAW_ = c.raw, names = CHARS.hero_base.b.map(b => b[0]), sw = names.map(n => Math.max(0, names.indexOf(swap(n)))), { m, c: mid, t } = c, h = m + mid, n = h + m, nt = t * 3, mi = i => i < m ? i + h : i < h ? i : i - h; let o = c.o;
+  const wide = (out, N, s) => { for (let a = 0; a < 3; a++) for (let i = 0, v = 0, q = o + a * N; i < N; i++) { const z = RAW_[q + i] | RAW_[q + N * 3 + i] << 8; v += (z >> 1) ^ -(z & 1); out[i * 3 + a] = v * s; } o += N * 6; }, row = (out, N, d, fn) => { for (let a = 0; a < d; a++) for (let i = 0, v = 0; i < N; i++) { v = (v + RAW_[o++]) & 255; out[i * d + a] = fn(v); } };
   const p = new Float32Array(n * 3), si = new Uint8Array(n * 4), w = new Float32Array(n * 4), col = new Float32Array(n * 3), lay = new Uint8Array(n), f = new Uint16Array(nt * 2); wide(p, h, c.s); row(si, h, 4, v => v); row(w, h, 4, v => v / 30); row(col, h, 3, v => (v / 255) ** 2.2); row(lay, h, 1, v => v);
   for (let i = 0; i < m; i++) { const j = i + h; for (let a = 0; a < 3; a++) { p[j * 3 + a] = a ? p[i * 3 + a] : -p[i * 3]; col[j * 3 + a] = col[i * 3 + a]; } lay[j] = lay[i]; for (let a = 0; a < 4; a++) { si[j * 4 + a] = sw[si[i * 4 + a]]; w[j * 4 + a] = w[i * 4 + a]; } }
   const V = []; for (const g of c.v) {
@@ -40,10 +49,10 @@ function turn(k) {
     for (let i = 0; i < n; i++) { const X = p[i * 3] + E[i * 3] - c.y[0], Y = p[i * 3 + 1] + E[i * 3 + 1] - c.y[1], Z = p[i * 3 + 2] + E[i * 3 + 2] - c.y[2], x = X * ca - Z * sa, q = X * sa + Z * ca, y = Y * ce - q * se, s = D / (D - Y * se - q * ce) * K; T[i * 3] = (((x * cr - y * sr) * s + 256 + dx * 512 - x0) * c.k + ox) / c.w; T[i * 3 + 1] = ((256 + dy * 512 - (x * sr + y * cr) * s - y0) * c.k + lay[i] * c.l) / c.h; T[i * 3 + 2] = k[i]; }
     V.push({ a, e, E, T }); if (Math.abs(Math.sin(a)) > .25) { const E2 = new Float32Array(n * 3), T2 = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const j = mi(i); for (let q = 0; q < 3; q++) { E2[i * 3 + q] = q ? E[j * 3 + q] : -E[j * 3]; T2[i * 3 + q] = T[j * 3 + q]; } } V.push({ a: -a, e, E: E2, T: T2 }); }
   }
-  for (let i = 0, q = 0; i < nt; i++) { const z = RAW[o + i] | RAW[o + nt + i] << 8; q += (z >> 1) ^ -(z & 1); f[i] = q; f[nt + (i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i)] = mi(q); }
+  for (let i = 0, q = 0; i < nt; i++) { const z = RAW_[o + i] | RAW_[o + nt + i] << 8; q += (z >> 1) ^ -(z & 1); f[i] = q; f[nt + (i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i)] = mi(q); }
   V.sort((a, b) => a.a - b.a); const at = (x, d) => new THREE.BufferAttribute(x, d), A = { position: at(p, 3), skinIndex: at(si, 4), skinWeight: at(w, 4), col: at(col, 3), lay: at(new Float32Array(lay), 1) }, idx = at(f, 1); for (const v of V) { v.E = at(v.E, 3); v.T = at(v.T, 3); }
   const G = V.map((v, i) => { const g = new THREE.BufferGeometry(), b = V[(i + 1) % V.length]; for (const a in A) g.setAttribute(a, A[a]); g.setAttribute('ea', v.E); g.setAttribute('eb', b.E); g.setAttribute('ta', v.T); g.setAttribute('tb', b.T); g.setIndex(idx); return g; });
-  return spins[k] = { V, G, i: c.i, z: c.z, l: c.l / c.h };
+  return spins[k] = { V, G, i: c.i, z: c.z, l: c.l / c.h, thin: !!c.thin };
 }
 
 /* ---------- 재질: 그림 색 그대로 (빛을 받지 않음). 높은 데서 내려다봐도 그림처럼 보이게 몸을 카메라 쪽으로 눕힌다 ---------- */
@@ -56,7 +65,7 @@ const DYE = `
   uniform vec3 uRef[ 4 ], uTo[ 4 ]; uniform float uDye[ 4 ]; varying float vCls;
   float lum_( vec3 c ) { return dot( c, vec3( .2126, .7152, .0722 ) ); } float sat_( vec3 c ) { float m = max( c.r, max( c.g, c.b ) ); return ( m - min( c.r, min( c.g, c.b ) ) ) / ( m + .001 ); }
   vec3 dye( vec3 c ) { int k = int( vCls + .5 ); if ( k < 1 || uDye[ k ] < .5 ) return c; vec3 r = uRef[ k ], t = uTo[ k ]; float lc = lum_( c ), lr = lum_( r ), q = sat_( c ) / ( sat_( r ) + .001 );
-    if ( k == 1 ) return c * mix( vec3( 1. ), t / r, smoothstep( .25, .7, q ) ); if ( k == 2 ) return mix( t * pow( lc / lr + .001, lum_( t ) > .2 ? .62 : .85 ), c, max( smoothstep( .28, .4, c.r ) * smoothstep( .6, .72, sat_( c ) ), smoothstep( .24, .34, lc ) ) );
+    if ( k == 1 ) return c * mix( vec3( 1. ), t / r, smoothstep( .25, .7, q ) ); if ( k == 2 ) return mix( t * pow( lc / lr + .001, lum_( t ) > .2 ? .62 : .85 ), c, max( max( smoothstep( .28, .4, c.r ) * smoothstep( .76, .86, sat_( c ) ), smoothstep( .42, .55, c.r ) * smoothstep( .6, .72, sat_( c ) ) ), smoothstep( .24, .34, lc ) ) );
     vec3 dc = c - lc, dr = r - lr; float same = smoothstep( .55, .85, dot( dc, dr ) / ( length( dc ) * length( dr ) + 1e-4 ) ); vec3 full = t * pow( lc / lr + .001, .8 ); return mix( c, mix( vec3( lc ) , full, clamp( q * 1.25, 0., 1. ) ), same ); }`;
 const BAYER = 'float ba_ = fract( dot( floor( mod( gl_FragCoord.xy, 4. ) ), vec2( .5, .25 ) ) + fract( gl_FragCoord.x * .125 + gl_FragCoord.y * .0625 ) * .999 );';
 function mat(o, U, extra = {}) {
@@ -68,13 +77,14 @@ function mat(o, U, extra = {}) {
   };
   m.customProgramCacheKey = () => 'coat' + !!o.map + dyed + !!extra.life + (o.map && extra.cut || ''); return m;
 }
-function spinMat(map, U, dye, cut, cls) {
+function spinMat(map, U, dye, cut, cls, thin) {
   const m = new THREE.MeshBasicMaterial({ toneMapped: false, map });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); s.vertexShader = HEAD + 'uniform float uMix; attribute vec3 ea, eb, ta, tb, col; attribute float lay; varying vec3 vTa, vTb, vCol; varying float vY, vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += mix( ea, eb, uMix ); vTa = ta; vTb = tb; vCol = col; vY = position.y; vL = lay;').replace('#include <project_vertex>', TURN);
-    s.fragmentShader = 'uniform float uMix, uKeep, uRow; uniform vec3 uTint; varying vec3 vTa, vTb, vCol; varying float vY, vL;' + (dye ? DYE.replace('varying float vCls;', `const float vCls = ${cls}.;`) : '') + '\n' + s.fragmentShader.replace('void main() {', 'void main() {' + (cut ? ` if ( vY > ${cut.toFixed(3)} ) discard;` : '')).replace('#include <map_fragment>', `{ float a_ = vTa.z * ( 1. - uMix ), b_ = vTb.z * uMix, e_ = 6e-4 + .12 * uMix * ( 1. - uMix ), k_ = uKeep * ( 1. - smoothstep( .1, .8, 4. * uMix * ( 1. - uMix ) ) ); vec2 o_ = vec2( 0., vL * uRow );
-      diffuseColor.rgb = ( mix( texture2D( map, vTa.xy ).rgb, texture2D( map, vTa.xy - o_ ).rgb, k_ ) * a_ + mix( texture2D( map, vTb.xy ).rgb, texture2D( map, vTb.xy - o_ ).rgb, k_ ) * b_ + vCol * e_ ) / ( a_ + b_ + e_ ); }`).replace('#include <color_fragment>', (dye ? 'diffuseColor.rgb = dye( diffuseColor.rgb );' : '') + 'diffuseColor.rgb *= uTint;');
+    s.fragmentShader = 'uniform float uMix, uKeep, uRow; uniform vec3 uTint; varying vec3 vTa, vTb, vCol; varying float vY, vL;' + (dye ? DYE.replace('varying float vCls;', `const float vCls = ${cls}.;`) : '') + '\n' + s.fragmentShader.replace('void main() {', 'void main() {' + (cut ? ` if ( vY > ${cut.toFixed(3)} ) discard;` : '')).replace('#include <map_fragment>', `{ float a_ = max( vTa.z, 0. ) * ( 1. - uMix ), b_ = max( vTb.z, 0. ) * uMix, e_ = 6e-4 + .12 * uMix * ( 1. - uMix ), k_ = uKeep * ( 1. - smoothstep( .1, .8, 4. * uMix * ( 1. - uMix ) ) ); vec2 o_ = vec2( 0., vL * uRow );
+      diffuseColor.rgb = ( mix( texture2D( map, vTa.xy ).rgb, texture2D( map, vTa.xy - o_ ).rgb, k_ ) * a_ + mix( texture2D( map, vTb.xy ).rgb, texture2D( map, vTb.xy - o_ ).rgb, k_ ) * b_ + clamp( vCol, 0., 1. ) * e_ ) / ( a_ + b_ + e_ ); }`).replace('#include <color_fragment>', (dye ? 'diffuseColor.rgb = dye( diffuseColor.rgb );' : '') + 'diffuseColor.rgb *= uTint;');
   };
+  if (thin) m.side = THREE.DoubleSide;
   m.customProgramCacheKey = () => 'spin' + (dye ? cls : '-') + (cut || ''); return m;
 }
 const near = (V, a, cur) => { let b = 0, d = 9; V.forEach((v, i) => { let x = Math.abs(Math.atan2(Math.sin(a - v.a), Math.cos(a - v.a))); if (i === cur) x -= .1; if (x < d) { d = x; b = i; } }); return b; };
@@ -110,12 +120,12 @@ const CLS = k => /base$/.test(k) ? 1 : /hair_/.test(k) ? 2 : /(dress|overall|rai
 /* 한 몸이 진짜로 도는 옷 입히기: 보는 각도의 양옆 그림 둘을 각도만큼 섞는다. 그림이 있는 각도에서는 그 그림과 똑같다. */
 function spin(m, keys, o) {
   const C = keys.map(turn), Z = C[0].z, tint = one(new THREE.Color('#fff')), p = new THREE.Vector3(), inv = new THREE.Matrix4(), st = { frame: -1 }, keep = one(1), limbs = m.skeleton.bones.filter(b => /^(arm|leg)[LR]$/.test(b.name)), mats = [m.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })];       // 받침 몸은 그림자만 드리운다
-  const L = C.map((c, j) => { const k = keys[j], d = o.dye?.(k), bias = !/^hero_/.test(k) ? 0 : /^hero_back/.test(k) ? [.3, -.1] : /^hero_hat/.test(k) ? [.55, .2] : 0, U = { uYaw: one(0), uTilt: one(0), uBack: one(-LIFT * Z), uMove: one(0), uTint: tint, uMix: one(0), uKeep: keep, uRow: one(c.l) }; if (d) Object.assign(U, { uRef: one(d.ref), uTo: one(d.to), uDye: one(d.on) }); const M = spinMat(tex(c.i), U, !!d, o.cut?.(k) || 0, CLS(k)), s = new THREE.SkinnedMesh(c.G[0], M); mats.push(M); s.bind(m.skeleton, m.bindMatrix); s.boundingSphere = m.boundingSphere || m.geometry.boundingSphere; s.castShadow = false; m.add(s); return { c, s, U, bias, i: 0 }; });
+  const L = C.map((c, j) => { const k = keys[j], d = o.dye?.(k), bias = !/^hero_/.test(k) ? 0 : /^hero_back/.test(k) ? [.3, -.1] : /^hero_hat/.test(k) ? [.55, .2] : 0, U = { uYaw: one(0), uTilt: one(0), uBack: one(-LIFT * Z), uMove: one(0), uTint: tint, uMix: one(0), uKeep: keep, uRow: one(c.l) }; if (d) Object.assign(U, { uRef: one(d.ref), uTo: one(d.to), uDye: one(d.on) }); const M = spinMat(tex(c.i), U, !!d, o.cut?.(k) || 0, CLS(k), !!c.thin), s = new THREE.SkinnedMesh(c.G[0], M); mats.push(M); s.bind(m.skeleton, m.bindMatrix); s.boundingSphere = m.boundingSphere || m.geometry.boundingSphere; s.castShadow = false; m.add(s); return { c, s, U, bias, i: 0 }; });
   const eye = cam => p.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(m.matrixWorld).invert()), seg = (V, a) => { let b = V.length - 1; for (let i = 0; i < V.length; i++) if (V[i].a <= a) b = i; return b; };
   const aim = (cam, frame, now) => {
     if (st.frame === frame && frame !== undefined) return; st.frame = frame; eye(cam); const a = Math.atan2(p.x, p.z), el = Math.atan2(p.y - Z / 2, Math.hypot(p.x, p.z)), c = Math.cos(a); let mv = 0; for (const b of limbs) mv = Math.max(mv, Math.abs(b.rotation.x), Math.abs(b.rotation.y), Math.abs(b.rotation.z)); mv = Math.max(0, Math.min(1, (mv - .06) / .24)); keep.value = 1 - mv * mv * (3 - 2 * mv);
     for (const q of L) {
-      const V = q.c.V, n = seg(V, a), i = now ? n : q.i, A = V[i], B = V[(i + 1) % V.length], gap = (B.a - A.a + 6.28319) % 6.28319; let t = wrap(a - A.a - gap / 2) / gap + .5; t = Math.max(0, Math.min(1, t)); t *= t * (3 - 2 * t);      // 옆 칸으로 넘어가는 순간에는 둘 다 같은 그림이라 표가 나지 않는다
+      const V = q.c.V, n = seg(V, a), i = now ? n : q.i, A = V[i], B = V[(i + 1) % V.length], gap = (B.a - A.a + 6.28319) % 6.28319; let t = wrap(a - A.a - gap / 2) / gap + .5; t = Math.max(0, Math.min(1, t)); t *= t * (3 - 2 * t); if (q.c.thin) t *= t * (3 - 2 * t);      // 옆 칸으로 넘어가는 순간에는 둘 다 같은 그림이라 표가 나지 않는다
       q.U.uMix.value = t; q.U.uTilt.value = Math.max(0, el - A.e * (1 - t) - B.e * t); if (q.bias) q.U.uBack.value = -(LIFT + (c < 0 ? -c * q.bias[0] : c * q.bias[1])) * Z; q.i = n; q.s.geometry = q.c.G[n];
     }
   };
