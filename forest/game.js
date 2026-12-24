@@ -176,7 +176,9 @@ const coin = (x, z, v) => { if (G.coins.length < 160) G.coins.push({ x, z, y: v 
 const spill = (x, z, n) => { for (let k = 0; k < n; k++) { const a = k / n * 6.28, v = rnd(2, 4); coin(x, z, { x: Math.cos(a) * v, z: Math.sin(a) * v }); } };
 function addCloud(x, z, hp, guard, boss) { const m = cloudMesh(); const s = boss ? 2.5 : 1; m.scale.setScalar(s); world.add(m); const c = { x, z, hx: x, hz: z, tx: x, tz: z, y: boss ? 5 : 2.35, m, s, hp, max: hp, guard, boss, t: rnd(6), cool: 0, a: 0, hit: 0, state: 'bad' }; if (!boss) c.tag = bubble(`<b></b><span>${tr('기분 풀어 주기')}</span>`); G.clouds.push(c); return c; }
 
-function hint(s, sec = 3) { $('msg').textContent = tr(s); $('msg').classList.remove('off'); clearTimeout(hint.t); hint.t = setTimeout(() => $('msg').classList.add('off'), sec * 1000); }
+// 안내글이 양옆 칸과 겹치면 한 줄 아래로 내린다
+function fitMsg() { const m = $('msg'); m.classList.remove('dn'); if (mode !== 'adv' || m.classList.contains('off')) return; const a = m.getBoundingClientRect(); for (const p of document.querySelectorAll('.pill,.round,#advT')) { const b = p.getBoundingClientRect(); if (b.width && m.offsetTop < b.bottom && m.offsetTop + m.offsetHeight > b.top && a.left < b.right + 4 && a.right > b.left - 4) return m.classList.add('dn'); } }
+function hint(s, sec = 3) { const m = $('msg'); m.textContent = tr(s); m.classList.remove('off'); fitMsg(); clearTimeout(hint.t); hint.t = setTimeout(() => $('msg').classList.add('off'), sec * 1000); }
 function tut(bit, text, sec = 5) { if (S.tut & bit) return; S.tut |= bit; save(); hint(text, sec); }
 
 function joinLine(a) {
@@ -388,7 +390,7 @@ async function startAdv(id, lv = 1) {
     burst: (x, y, z, n, s = 'star', cols, pow = 4, size = .2) => burst(x, y, z, n, s, cols, pow, size), spark: o => FX[o.k || 'star'].list.push({ vx: 0, vy: 0, vz: 0, g: 0, r: 0, s: .15, t: 0, l: .8, c: '#ffd24a', ...o }),
     sky(col, near = 40, far = 78) { scene.background = new THREE.Color(col); scene.fog.color.set(col); V.fog = [near, far]; }, fall(col) { fall.visible = !!col; if (col) fall.material.color.set(col); }, fov(v) { cam.fov = v; cam.updateProjectionMatrix(); },
     cloud(x, y, z, s = 1) { const m = cloudMesh(); m.scale.setScalar(s); m.position.set(x, y, z); g.add(m); return m; },
-    star(n = 1, mute = false) { addStars(n); V.got += n; if (!mute) sfx.coin(); }, num(h) { if (V.num !== h) $('advN').innerHTML = V.num = h; }, hearts: (n, m = 3) => Array.from({ length: m }, (_, i) => icon('heart', i < n ? 'heart' : 'dim')).join(''), time(f) { $('advT').hidden = f == null; $('advT').firstChild.style.width = clamp(f, 0, 1) * 100 + '%'; $('advT').classList.toggle('low', f < .2); },
+    star(n = 1, mute = false) { addStars(n); V.got += n; if (!mute) sfx.coin(); }, num(h) { if (V.num !== h) { const n = V.num?.length; $('advN').innerHTML = V.num = h; if (n !== h.length) fitMsg(); } }, hearts: (n, m = 3) => Array.from({ length: m }, (_, i) => icon('heart', i < n ? 'heart' : 'dim')).join(''), time(f) { $('advT').hidden = f == null; $('advT').firstChild.style.width = clamp(f, 0, 1) * 100 + '%'; $('advT').classList.toggle('low', f < .2); },
     after(t, f) { V.timers.push({ t, f }); }, get over() { return V.over > 0; }, finish(n, line = '') { if (V.over) return; V.over = .01; V.stars = clamp(Math.round(n), 0, 3); V.line = line; music(0); n > 0 ? sfx.win() : sfx.no(); $('hud').hidden = true; },
   };
   hudFor('adv'); $('advN').innerHTML = V.num = ''; $('pAdv').hidden = false; $('throw').classList.toggle('off', !M.btn); $('tThrow').textContent = M.btn || ''; A = start(c); if (W < H && A.tall) c.fov(A.tall); else if (A.wide) c.fov(A.wide); music(M.song); snapCam(); document.body.classList.add('inadv'); hint(M.tip, 4); save();
@@ -445,7 +447,7 @@ function snapCam() { stepCam(1); stepCam(1); }
 /* ---------- 조작 ---------- */
 const input = { x: 0, y: 0, fire: false }, keys = {}; let stick = null;
 const KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ShiftLeft: 'slow', ShiftRight: 'slow' };
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; wakeSound(); if (mode === 'adv' && A?.key && !paused && !e.repeat) A.key(e.code); if (KEYS[e.code]) { keys[KEYS[e.code]] = 1; if (sheet === null) e.preventDefault(); } if (e.code === 'Space' && mode !== 'home' && !paused) { keys.fire = 1; e.preventDefault(); } if (e.code === 'Escape') back(); if (mode === 'adv' && !paused && !e.repeat) A?.key?.(e.code); });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; wakeSound(); if (mode === 'adv' && A?.key && !paused && !e.repeat) A.key(e.code); if (KEYS[e.code]) { keys[KEYS[e.code]] = 1; if (sheet === null) e.preventDefault(); } if (e.code === 'Space' && mode !== 'home' && !paused) { keys.fire = 1; e.preventDefault(); } if (e.code === 'Escape') back(); });
 addEventListener('keyup', e => { if (KEYS[e.code]) keys[KEYS[e.code]] = 0; if (e.code === 'Space') keys.fire = 0; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; dropStick(); btnFire = false; });
 let btnFire = false; const bt = $('throw');

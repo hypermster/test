@@ -1,9 +1,9 @@
 // Offline support for 숲속 마을 구조대. The page and its scripts are fetched network-first so updates
 // arrive as soon as you are online; everything else is served from the cache.
-const CACHE = 'forest-v9';
+const CACHE = 'forest-v10';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'manifest.en.webmanifest', 'manifest.es.webmanifest', 'manifest.ja.webmanifest', 'manifest.pt.webmanifest', 'manifest.de.webmanifest', 'manifest.fr.webmanifest', 'manifest.zh.webmanifest', 'fonts/jua.woff2', 'fonts/ko.woff2', 'fonts/fredoka.woff2', 'fonts/ja.woff2', 'fonts/zh.woff2', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'game.js', 'models.js', 'rig.js', 'coat.js', 'chars.js', 'puzzles.js', 'sound.js', 'lang.js', 'lang/en.js', 'lang/es.js', 'lang/ja.js', 'lang/pt.js', 'lang/de.js', 'lang/fr.js', 'lang/zh.js', 'decos.js', 'adv.js', 'adv/kit.js', 'village.js', 'bugs.js', 'wear.js', ...'base plants things town ground index'.split(' ').map(n => `shop/${n}.js`), 'vendor/three.module.min.js', 'assets/closet.webp',
-  ...'jump sled fly night maze shop song dig bath'.split(' ').flatMap(n => [`adv/${n}.js`, `assets/adv_${n}.jpg`]),
+  ...'jump sled fly night maze shop song dig bath train golf cake fish snow star'.split(' ').flatMap(n => [`adv/${n}.js`, `assets/adv_${n}.jpg`]),
   ...['home', 0, 1, 2, 3, 4].map(n => `assets/go_${n}.jpg`),
   ...'t_hero bear cat cloud_bad cloud_good deer duck fox hamster hedgehog hero penguin puppy rabbit seal sheep squirrel tree turtle unicorn'.split(' ').map(n => `skins/${n}.webp`),
   ...'bag bee beret bob bun bunny butterfly cape crown curl fairy gown hanbok long overall pony rain ribbon straw wizard wreath'.split(' ').map(n => `skins/h_${n}.webp`)];
