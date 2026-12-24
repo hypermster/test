@@ -1,6 +1,6 @@
 // 여러 나라 말: 한국어 글을 그대로 열쇠로 쓰고, 다른 말은 lang/*.js 사전에서 찾는다. 사전에 없으면 한국어가 나온다.
 // 사전 글의 {0}은 끼워 넣을 자리, {0|star|stars}는 그 수가 하나일 때와 여럿일 때 다른 낱말이다.
-export const LANGS = { en: 'English', ko: '한국어' };
+export const LANGS = { en: 'English', ko: '한국어', es: 'Español' };
 export const MISS = new Set();                 // 사전에 빠진 글 (시험에서 확인)
 const KO = /[가-힣]/, KEY = 'forest-rescue-lang', SRC = [];
 let D = {}, cur = 'ko';

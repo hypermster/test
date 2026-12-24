@@ -1,0 +1,31 @@
+{
+  "name": "Rescate en la Aldea del Bosque",
+  "short_name": "Aldea Bosque",
+  "description": "Haz florecer el bosque con tus amigos animales, alegra a las nubes gruñonas y decora tu propia aldea",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#ffd9e4",
+  "theme_color": "#ffd9e4",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
