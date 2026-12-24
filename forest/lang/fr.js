@@ -867,4 +867,7 @@ export default {
   "「{0}」 연주 끝! {1}번을 이어서 맞췄어요.": "Tu as joué « {0} » ! {1} notes d’affilée.",
   "별이 버섯에 닿는 바로 그때 눌러 봐요!": "Appuie juste quand l’étoile arrive au champignon !",
   "어떤 말로 할까요?": "Quelle langue ?",
+  "화면에 꽉 차게 놀기": "Jouer en plein écran",
+  "사파리의 공유 단추 {0}를 누르고 「홈 화면에 추가」를 고르세요. 홈 화면에 생긴 그림을 누르면 꽉 찬 화면으로 열려요.": "Touche le bouton Partager {0} de Safari et choisis « Sur l’écran d’accueil ». Touche ensuite la nouvelle image pour jouer en plein écran.",
+  "홈 화면의 게임은 처음부터 새로 시작해요.": "Le jeu de l’écran d’accueil repart du début.",
 };
