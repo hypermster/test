@@ -1,10 +1,10 @@
 // Offline support for 숲속 마을 구조대. The page and its scripts are fetched network-first so updates
 // arrive as soon as you are online; everything else is served from the cache.
-const CACHE = 'forest-v4';
+const CACHE = 'forest-v5';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'game.js', 'models.js', 'rig.js', 'coat.js', 'chars.js', 'puzzles.js', 'sound.js', 'vendor/three.module.min.js',
   ...['home', 0, 1, 2, 3, 4].map(n => `assets/go_${n}.jpg`),
-  ...'bear cat cloud_bad cloud_good deer duck fox hamster hedgehog hero penguin puppy rabbit seal sheep squirrel tree turtle unicorn'.split(' ').map(n => `skins/${n}.webp`),
+  ...'t_hero bear cat cloud_bad cloud_good deer duck fox hamster hedgehog hero penguin puppy rabbit seal sheep squirrel tree turtle unicorn'.split(' ').map(n => `skins/${n}.webp`),
   ...'bag bee beret bob bun bunny butterfly cape crown curl fairy gown hanbok long overall pony rain ribbon straw wizard wreath'.split(' ').map(n => `skins/h_${n}.webp`)];
 
 self.addEventListener('install', e => {
