@@ -870,4 +870,5 @@ export default {
   "화면에 꽉 차게 놀기": "Play on the whole screen",
   "사파리의 공유 단추 {0}를 누르고 「홈 화면에 추가」를 고르세요. 홈 화면에 생긴 그림을 누르면 꽉 찬 화면으로 열려요.": "Tap the Share button {0} in Safari and choose “Add to Home Screen”. Tap the new picture on your Home Screen to play on the whole screen.",
   "홈 화면의 게임은 처음부터 새로 시작해요.": "The game on your Home Screen starts from the beginning.",
+  "이 앱 안에서는 화면이 작아요. 이 앱의 메뉴 {0}에서 「브라우저로 열기」를 고르면 화면에 꽉 차게 놀 수 있어요.": "The screen is small inside this app. Open this app’s menu {0} and choose “Open in browser” to play on the whole screen.",
 };
