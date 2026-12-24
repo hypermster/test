@@ -18,7 +18,7 @@ export default function start(c) {
   const show = () => c.num(`<span>${c.icon('paw')}${found}/${N}</span><span>${c.icon('star')}${ammo}</span>`);
   function finish(all) { if (done) return; done = .01; h.cheer = 9; if (all) { c.star(6); c.sfx.bloom(); } c.finish(found >= N ? 3 : found >= N - 1 ? 2 : found >= N / 2 ? 1 : 0, found >= N ? tr('숨은 친구를 모두 찾았어요! 아침이 밝았어요.') : tr('아침이 왔어요. {0}명을 찾았어요.', found)); }
   return {
-    tall: 36, wide: 34, camK: 7, outro: 3.4,
+    tall: 36, wide: 34, camK: 7, outro: 3.4, hard, H,
     step(dt, T) {
       if (!done) { c.move(dt, 5.6); c.solids(hard, R - .5); c.solids(H.filter(q => !q.open).map(q => ({ x: q.x, z: q.z, r: .55 })), R - .5); tm -= dt; if (tm <= 0) finish(false); c.time(tm / DAWN); } else { done += dt; h.sp *= .9; }
       light = ease(light, Math.min(light, 7.5), 1, dt); scare = Math.max(0, scare - dt);
