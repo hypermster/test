@@ -32,6 +32,7 @@ for (const s in WEAR) LOOKS[s] = [['none', '없음', 0], ...Object.entries(WEAR[
 const TABS = { outfit: '옷', hair: '머리', hat: '모자', pin: '머리핀', face: '얼굴', neck: '목', hand: '손', back: '등', spark: '반짝이' };
 const DOING = { outfit: '입는 중', hat: '쓰는 중', face: '쓰는 중', hand: '드는 중', back: '메는 중', spark: '쓰는 중' };
 keep(STAGES, LOOKS, WEAR, DECOS, KINDS, PALN, BUGS, ANIMALS, SNACKS, PNAME, CRAVE, ADV, TABS, DOING); keepPage(document.body); await setLang(firstLang(played));
+const dot = l => l.map(x => x + (lang() === 'ja' ? '。' : '.')).join(' ');   // 단서 여러 개를 문장으로 잇는다
 const owned = (slot, id) => LOOKS[slot].find(x => x[0] === id)[2] === 0 || S.own[slot + ':' + id];
 function addStars(n) { S.stars += n; if (n > 0) quest('star', n); $('nStar').textContent = $('sStar').textContent = S.stars; }
 
@@ -348,13 +349,13 @@ function stepDream(dt) {
 /* ---------- 대장 먹구름의 부탁 ---------- */
 function bossAsk(c) {
   const ks = Object.keys(CRAVE).sort(() => Math.random() - .5).slice(0, 3 + (G.d > 3)), want = pick(ks); c.ask = { want, n: 1, tag: bubble(''), it: ks.map((k, i) => { const m = snackMesh(k); m.scale.setScalar(1.7); const gap = ks.length > 3 ? 2 : 2.6; let x = clamp(hero.x, -14, 14) + (i - (ks.length - 1) / 2) * gap, z = hero.z + (hero.z > 12 ? -3 : 3); const q = Math.hypot(x, z); if (q < 3.4) { x = q ? x / q * 3.4 : 0; z = q ? z / q * 3.4 : 3.4; } m.position.set(x, 0, z); world.add(m); return { k, x, z, m, tag: bubble(SNACKS[k][0]) }; }), cl: [...CRAVE[want]] };
-  c.ask.tag.classList.add('clue'); c.ask.tag.hidden = false; c.ask.tag.textContent = tr('흑흑… 그게 먹고 싶어.') + ' ' + c.ask.cl[0] + '.'; sfx.thunder(); hint('반짝이가 안 통해요! 먹구름이 먹고 싶은 걸 찾아 주세요.', 5);
+  c.ask.tag.classList.add('clue'); c.ask.tag.hidden = false; c.ask.tag.textContent = tr('흑흑… 그게 먹고 싶어.') + ' ' + dot(c.ask.cl.slice(0, 1)); sfx.thunder(); hint('반짝이가 안 통해요! 먹구름이 먹고 싶은 걸 찾아 주세요.', 5);
 }
 function stepAsk(c) {
   const A = c.ask; A.near = A.near && A.it.some(i => dist(i, hero) < 2) ? A.near : null;
   for (const i of A.it) { i.m.position.y = .2 + Math.abs(Math.sin(T * 2.4)) * .25; i.m.rotation.y = T; putTag(i.tag, i.x, 2.2, i.z); if (dist(i, hero) > 1.4 || A.near) continue; A.near = i;
     if (i.k === A.want) { A.it.forEach(q => { world.remove(q.m); q.tag.remove(); }); A.tag.remove(); c.ask = null; c.hit = 1; quest('boss', 1); burst(c.x, c.y, c.z, 24, 'heart'); sfx.cheer(); hint(tt`${has(SNACKS[i.k][0], '을', '를')} 먹고 기분이 좋아졌어요! 이제 반짝이를 뿌려요.`, 4); return; }
-    world.remove(i.m); i.tag.remove(); A.it.splice(A.it.indexOf(i), 1); scare(1); hint('그게 아니래요! 단서를 다시 들어 보세요.', 4); A.tag.textContent = A.cl.slice(0, ++A.n).join('. ') + '.'; return; }
+    world.remove(i.m); i.tag.remove(); A.it.splice(A.it.indexOf(i), 1); scare(1); hint('그게 아니래요! 단서를 다시 들어 보세요.', 4); A.tag.textContent = dot(A.cl.slice(0, ++A.n)); return; }
 }
 
 /* ---------- 편지 부탁 ---------- */
