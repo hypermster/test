@@ -1,6 +1,6 @@
 // Offline support for 숲속 마을 구조대. The page and its scripts are fetched network-first so updates
 // arrive as soon as you are online; everything else is served from the cache.
-const CACHE = 'forest-v7';
+const CACHE = 'forest-v8';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'manifest.en.webmanifest', 'manifest.es.webmanifest', 'manifest.ja.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'game.js', 'models.js', 'rig.js', 'coat.js', 'chars.js', 'puzzles.js', 'sound.js', 'lang.js', 'lang/en.js', 'lang/es.js', 'lang/ja.js', 'decos.js', 'adv.js', 'adv/kit.js', 'village.js', 'bugs.js', 'wear.js', ...'base plants things town ground index'.split(' ').map(n => `shop/${n}.js`), 'vendor/three.module.min.js', 'assets/closet.webp',
   ...'jump sled fly night maze shop song dig bath'.split(' ').flatMap(n => [`adv/${n}.js`, `assets/adv_${n}.jpg`]),
