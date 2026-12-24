@@ -99,7 +99,7 @@ svg{width:1em;height:1em;fill:currentColor;flex:none;display:block}
 @media(max-width:480px){.pill{padding:0 11px 0 8px;font-size:19px;gap:4px;height:44px}.round{width:46px;height:46px;font-size:22px}#beds svg{font-size:20px}#beds{gap:1px}.top{gap:6px}#menu .row .btn{padding:8px 16px;font-size:19px}}
 .item .pic{width:92px;height:92px;background:url(assets/closet.webp) 0 0/700% 400% no-repeat;display:grid;place-items:center;font-size:34px;color:#e3cdd3}.item .pic.no{background:none}
 .item.try{border-color:var(--sun);background:#fff8dc}.item.gift img{filter:grayscale(.9) opacity(.55)}
-#sFoot{flex:none;display:flex;gap:8px;align-items:center;padding:10px 2px 2px;border-top:3px solid var(--line)}#sFoot p{flex:1;margin:0;font-size:18px;line-height:1.2}#sFoot b{font-weight:400;color:var(--deep)}#sFoot small{display:block;font-size:15px;color:#8b5a70}#sFoot .btn{min-height:48px;font-size:18px;padding:4px 15px;gap:5px;white-space:nowrap}
+#sFoot{flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 2px 2px;border-top:3px solid var(--line)}#sFoot p{flex:1;margin:0;font-size:18px;line-height:1.2}#sFoot b{font-weight:400;color:var(--deep)}#sFoot small{display:block;font-size:15px;color:#8b5a70}#sFoot .btn{min-height:48px;font-size:18px;padding:4px 15px;gap:5px;white-space:nowrap}
 #pAdv{padding:0 14px}#pAdv span{display:flex;gap:6px;align-items:center}#pAdv .dim{color:#e3d6db}
 #advT{position:fixed;z-index:4;left:calc(14px + var(--l));right:calc(14px + var(--r));top:calc(64px + var(--t));height:12px;border-radius:6px;background:#ffffffb0;overflow:hidden;pointer-events:none}#advT i{display:block;height:100%;border-radius:6px;background:var(--mint)}#advT.low i{background:var(--pink)}
 #adv{position:fixed;z-index:5;left:0;right:0;bottom:0;pointer-events:none}#adv button{pointer-events:auto}
@@ -115,6 +115,14 @@ svg{width:1em;height:1em;fill:currentColor;flex:none;display:block}
 .lvs{display:flex;gap:8px;justify-content:center;width:100%}.lvs .btn{flex:1;flex-direction:column;gap:2px;padding:8px 4px;font-size:19px}.lvs span{display:flex}.lvs svg{font-size:19px;color:#00000026}.lvs svg.on{color:var(--sun)}
 #modal .gift{display:flex;align-items:center;gap:8px;text-align:left;font-size:17px}#modal .gift img{width:64px;height:64px;margin:0}#modal .day{background:var(--sun);border-radius:16px;padding:2px 16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.rank{grid-column:1/-1;display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:8px 14px;font-size:18px}.rank b{font-weight:400;color:var(--deep);white-space:nowrap}.rank .bar{flex:1;position:relative;height:26px;border-radius:13px;background:#fde6e0;overflow:hidden}.rank .bar i{position:absolute;inset:0 auto 0 0;background:var(--sun);border-radius:13px}.rank .bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:15px}
+.item.far img{opacity:.38;filter:saturate(.35)}.item.far span{color:#a58a97}.item em{position:absolute;right:-4px;top:-6px;background:var(--pink);color:#fff;font-style:normal;font-size:14px;border-radius:12px;padding:2px 9px}.tabs .dot{position:relative}.tabs .dot::after{content:'';position:absolute;right:6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--pink)}
+#sFoot .sw{flex:1 0 100%;gap:5px;flex-wrap:nowrap;overflow-x:auto;padding:5px 5px 7px;scrollbar-width:none}#sFoot .sw button{flex:none;width:38px;height:38px;border-width:4px}#sFoot p{min-width:120px}.seg{display:flex;background:#fde6e0;border-radius:24px;padding:4px}.seg button{min-height:42px;padding:4px 13px;border-radius:21px;font-size:17px;white-space:nowrap}.seg .on{background:var(--pink);color:#fff}
+@media(min-aspect-ratio:1/1){.side #msg{left:calc((100% - min(46%,480px))/2);max-width:calc(100% - min(46%,480px) - 24px);white-space:normal}}
+#sit{position:fixed;z-index:9;transform:translate(-50%,-50%);min-height:50px;padding:6px 20px;font-size:20px}.news{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%}#modal .news img{width:100%;height:auto;margin:0}
+.rank img{width:54px;height:54px;margin:-6px 0;filter:none}.list h3{grid-column:1/-1;margin:10px 4px 0;font-weight:400;font-size:21px;color:var(--deep)}.list h3 small{font-size:17px;color:#a58a97}
+.bugq{--al:0%;width:34px;height:34px;padding:0;justify-content:center;border-radius:50%;font-size:22px;color:var(--ink,#5b3246);background:linear-gradient(0deg,#ffb04d var(--al),#fff var(--al))}
+#got{width:max-content;position:fixed;z-index:8;left:50%;top:calc(74px + var(--t));transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#fff;border-radius:26px;padding:4px 18px 4px 8px;box-shadow:0 5px 0 #ecc9c4;pointer-events:none;white-space:nowrap}#got[hidden]{display:none}#got img{width:72px;height:72px}#got p{margin:0;display:grid;font-size:15px;color:#8b5a70}#got b{font-weight:400;font-size:22px;color:#5b3246}#got i{font-style:normal;display:flex;align-items:center;gap:3px;font-size:22px;color:#e0912a}#got i svg{width:24px;height:24px;color:var(--sun)}#got.in{animation:got .45s cubic-bezier(.3,1.5,.5,1)}@keyframes got{from{transform:translate(-50%,-30px) scale(.7);opacity:0}}
 </style>
 </head>
 <body>
@@ -169,7 +177,9 @@ svg{width:1em;height:1em;fill:currentColor;flex:none;display:block}
 <div id="pz" hidden><button class="btn soft" id="pOut">나가기</button><h2 id="pTitle"></h2><button class="btn sun" id="pHelp">도움</button><ol id="pClue"></ol><p id="pSay" role="status"></p></div>
 <div id="stick" hidden><i></i></div>
 <div id="msg" class="off" role="status"></div>
+<div id="got" role="status" hidden></div>
 <div id="edit" hidden><button class="round" id="eTurn" aria-label="돌리기"><svg><use href="#i-turn"/></svg></button><button class="round" id="eStore" aria-label="상자에 넣기"><svg><use href="#i-box"/></svg></button></div>
+<button class="btn" id="sit" hidden></button>
 <section class="sheet" id="sheet" hidden><div class="head"><h2 id="sTitle"></h2><div class="pill"><svg class="star"><use href="#i-star"/></svg><span id="sStar"></span></div><button class="round" id="sX" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div><div class="tabs" id="sTabs"></div><div id="sBody" class="list"></div><div id="sFoot" hidden></div></section>
 <div id="modal" hidden><div role="dialog" aria-modal="true"></div></div>
 <div id="fade"><svg><use href="#i-flower"/></svg><span id="fadeT">숲을 깨우는 중이에요</span></div>

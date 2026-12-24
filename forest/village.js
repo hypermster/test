@@ -1,0 +1,131 @@
+// 우리 마을 꾸미기: 등급, 물건 고르기, 놓아 보기, 색 바꾸기, 길과 울타리 그리기, 앉고 타기
+import * as THREE from './vendor/three.module.min.js';
+import { MAT, DECOS, decoMesh } from './models.js';
+import { META, SURF, lay, KINDS, byKind, RANKS, rankOf, newAt, PAL, PALN, defCol } from './shop/index.js';
+import { ride } from './adv/kit.js';
+import { tr } from './lang.js';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
+const LIVE = /^(carousel|balloon|g_ring|y_swing|y_round|y_ferris|h_rock|y_spring|w_tube)$/, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+// 앉거나 탈 수 있는 것 [높이, 앞으로, 이름, 옆으로 떨어진 자리들]
+const SEAT = { bench: [.5, .05, '앉기', [-.4, .4]], b_lady: [.9, -.05, '앉기', [0]], h_chair: [.56, .02, '앉기', [0]], h_sofa: [.62, .1, '앉기', [-.38, .38]], h_rock: [.68, .02, '앉기', [0]], h_stool: [.44, 0, '앉기', [0]], mushroom: [.8, 0, '앉기', [0]], h_throne: [.62, .05, '앉기', [0]], w_shell: [.56, .1, '앉기', [0]], d_moon: [.42, .1, '앉기', [.2]], s_melon: [1, 0, '앉기', [0]], h_bed: [.72, .2, '눕기', [0]], h_hammock: [.68, 0, '눕기', [0]], w_sunbed: [.42, .3, '눕기', [0]], y_swing: [.64, 0, '타기', [-.45, .45]], y_spring: [1.12, -.1, '타기', [0]], y_bike: [1, -.35, '타기', [0]], y_car: [.95, -.1, '타기', [0]], y_ball: [.72, 0, '올라가기', [0]], y_seesaw: [.8, 0, '타기', [1.05]], y_round: [.42, .75, '타기', [0]], w_tube: [.42, 0, '타기', [0]], tramp: [.5, 0, '뛰기', [0]], carousel: [1.35, 1.3, '타기', [0]], balloon: [.55, 0, '타기', [0]] };
+
+export function makeVillage(c) {
+  const { S, $, hero, hint, sfx, burst, save, icon, thumb, modal, input } = c;
+  let M = [], baked = null, picked = -1, drag = false, brush = null, lastP = null, kind = 'tree', dirty = '', news = 0, seat = null, near = null; const surf = { path: null, fence: null }, pan = { x: 0, z: 2, on: false, px: 0, py: 0 };
+  const colOf = (k, i) => META[k]?.cols?.[i ?? defCol(k)] || '', ghost = () => S.deco.find(d => d.ghost), nm = k => tr(DECOS[k][0]);
+  const points = () => Object.values(S.lv).reduce((a, l) => a + Math.min(20, l - 1) * 2, 0) + Object.values(S.badge).reduce((a, b) => a + (b & 1) + (b >> 1 & 1) + (b >> 2 & 1), 0) + Object.values(S.adv).reduce((a, r) => a + r.s.reduce((p, q) => p + q, 0), 0) + Object.keys(S.dex).length + Object.keys(S.crown).length + Object.keys(S.bug || {}).length;
+  const radius = () => 17 + Math.min(12, (S.rank - 1) * .8), cap = () => Math.min(160, 40 + S.rank * 8);
+
+  /* ---------- 등급 ---------- */
+  function rankUp() { const r = rankOf(points()); if (r > S.rank) { for (let q = S.rank + 1; q <= r; q++) { news = r; newAt(q).forEach(k => S.fresh[k] = 1); } S.rank = r; save(); } }
+  function tell() {
+    const L = Object.keys(S.fresh).filter(k => META[k]?.lv <= S.rank).sort((a, b) => META[b].lv - META[a].lv), n = L.length; news = 0; sfx.win(); burst(hero.x, 2, hero.z, 26, 'star', undefined, 5); hero.cheer = 1.6;
+    modal(`<h2>${tr('마을 등급 {0}!', S.rank)}</h2><p>${tr('마을이 더 넓어지고, 새 물건 {0}가지를 살 수 있어요.', n)}</p><div class="news">${L.slice(0, 8).map(k => `<img alt="${nm(k)}" src="${thumb('d', k)}">`).join('')}</div><div class="row"><button class="btn soft" data-k="no">${tr('나중에')}</button><button class="btn" data-k="go">${tr('꾸미러 가기')}</button></div>`, k => { if (k === 'go') { kind = META[L[0]].t; c.openSheet('deco'); } });
+  }
+
+  /* ---------- 놓인 물건 ---------- */
+  function place(d, i) { const m = DECOS[d.k] ? decoMesh(d.k, colOf(d.k, d.c)) : new THREE.Object3D(); m.position.set(d.x, 0, d.z); m.rotation.y = d.r; c.world().add(m); M[i] = m; }
+  function relay(t) { const w = c.world(); if (surf[t]) { w.remove(surf[t]); surf[t].children.forEach(o => o.dispose()); } surf[t] = lay(S[t]); w.add(surf[t]); if (t === 'path') weed(); }
+  // 길이나 물건이 놓인 자리의 들꽃과 풀은 숨긴다 (치우면 다시 보인다)
+  function weed() {
+    for (const o of c.world().children) { if (!o.isInstancedMesh || (o.material !== MAT.flower && o.material !== MAT.grass)) continue; const A = o.instanceMatrix.array, K = o.userData.all ??= A.slice(); A.set(K); for (let i = 0; i < A.length; i += 16) { const x = K[i + 12], z = K[i + 14]; if (S.path[Math.round(x) + ',' + Math.round(z)] || S.deco.some(d => { const r = META[d.k]?.r || (d.k === 'picnic' || d.k === 'y_sand' ? 1.1 : .3); return Math.abs(d.x - x) < r && Math.abs(d.z - z) < r; })) A[i] = A[i + 5] = A[i + 10] = A[i + 1] = A[i + 2] = A[i + 4] = A[i + 6] = A[i + 8] = A[i + 9] = 0; } o.instanceMatrix.needsUpdate = true; }
+  }
+  // 꾸미는 중이 아닐 때는 움직이지 않는 물건을 구역마다 한 덩어리로 합쳐 가볍게 그린다
+  function bake(on) {
+    if (baked) { c.world().remove(baked); baked.children.forEach(o => o.geometry.dispose()); baked = null; } M.forEach(m => m.visible = true); if (!on) return;
+    const by = {}; S.deco.forEach((d, i) => { if (DECOS[d.k] && !LIVE.test(d.k) && !d.ghost) (by[Math.floor(d.x / 12) + ',' + Math.floor(d.z / 12)] ??= []).push(i); }); baked = new THREE.Group();
+    for (const L of Object.values(by)) {
+      let nv = 0, ni = 0; for (const i of L) { nv += M[i].geometry.attributes.position.count; ni += M[i].geometry.index.count; } const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), K = new Float32Array(nv * 3), I = new Uint32Array(ni); let v = 0, q = 0;
+      for (const i of L) { const m = M[i], g = m.geometry, p = g.attributes.position.array, n = g.attributes.normal.array, k = Math.cos(m.rotation.y), s = Math.sin(m.rotation.y); for (let j = 0; j < p.length; j += 3) { const o = v * 3 + j; P[o] = p[j] * k + p[j + 2] * s + m.position.x; P[o + 1] = p[j + 1]; P[o + 2] = -p[j] * s + p[j + 2] * k + m.position.z; N[o] = n[j] * k + n[j + 2] * s; N[o + 1] = n[j + 1]; N[o + 2] = -n[j] * s + n[j + 2] * k; } K.set(g.attributes.color.array, v * 3); const ix = g.index.array; for (let j = 0; j < ix.length; j++) I[q + j] = ix[j] + v; q += ix.length; v += p.length / 3; m.visible = false; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(K, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); const m = new THREE.Mesh(g, MAT.soft); m.castShadow = m.receiveShadow = true; m.userData.geo = 1; baked.add(m);
+    }
+    c.world().add(baked);
+  }
+  function start() { M = []; baked = null; surf.path = surf.fence = null; picked = -1; brush = null; seat = null; hero.y = 0; S.deco.forEach(place); relay('path'); relay('fence'); bake(true); }
+  const solidList = () => S.deco.filter(d => !d.ghost && META[d.k]?.r && !(seat && S.deco[seat.i] === d)).map(d => ({ x: d.x, z: d.z, r: META[d.k].r }));
+
+  /* ---------- 마을에서 움직일 때 ---------- */
+  function step(dt, T, solo) {
+    if (dirty) { relay(dirty); dirty = ''; } for (const g of [surf.path, surf.fence, baked]) if (g) g.visible = !solo;
+    S.deco.forEach((d, i) => { const m = M[i]; if (!m) return; m.visible = !solo && (!baked || LIVE.test(d.k)); if (!m.visible) return; if (d.ghost) { m.position.y = .12 + Math.sin(T * 5) * .1; return; }
+      if (d.k === 'carousel' || d.k === 'y_round') m.rotation.y = d.r + T * .5; else if (d.k === 'balloon') m.position.y = 1.1 + Math.sin(T * .9 + i) * .45; else if (d.k === 'g_ring') m.rotation.y = d.r + Math.sin(T * .8) * .5; else if (seat?.i === i) { if (d.k === 'h_rock') m.rotation.x = Math.sin(T * 2.4) * .14; if (d.k === 'y_spring') m.rotation.x = Math.sin(T * 5) * .16; } else m.rotation.x = 0; });
+    if (c.sheet() !== null) return; if (news && $('modal').hidden && $('fade').classList.contains('off')) tell();
+    if (seat) return sit(dt, T);
+    let y = 0; if (hero.hop > 0) { hero.hop = Math.max(0, hero.hop - dt * 2.4); y = Math.sin(hero.hop * Math.PI) * .95; } else if (hero.sp > 1.5 && fenceNear()) { hero.hop = 1; sfx.pop(); }
+    near = null; let bd = 9; S.deco.forEach((d, i) => { const dx = hero.x - d.x, dz = hero.z - d.z, q = Math.hypot(dx, dz); if (d.k === 'w_bridge') { const k = Math.cos(d.r), s = Math.sin(d.r), lx = dx * k - dz * s, lz = dx * s + dz * k; if (Math.abs(lx) < 1.6 && Math.abs(lz) < .75) y = Math.max(y, .1 + Math.max(0, 1 - (lx / 1.5) ** 2) * .42); } if (SEAT[d.k] && q < (META[d.k].r || .5) + 1.25 && q < bd) { bd = q; near = i; } });
+    hero.y = y; const B = $('sit'); B.hidden = near === null; if (near !== null) { const d = S.deco[near], p = c.project(d.x, 2.1, d.z); B.textContent = tr(SEAT[d.k][2]); B.style.left = p[0] + 'px'; B.style.top = p[1] + 'px'; }
+  }
+  function fenceNear() { const x = Math.round(hero.x), z = Math.round(hero.z), F = S.fence; for (let a = x - 1; a <= x + 1; a++) for (let b = z - 1; b <= z + 1; b++) if (F[a + ',' + b]) { if (Math.hypot(hero.x - a, hero.z - b) < .5) return true; if (F[(a + 1) + ',' + b] && hero.x > a && hero.x < a + 1 && Math.abs(hero.z - b) < .45) return true; if (F[a + ',' + (b + 1)] && hero.z > b && hero.z < b + 1 && Math.abs(hero.x - a) < .45) return true; } return false; }
+  $('sit').onclick = () => { if (near === null) return; const d = S.deco[near], Q = SEAT[d.k], k = Math.cos(d.r), s = Math.sin(d.r), side = Q[3].map(x => [x, Math.hypot(d.x + x * k - hero.x, d.z - x * s - hero.z)]).sort((a, b) => a[1] - b[1])[0][0]; seat = { i: near, side, t: 0, x: hero.x, z: hero.z }; $('sit').hidden = true; sfx.pop(); hero.sp = 0; };
+  function sit(dt, T) {
+    const d = S.deco[seat.i]; if (!d || (seat.t += dt) > .4 && Math.hypot(input.x, input.y) > .3) { const a = d ? Math.atan2(input.x, input.y) : 0, r = d ? (META[d.k].r || .5) + .5 : 0; if (d) { hero.x = d.x + Math.sin(a) * r; hero.z = d.z + Math.cos(a) * r; } hero.y = 0; seat = null; sfx.pop(); return; }
+    const Q = SEAT[d.k], m = M[seat.i]; let a = d.r, y = Q[0], f = Q[1], x = seat.side; if (d.k === 'carousel' || d.k === 'y_round') a = m.rotation.y; if (d.k === 'y_swing') { const w = Math.sin(T * 2.2) * .75; f = w; y += w * w * .3; } if (d.k === 'tramp') y += Math.abs(Math.sin(T * 3.4)) * 1.7; if (d.k === 'balloon') y += m.position.y; if (d.k === 'y_seesaw') y += Math.sin(T * 2) * .12; if (d.k === 'y_spring') f += Math.sin(T * 5) * .12; if (d.k === 'w_tube') y += Math.sin(T * 2) * .04;
+    const k = Math.cos(a), s = Math.sin(a), e = Math.min(1, dt * 14); hero.x += (d.x + x * k + f * s - hero.x) * e; hero.z += (d.z - x * s + f * k - hero.z) * e; hero.y += (y - hero.y) * e; hero.a = a; hero.sp = 0;
+  }
+  const pose = m => { if (!seat) return; const k = S.deco[seat.i]?.k; if (k && k !== 'tramp' && k !== 'balloon' && k !== 'y_ball') ride(m, /spring|bike|car$|carousel|tube/.test(k) ? .3 : 0); };
+
+  /* ---------- 고르는 창 ---------- */
+  function tabs() { const F = {}; for (const k in S.fresh) if (META[k]) F[META[k].t] = 1; $('sTabs').innerHTML = Object.entries(KINDS).map(([k, n]) => `<button data-t="${k}" class="${k === kind ? 'on' : ''} ${F[k] ? 'dot' : ''}">${tr(n)}</button>`).join(''); }
+  function html() {
+    const r = S.rank, p = points(), a = RANKS[r - 1], b = RANKS[r], g = ghost()?.k || brush?.k;
+    return (g ? '' : `<div class="rank"><b>${tr('마을 등급 {0}', r)}</b><div class="bar"><i style="width:${b ? clamp((p - a) / (b - a), 0, 1) * 100 : 100}%"></i><span>${b ? tr('다음 등급까지 {0}점', Math.max(1, b - p)) : tr('가장 높은 등급')}</span></div></div>`) + byKind(kind).map(k => { const [, price, , adv] = DECOS[k], lock = META[k].lv > r; return `<button class="item ${g === k ? 'on try' : ''} ${adv && !S.gift[adv] ? 'gift' : ''} ${lock ? 'far' : ''}" data-d="${k}"><img alt="" data-th="${k}" src="${BLANK}"><span>${nm(k)}</span>${lock ? `<small>${tr('등급 {0}에 열려요', META[k].lv)}</small>` : S.store[k] ? `<small>${tr('상자에 {0}개', S.store[k])}</small>` : adv ? `<small>${S.gift[adv] ? tr('마을에 있어요') : tr('「{0}」 선물', tr(c.ADV[adv].name))}</small>` : `<small>${icon('star', 'star')}${price}</small>`}${S.fresh[k] && !lock ? `<em>${tr('새것')}</em>` : ''}</button>`; }).join('');
+  }
+  let job = 0; function lazy(body) { const L = [...body.querySelectorAll('[data-th]')], my = ++job; const go = () => { if (my !== job) return; const t0 = performance.now(); while (L.length && performance.now() - t0 < 14) { const e = L.shift(); const [k, t] = e.dataset.th.split('|'); e.src = thumb(t?.[0] || 'd', k, t?.[1] === '*'); } if (L.length) requestAnimationFrame(go); }; go(); }
+  const swatch = (k, i) => META[k].cols?.length > 1 ? `<div class="sw">${META[k].cols.map((q, n) => `<button data-f="col:${n}" aria-label="${tr(PALN[PAL.indexOf(q)] || '색')} ${n + 1}" class="${(i ?? defCol(k)) === n ? 'on' : ''}" style="background:${q}"></button>`).join('')}</div>` : '';
+  function foot() {
+    const q = ghost(), d = !q && !brush && S.deco[picked];
+    if (brush) { const p = SURF[brush.k].price; return `${swatch(brush.k, brush.c)}<p><b>${nm(brush.k)}</b><small>${tr('땅을 쓱쓱 문질러요. 한 칸에 별 {0}', p)}</small></p><div class="seg">${[['draw', '그리기'], ['erase', '지우기'], ['move', '둘러보기']].map(([k, n]) => `<button data-f="${k}" class="${brush.m === k ? 'on' : ''}">${tr(n)}</button>`).join('')}</div>`; }
+    if (q) { const have = S.store[q.k], p = DECOS[q.k][1], less = have ? 0 : p - S.stars; return `${swatch(q.k, q.c)}<p><b>${nm(q.k)}</b><small>${tr('끌어서 옮기고 돌려 봐요')}</small></p><button class="btn soft" data-f="no">${tr('안 할래요')}</button><button class="btn ${less > 0 ? 'sun' : ''}" data-f="yes">${have ? tr('여기에 놓기') : less > 0 ? icon('star') + tr('{0}개 부족', less) : icon('star') + tr('{0} 사기', p)}</button>`; }
+    if (d && META[d.k]?.cols?.length > 1) return `${swatch(d.k, d.c)}<p><b>${nm(d.k)}</b><small>${tr('색은 언제든 바꿀 수 있어요')}</small></p>`;
+    return '';
+  }
+  function tint(i) { const q = ghost(), d = q || S.deco[picked]; if (brush) { brush.c = i; brush.m = 'draw'; return; } if (!d) return; const n = S.deco.indexOf(d), old = M[n]; d.c = i; c.world().remove(old); place(d, n); if (q) { M[n].material = old.material; } else burst(d.x, 1, d.z, 8, 'star'); }
+  function footClick(k) {
+    if (k.startsWith('col:')) tint(+k.slice(4)); else if (brush) brush.m = k;
+    else { const d = ghost(); if (!d) return; if (k === 'no') dropGhost(); else { buy(d); weed(); } }
+  }
+  function buy(d) {
+    if (S.store[d.k]) S.store[d.k]--; else if (DECOS[d.k][3] || !c.pay(DECOS[d.k][1])) return; delete d.ghost; const m = M[S.deco.indexOf(d)]; m.material.dispose(); m.material = MAT.soft; m.position.y = 0; burst(d.x, 1, d.z, 18, 'star'); sfx.cheer(); select(-1);
+    // 나무나 꽃은 여러 개를 이어 심기 좋게, 옆에 하나 더 들고 있는다
+    if (/tree|flower|grass/.test(META[d.k].t) && S.deco.length < cap() && (S.store[d.k] || S.stars >= DECOS[d.k][1])) { const s = Math.max(1, META[d.k].r * 2.6), w = [[s, 0], [0, s], [-s, 0], [0, -s], [s, s], [-s, s]].map(([x, z]) => [d.x + x, d.z + z]).find(([x, z]) => fits(x, z) && S.deco.every(q => Math.hypot(q.x - x, q.z - z) > .7)); if (w) hold(d.k, w[0], w[1], d.r, d.c); }
+  }
+  const fits = (x, z) => Math.hypot(x, z - 1) <= radius() - 5 && !(Math.abs(x) < 3.4 && z < -1 && z > -8);
+  function dropGhost() { const i = S.deco.findIndex(d => d.ghost); if (i < 0) return; c.world().remove(M[i]); M[i].material.dispose(); S.deco.splice(i, 1); M.splice(i, 1); select(-1); }
+  function hold(k, x, z, r = 0, col = defCol(k)) { const d = { k, x, z, r, c: col, ghost: true }; S.deco.push(d); place(d, S.deco.length - 1); M.at(-1).material = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .84, emissive: '#ff9ab5', emissiveIntensity: .18 }); select(S.deco.length - 1); }
+  function choose(k) {
+    delete S.fresh[k]; const lv = META[k].lv; if (lv > S.rank) { sfx.no(); return hint(tr('마을 등급 {0}이 되면 살 수 있어요. 모험을 하면 등급이 올라요!', lv)); }
+    const was = ghost(), at = was && { x: was.x, z: was.z, r: was.r }; dropGhost(); if (was?.k === k || brush?.k === k) { brush = null; return; } brush = null; if (SURF[k]) { brush = { k, c: defCol(k), m: 'draw' }; select(-1); sfx.pop(); return; }
+    if (S.deco.length >= cap()) return hint(tr('마을이 가득 찼어요. 물건을 상자에 넣거나 등급을 올려 주세요.')); const adv = DECOS[k][3]; if (adv && !S.store[k]) { sfx.no(); return hint(S.gift[adv] ? tr('벌써 마을에 놓았어요!') : /^bug:/.test(adv) ? tr('곤충을 {0}가지 찾으면 드려요.', adv.slice(4)) : tr('깜짝 모험 「{0}」에서 별 셋을 받으면 드려요.', tr(c.ADV[adv].name))); }
+    let x = Math.round(pan.x), z = Math.round(pan.z) + 1; if (at) ({ x, z } = at); else for (let n = 0, R = radius() - 6; n < 80 && !(fits(x, z) && S.deco.every(q => Math.hypot(q.x - x, q.z - z) > (META[q.k]?.r || .4) + (META[k].r || .4) + .3)); n++) { const w = 1 + n * .09; x = Math.round(clamp(pan.x + rnd(-3, 3) * w, -R, R)); z = Math.round(clamp(pan.z + rnd(-2, 4) * w, -R, R)); }
+    hold(k, x, z, at?.r || 0); look(x, z); sfx.pop();
+  }
+  const look = (x, z) => { const R = radius() - 9; pan.x = clamp(x, -R, R); pan.z = clamp(z - .5, -R + 3, R); };
+  function select(i) { picked = i; $('edit').hidden = i < 0; }
+  $('eTurn').onclick = () => { const d = S.deco[picked]; if (!d) return; d.r = (d.r + Math.PI / 4) % TAU; M[picked].rotation.y = d.r; sfx.pop(); save(); };
+  $('eStore').onclick = () => { const d = S.deco[picked]; if (!d) return; if (d.ghost) { dropGhost(); sfx.pop(); return c.draw(); } S.store[d.k] = (S.store[d.k] || 0) + 1; c.world().remove(M[picked]); S.deco.splice(picked, 1); M.splice(picked, 1); select(-1); sfx.pop(); save(); c.draw(); };
+
+  /* ---------- 손가락 ---------- */
+  const spend = n => { S.stars -= n; $('nStar').textContent = $('sStar').textContent = S.stars; };
+  function paint(p) {
+    const from = lastP || p, n = Math.max(1, Math.ceil(Math.hypot(p.x - from.x, p.z - from.z) / .4)); lastP = p;
+    for (let i = 1; i <= n; i++) {
+      const x = Math.round(from.x + (p.x - from.x) * i / n), z = Math.round(from.z + (p.z - from.z) * i / n), k = x + ',' + z, D = SURF[brush.k], L = S[D.kind], v = brush.k + ':' + brush.c, was = L[k], back = was ? SURF[was.split(':')[0]]?.price || 0 : 0;
+      if (brush.m === 'erase') { if (was) { delete L[k]; spend(-back); dirty = D.kind; sfx.pop(); } continue; }
+      if (was === v || Math.hypot(x, z - 1) > radius() - 4.5 || (Math.abs(x) < 3 && z < -2 && z > -7)) continue;
+      if (!was && Object.keys(L).length >= 600) { hint(tr('더는 그릴 수 없어요. 조금 지워 볼까요?')); return stop(); } if (S.stars + back < D.price) { sfx.no(); hint(tr('별이 모자라요. 모험에서 모아 봐요!')); return stop(); }
+      L[k] = v; spend(D.price - back); dirty = D.kind; sfx.pop();
+    }
+  }
+  const stop = () => { lastP = null; painting = false; }; let painting = false;
+  function down(e) {
+    const p = c.groundAt(e); if (!p) return; pan.px = e.clientX; pan.py = e.clientY; if (brush && brush.m !== 'move') { painting = true; lastP = null; paint(p); return; }
+    let best = -1, bd = 9; if (!brush) S.deco.forEach((d, i) => { const q = Math.hypot(d.x - p.x, d.z - p.z - .4); if (q < Math.max(.8, (META[d.k]?.r || .4) + .55) && q < bd) { bd = q; best = i; } }); const g = S.deco.findIndex(d => d.ghost); if (g >= 0 && best !== g) { if (Math.hypot(S.deco[g].x - p.x, S.deco[g].z - p.z) < 2.2) best = g; else best = -1; } if (g < 0) select(best); drag = best >= 0; pan.on = !drag; c.foot();
+  }
+  function move(e) {
+    if (painting) { const p = c.groundAt(e); if (p) paint(p); return true; }
+    if (drag && picked >= 0) { const p = c.groundAt(e); if (p) { const d = S.deco[picked], x = Math.round(p.x * 2) / 2, z = Math.round(p.z * 2) / 2; if (fits(x, z)) { d.x = x; d.z = z; M[picked].position.x = x; M[picked].position.z = z; } } return true; }
+    if (pan.on) { const k = .034, R = radius() - 8; pan.x = clamp(pan.x - (e.clientX - pan.px) * k, -R, R); pan.z = clamp(pan.z - (e.clientY - pan.py) * k * 1.25, -R + 2, R); pan.px = e.clientX; pan.py = e.clientY; return true; }
+  }
+  function up() { pan.on = false; if (drag || painting) save(); if (drag) weed(); drag = false; stop(); }
+  return { points, radius, rankUp, start, step, pose, tabs, html, lazy, foot, footClick, choose, down, move, up, solidList, pan, get seat() { return seat; }, get zoom() { return ghost() ? .62 : 1; }, get picked() { return S.deco[picked]; }, set kind(k) { kind = k; }, open() { seat = null; hero.y = 0; $('sit').hidden = true; bake(false); document.body.classList.add('side'); }, close() { dropGhost(); brush = null; select(-1); if (dirty) { relay(dirty); dirty = ''; } bake(true); document.body.classList.remove('side'); }, hide() { $('sit').hidden = true; }, get busy() { return Math.min(26, S.deco.length); } };
+}

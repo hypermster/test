@@ -1,8 +1,8 @@
 // Offline support for 숲속 마을 구조대. The page and its scripts are fetched network-first so updates
 // arrive as soon as you are online; everything else is served from the cache.
-const CACHE = 'forest-v6';
+const CACHE = 'forest-v7';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
-  'game.js', 'models.js', 'rig.js', 'coat.js', 'chars.js', 'puzzles.js', 'sound.js', 'lang.js', 'decos.js', 'adv.js', 'adv/kit.js', 'vendor/three.module.min.js', 'assets/closet.webp',
+  'game.js', 'models.js', 'rig.js', 'coat.js', 'chars.js', 'puzzles.js', 'sound.js', 'lang.js', 'decos.js', 'adv.js', 'adv/kit.js', 'village.js', 'bugs.js', 'wear.js', ...'base plants things town ground index'.split(' ').map(n => `shop/${n}.js`), 'vendor/three.module.min.js', 'assets/closet.webp',
   ...'jump sled fly night maze shop song dig bath'.split(' ').flatMap(n => [`adv/${n}.js`, `assets/adv_${n}.jpg`]),
   ...['home', 0, 1, 2, 3, 4].map(n => `assets/go_${n}.jpg`),
   ...'t_hero bear cat cloud_bad cloud_good deer duck fox hamster hedgehog hero penguin puppy rabbit seal sheep squirrel tree turtle unicorn'.split(' ').map(n => `skins/${n}.webp`),
