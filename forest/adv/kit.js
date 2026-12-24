@@ -1,0 +1,48 @@
+// 모험들이 함께 쓰는 도구
+import * as THREE from '../vendor/three.module.min.js';
+import { Clay, SHAPES, MAT, mesh, prim, TREES, PROPS, decoMesh, animalMesh } from '../models.js';
+import { tr } from '../lang.js';
+export { THREE, Clay, SHAPES, MAT, mesh, prim, TREES, PROPS, decoMesh, animalMesh, tr };
+export const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), int = n => Math.random() * n | 0, pick = a => a[int(a.length)];
+export const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+export const RAIN = ['#ff7f7a', '#ffb04d', '#ffe27a', '#8fd68a', '#7fc8f0', '#b79af0'];
+const O = new THREE.Object3D(), C = new THREE.Color();
+// 줍는 별 (한 번에 그리기)
+export function stars(c, n = 170, s = .34) {
+  const m = new THREE.InstancedMesh(SHAPES.star, MAT.gold, n), L = []; m.frustumCulled = false; m.castShadow = true; c.g.add(m);
+  return {
+    list: L, add(x, y, z) { if (L.length < n) L.push({ x, y, z, p: rnd(6) }); },
+    step(dt, T, q, r = 1, pull = 2.2) {
+      for (let i = L.length - 1; i >= 0; i--) { const a = L[i], dx = q.x - a.x, dy = q.y - a.y, dz = q.z - a.z, d = Math.hypot(dx, dy, dz); if (d < r) { c.star(1); L.splice(i, 1); } else if (d < pull) { const k = Math.min(1, dt * 9); a.x += dx * k; a.y += dy * k; a.z += dz * k; } }
+      for (let i = 0; i < n; i++) { const a = L[i]; if (a) { O.position.set(a.x, a.y + Math.sin(T * 3 + a.p) * .08, a.z); O.rotation.set(0, T * 2.4 + a.p, 0); O.scale.setScalar(s); } else { if (i > (m.last ?? n)) break; O.scale.setScalar(0); } O.updateMatrix(); m.setMatrixAt(i, O.matrix); } m.last = L.length; m.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+// 같은 모양 여러 개를 한 번에: list = [{x,y,z,a,s,c}]
+export function many(c, geo, mat, list, shadow = true) { if (!list.length) return null; const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((p, i) => { O.position.set(p.x, p.y || 0, p.z); O.rotation.set(p.rx || 0, p.a || 0, p.rz || 0); Array.isArray(p.s) ? O.scale.set(...p.s) : O.scale.setScalar(p.s ?? 1); O.updateMatrix(); m.setMatrixAt(i, O.matrix); if (p.c) m.setColorAt(i, C.set(p.c)); }); m.castShadow = shadow; m.receiveShadow = false; m.computeBoundingSphere(); c.g.add(m); return m; }
+export const hideAt = (m, i) => { O.scale.setScalar(0); O.updateMatrix(); m.setMatrixAt(i, O.matrix); m.instanceMatrix.needsUpdate = true; };
+export const plain = (col, o = {}) => new THREE.MeshLambertMaterial({ color: col, ...o });
+export function solid(c, geo, col, p, s = 1, o = {}) { const m = new THREE.Mesh(typeof geo === 'string' ? prim[geo] : geo, plain(col, o)); m.position.set(...p); Array.isArray(s) ? m.scale.set(...s) : m.scale.setScalar(s); m.castShadow = true; m.userData.tint = true; (c.g || c).add(m); return m; }
+// 폭신한 구름 발판
+export const puff = (w, col = '#ffffff', low = '#dfeefb') => { const b = new Clay(); for (const [x, y, z, r] of [[0, -.1, 0, .62], [.62, -.16, .1, .46], [-.62, -.16, .08, .48], [.3, -.2, .32, .42], [-.32, -.2, .34, .42], [.02, -.34, -.1, .5], [1.02, -.22, 0, .3], [-1.02, -.22, 0, .3]]) b.add('mid', y < -.18 ? low : col, [x * w, y, z], [r * w * .95, r * .62, r * .9]); return b.build(); };
+// 친구들이 지나온 길을 따라 줄서기
+export function follow(c) {
+  const path = [], L = []; return { list: L, add(a) { L.push(a); }, step(dt) { const h = c.hero, q = path[0]; if (!q || Math.hypot(q.x - h.x, q.z - h.z) > .25) { path.unshift({ x: h.x, z: h.z }); if (path.length > 120) path.pop(); } L.forEach((a, k) => { const p = path[Math.min(path.length - 1, 5 + k * 4)], d = Math.hypot(p.x - a.x, p.z - a.z); if (d > .35) c.goto(a, p.x, p.z, d > 4 ? 14 : 8, dt); else a.moving = false; c.draw(a, dt); }); } };
+}
+// 화면을 어둡게 덮고 빛나는 곳만 뚫는다. lights = [{x,y,z,r}]
+export function darkness(c, col = '#1b1f4d') {
+  const N = 16, U = { uL: { value: Array.from({ length: N }, () => new THREE.Vector4()) }, uD: { value: new THREE.Color(col) }, uK: { value: 1 }, uA: { value: 1 } };
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, blending: THREE.MultiplyBlending, vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4( position.xy, 0., 1. ); }',
+    fragmentShader: `varying vec2 v; uniform vec4 uL[${N}]; uniform vec3 uD; uniform float uK, uA; void main(){ float l = 0.; for( int i = 0; i < ${N}; i++ ){ if( uL[i].z <= 0. ) continue; vec2 d = ( v - uL[i].xy ) * vec2( uA, 1.28 ); l = max( l, uL[i].w * ( 1. - smoothstep( uL[i].z * .45, uL[i].z, length( d ) ) ) ); } vec3 warm = mix( vec3( 1. ), vec3( 1., .95, .8 ), .6 ); gl_FragColor = vec4( mix( vec3( 1. ), mix( uD, warm, l ), uK ), 1. ); }` }));
+  m.frustumCulled = false; m.renderOrder = 900; c.g.add(m); const V = new THREE.Vector3(), t = {};
+  return { mesh: m, set k(v) { U.uK.value = v; }, get k() { return U.uK.value; }, light(list, cam) { U.uA.value = cam.aspect; const f = 1 / Math.tan(cam.fov * Math.PI / 360); for (let i = 0; i < N; i++) { const q = list[i], u = U.uL.value[i]; if (!q || q.r <= 0) { u.z = 0; continue; } V.set(q.x, q.y ?? 1, q.z); const d = V.distanceTo(cam.position); V.project(cam); u.set(V.x, V.y, q.r * f / d, q.k ?? 1); } } };
+}
+export const over = m => { m.renderOrder = 950; m.material.depthTest = true; m.material.transparent = true; return m; };       // 어둠 위에서도 빛나게
+
+// 셋, 둘, 하나, 출발! 세는 동안 참을 돌려준다
+export function count(c, go) { const d = document.createElement('div'); d.className = 'cnt'; c.ui.append(d); let t = 3.2, n = 4; return dt => { if (t <= -.8) return false; t -= dt; const k = Math.max(0, Math.ceil(t)); if (k < n) { n = k; d.textContent = k || go; d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop'); k ? c.sfx.note(72, .15) : c.sfx.cheer(); } if (t <= -.8) d.remove(); return t > 0; }; }
+// 화면 가운데에 잠깐 뜨는 큰 글씨
+export function shout(c, text) { c.ui.querySelectorAll('.cnt.small').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'cnt small pop'; d.textContent = text; c.ui.append(d); setTimeout(() => d.remove(), 900); }
+// 타고 앉은 자세
+export function ride(h, wide = 0, up = 0) { const b = h.b; b.legL.rotation.set(-1.35 + wide * .5, 0, wide * .55); b.legR.rotation.set(-1.35 + wide * .5, 0, -wide * .55); b.footL.rotation.set(0, 0, 0); b.footR.rotation.set(0, 0, 0); if (up) { b.armL.rotation.set(0, 0, 1.9); b.armR.rotation.set(0, 0, -1.9); } else { b.armL.rotation.set(-.85, 0, 0); b.armR.rotation.set(-.85, 0, 0); } b.foreL.rotation.set(-.3, 0, 0); b.foreR.rotation.set(-.3, 0, 0); }

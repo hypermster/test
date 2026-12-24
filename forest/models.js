@@ -12,7 +12,7 @@ const prim = {
   box: new THREE.BoxGeometry(1, 1, 1), ring: new THREE.TorusGeometry(1, .22, 8, 22),
   smile: new THREE.TorusGeometry(1, .2, 6, 10, Math.PI), taper: new THREE.CylinderGeometry(.62, 1, 1, 16),
   bell: new THREE.CylinderGeometry(.36, 1, 1, 20), dome: new THREE.SphereGeometry(1, 18, 9, 0, 6.2832, 0, 1.62),
-  disc: new THREE.CylinderGeometry(1, 1, 1, 24), roof: new THREE.ConeGeometry(1, 1, 4), mid: new THREE.SphereGeometry(1, 13, 9), mini: new THREE.SphereGeometry(1, 7, 5), stem: new THREE.CylinderGeometry(1, 1, 1, 5, 1, true),
+  disc: new THREE.CylinderGeometry(1, 1, 1, 24), roof: new THREE.ConeGeometry(1, 1, 4), mid: new THREE.SphereGeometry(1, 13, 9), mini: new THREE.SphereGeometry(1, 7, 5), bit: new THREE.SphereGeometry(1, 6, 3), tube: new THREE.CylinderGeometry(1, 1, 1, 7), stem: new THREE.CylinderGeometry(1, 1, 1, 5, 1, true),
 };
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Matrix3(), _v = new THREE.Vector3();
@@ -253,7 +253,7 @@ Object.assign(DECOS, {
     for (const x of [-.7, .7]) b.add('ball', '#7cc668', [x, .4, 1.2], [.28, .3, .28]).add('lo', '#ff8fa8', [x, .62, 1.35], .08).add('lo', '#ffd24a', [x + .15, .5, 1.42], .07); return b; }],
 });
 const decoCache = {};
-export const decoMesh = k => mesh(decoCache[k] ??= DECOS[k][2]().build());
+export const decoMesh = (k, c = '') => mesh(decoCache[k + c] ??= DECOS[k][2](c).build());   // c = 고른 색
 
 /* ---------- 간식 ---------- */
 export const SNACKS = {
