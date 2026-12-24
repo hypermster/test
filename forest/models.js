@@ -326,7 +326,7 @@ export function bedModel(col) {
   const f = clay(); for (let r = 0; r < 2; r++) for (let k = 0; k < 7; k++) { const a = (k + r * .5) / 7 * 6.2832; f.add('ball', r ? tint(col, .35) : col, [Math.cos(a) * (.85 - r * .3), r * .16, Math.sin(a) * (.85 - r * .3)], [.52 - r * .12, .1, .34 - r * .06], [0, -a, .22 + r * .2]); }
   f.add('ball', '#ffd24a', [0, .16, 0], [.42, .26, .42]); f.pair('ball', INK, [.13, .385, .13], [.045, .03, .062]).add('smile', INK, [0, .385, .2], [.07, .06, .05], [-1.3, 0, Math.PI]).pair('ball', '#ff9a5c', [.245, .31, .21], [.06, .025, .04]);
   const bloom = mesh(f.build(), MAT.soft); bloom.position.y = 1.75; bloom.rotation.x = .55; bloom.scale.setScalar(.001); g.add(bloom);
-  return { g, bud, bloom };
+  return { g, bud, bloom, col };
 }
 export function heartTree() {
   const g = new THREE.Group(), b = clay().add('taper', '#a87355', [0, 1.6, 0], [.85, 3.6, .85]).pair('ball', '#a87355', [.8, .15, .3], [.75, .3, .35], [0, -.4, -.2]).add('ball', '#a87355', [0, .15, -.7], [.4, .3, .7]).pair('taper', '#a87355', [.95, 3.2, 0], [.3, 1.9, .3], [0, 0, -.8]);
