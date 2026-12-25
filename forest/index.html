@@ -142,7 +142,7 @@ svg{width:1em;height:1em;fill:currentColor;flex:none;display:block}
   .side .list .sw{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:5px;scrollbar-width:none;touch-action:pan-x pan-y}.side .list .sw>*{flex:none}.side .list .sw button{width:36px;height:36px;border-width:4px}
   #sFoot{gap:5px 8px;padding-top:5px}#sFoot small{display:none}#sFoot p{flex:1 1 44px;min-width:0}#sFoot .sw{padding:4px 4px 5px}#sFoot .sw button{width:32px;height:32px}#sFoot .btn{min-height:42px;font-size:17px;padding:4px 13px}#sFoot p{font-size:17px}.side .rank{padding:4px 12px}.side .rank img{width:40px;height:40px}
   .side #msg{font-size:17px;padding:8px 18px}}
-@media(max-width:400px){.pill{font-size:17px;padding:0 9px 0 6px}.pill svg{font-size:21px}#beds svg{font-size:17px}}@media(max-width:350px){#home h1{font-size:38px}.top{gap:4px;left:calc(8px + var(--l));right:calc(8px + var(--r))}.pill{font-size:16px;padding:0 7px 0 5px}.pill svg{font-size:18px}#beds svg{font-size:13px}}
+@media(max-width:400px){.pill{font-size:17px;padding:0 9px 0 6px}.pill svg{font-size:21px}#beds svg{font-size:17px}}@media(max-width:350px){:lang(ja) #bCloset{font-size:11.5px;letter-spacing:-.3px}#home h1{font-size:38px}.top{gap:4px;left:calc(8px + var(--l));right:calc(8px + var(--r))}.pill{font-size:16px;padding:0 7px 0 5px}.pill svg{font-size:18px}#beds svg{font-size:13px}}
 @media(max-height:460px) and (min-aspect-ratio:1/1){#home h1{top:calc(12px + var(--t));padding:0 calc(178px + max(var(--l),var(--r)))}html:not([lang=ko]):not([lang=ja]) #home h1{font-size:32px;-webkit-text-stroke-width:8px}}@media(max-height:460px){#modal>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;width:min(100%,600px);gap:7px 14px}#modal>div>*{flex:0 0 100%}#modal>div>img{flex:0 0 96px}#modal>div>.day,#modal>div>.gift,#modal>div>.btn,#modal>div>.gift~.row,#modal>div>input{flex:0 1 auto}#modal .lvs .btn{padding:3px 4px}}
 @media(max-height:460px) and (max-width:720px) and (min-aspect-ratio:1/1){.ice{gap:4px}.ice button{width:70px}.inadv #msg{left:45%;max-width:30vw;font-size:16px;padding:7px 14px}}
 #msg,#modal h2,#modal p,.card,.mail{text-wrap:balance}.sw{white-space:nowrap}
@@ -160,8 +160,13 @@ svg{width:1em;height:1em;fill:currentColor;flex:none;display:block}
 #sit{position:fixed;z-index:9;transform:translate(-50%,-50%);min-height:50px;padding:6px 20px;font-size:20px}.news{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%}#modal .news img{width:100%;height:auto;margin:0}
 .rank img{width:54px;height:54px;margin:-6px 0;filter:none}.list h3{grid-column:1/-1;margin:10px 4px 0;font-weight:400;font-size:21px;color:var(--deep)}.list h3 small{font-size:17px;color:#a58a97}
 .bugq{--al:0%;width:34px;height:34px;padding:0;justify-content:center;border-radius:50%;font-size:22px;color:var(--ink,#5b3246);background:linear-gradient(0deg,#ffb04d var(--al),#fff var(--al))}
-#got{width:max-content;position:fixed;z-index:8;left:50%;top:calc(74px + var(--t));transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#fff;border-radius:26px;padding:4px 18px 4px 8px;box-shadow:0 5px 0 #ecc9c4;pointer-events:none;white-space:nowrap}#got[hidden]{display:none}#got img{width:72px;height:72px}#got p{margin:0;display:grid;font-size:15px;color:#8b5a70}#got b{font-weight:400;font-size:22px;color:#5b3246}#got i{font-style:normal;display:flex;align-items:center;gap:3px;font-size:22px;color:#e0912a}#got i svg{width:24px;height:24px;color:var(--sun)}#got.in{animation:got .45s cubic-bezier(.3,1.5,.5,1)}@keyframes got{from{transform:translate(-50%,-30px) scale(.7);opacity:0}}
+#got{width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box;position:fixed;z-index:8;left:50%;top:calc(74px + var(--t));transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#fff;border-radius:26px;padding:4px 18px 4px 8px;box-shadow:0 5px 0 #ecc9c4;pointer-events:none;white-space:nowrap}#got[hidden]{display:none}#got img{width:72px;height:72px;flex:none}#got p{min-width:0}#got i{flex:none}#got p{margin:0;display:grid;font-size:15px;color:#8b5a70}#got b{white-space:normal;line-height:1.15;font-weight:400;font-size:22px;color:#5b3246}#got i{font-style:normal;display:flex;align-items:center;gap:3px;font-size:22px;color:#e0912a}#got i svg{width:24px;height:24px;color:var(--sun)}#got.in{animation:got .45s cubic-bezier(.3,1.5,.5,1)}@keyframes got{from{transform:translate(-50%,-30px) scale(.7);opacity:0}}
 /* 주아체에 없는 글자가 있는 말은 lang.js가 글꼴을 따로 받는다 */
+#sBody.list>.rank:has(img){flex-wrap:wrap;gap:4px 12px}#sBody.list>.rank:has(img) .bar{flex:1 1 200px}#sBody.list>.rank:has(img) b{max-width:calc(100% - 68px);white-space:normal}#bSec{pointer-events:auto;color:var(--ink);font-family:inherit;border:0;cursor:pointer}#bSec svg{color:#a477d8}.side #bSec{display:none}#bSec.hop{animation:hop .7s 3}@keyframes hop{30%{transform:translateY(-8px) scale(1.12)}}
+#bPet{position:fixed;z-index:9;transform:translate(-50%,-100%);min-height:46px;padding:4px 16px;font-size:18px;white-space:nowrap}#bPet svg{margin-right:4px}
+.tag.tune{gap:9px;padding:9px 14px;border-radius:22px}.tag.tune i{width:20px;height:20px;border-radius:50%;opacity:.55;box-shadow:inset 0 0 0 2px #0000001a}.tag.tune i.on{opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--pink)}.tag.tune[hidden]{display:none}
+.tag.talk{white-space:normal;width:max-content;max-width:min(230px,60vw);text-align:center;text-wrap:balance;line-height:1.25;border-radius:20px;padding:7px 14px}
+.item.sec{font-size:16px;align-content:start}.item.sec.lock span{font-size:14.5px;color:#8b6a78}#modal img.dark{filter:brightness(0) opacity(.16)}
 img:not([src]){visibility:hidden}
 html:is([lang=es],[lang=pt],[lang=de],[lang=fr]) body{font-family:Fredoka,Jua,system-ui,sans-serif}
 html[lang=ja] body{font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",Jua,system-ui,sans-serif;letter-spacing:-.02em}
@@ -202,12 +207,15 @@ svg.m1{color:#d99a6c}svg.m2{color:#b4c0d6}svg.m3{color:var(--sun)}svg.m4{color:#
 <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.400"/><circle cx="12" cy="12" r="2.400"/><circle cx="19" cy="12" r="2.400"/></symbol>
 <linearGradient id="rainbow" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ff7f7a"/><stop offset=".3" stop-color="#ffc93c"/><stop offset=".55" stop-color="#7fd08a"/><stop offset=".78" stop-color="#6fbcf0"/><stop offset="1" stop-color="#c08bf5"/></linearGradient>
 <symbol id="i-medal" viewBox="0 0 24 24"><path d="M5 1.500h5L12 6l2-4.500h5l-4.200 7.700H9.200z" opacity=".75"/><circle cx="12" cy="15.300" r="7.200"/><path d="M12 10.800l1.400 2.800 3.100.4-2.200 2.200.5 3.100-2.800-1.500-2.800 1.500.5-3.100-2.200-2.200 3.100-.4z" fill="#fff" fill-opacity=".85"/></symbol>
+<symbol id="i-find" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="10" cy="10" r="6.800" stroke-width="3"/><path d="M15.500 15.500 21 21" stroke-width="4"/></g></symbol>
+<symbol id="i-bow" viewBox="0 0 24 24"><path d="M12 10.500C9 6 5 4 3.300 5 1.500 6.200 1.500 15 3.300 16.200 5 17.200 9 15.500 12 12c3 3.500 7 5.200 8.700 4.200 1.800-1.200 1.800-10 0-11.200C19 4 15 6 12 10.500zM10 14l-3 7 3.500-1.500L12 14.500l1.500 5L17 21l-3-7z"/><circle cx="12" cy="11.300" r="2.800"/></symbol>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 2l9 11h-5v8H8v-8H3z"/></symbol>
 </defs></svg>
 <canvas id="c" aria-label="숲속 마을 구조대 게임 화면"></canvas>
 <div class="top" id="bar">
   <button class="round" id="bPause" aria-label="잠깐 멈추기" hidden><svg><use href="#i-pause"/></svg></button>
   <div class="pill"><svg class="star"><use href="#i-star"/></svg><span id="nStar">0</span></div>
+  <button class="pill" id="bSec" aria-label="비밀 수첩" hidden><svg><use href="#i-find"/></svg><span id="nSec">0/24</span></button>
   <div class="pill" id="pFriend" hidden><svg class="heart"><use href="#i-paw"/></svg><span id="nFriend">0</span></div>
   <div class="gap"></div>
   <div class="pill" id="pAdv" hidden><span id="advN"></span></div>
@@ -240,7 +248,7 @@ svg.m1{color:#d99a6c}svg.m2{color:#b4c0d6}svg.m3{color:var(--sun)}svg.m4{color:#
 <div id="msg" class="off" role="status"></div>
 <div id="got" role="status" hidden></div>
 <div id="edit" hidden><button class="round" id="eTurn" aria-label="돌리기"><svg><use href="#i-turn"/></svg></button><button class="round" id="eStore" aria-label="상자에 넣기"><svg><use href="#i-box"/></svg></button></div>
-<button class="btn" id="sit" hidden></button>
+<button class="btn" id="sit" hidden></button><button class="btn soft" id="bPet" hidden><svg class="heart"><use href="#i-bow"/></svg>꾸며 주기</button>
 <section class="sheet" id="sheet" hidden><div class="head"><h2 id="sTitle"></h2><div class="pill"><svg class="star"><use href="#i-star"/></svg><span id="sStar"></span></div><button class="round" id="sX" aria-label="닫기"><svg><use href="#i-x"/></svg></button></div><div class="tabs" id="sTabs"></div><div id="sBody" class="list"></div><div id="sFoot" hidden></div></section>
 <div id="modal" hidden><div role="dialog" aria-modal="true"></div></div>
 <div id="fade"><svg><use href="#i-flower"/></svg><span id="fadeT">숲을 깨우는 중이에요</span></div>

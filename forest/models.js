@@ -97,11 +97,11 @@ float lifeAt(vec2 p){float l=0.;for(int i=0;i<12;i++){vec3 s=uSpots[i];if(s.z>0.
 export const FADE = `{vec2 q=vLW.xz+vec2(sin(vLW.z*.9),cos(vLW.x*.9))*.5;float l=lifeAt(q);float g=dot(diffuseColor.rgb,vec3(.3,.5,.2));
       diffuseColor.rgb=mix(mix(vec3(g),uWither*(.35+g),.6),diffuseColor.rgb,l);
       diffuseColor.rgb+=l*(1.-l)*1.5*vec3(1.,.8,.4);}`;
-export function lifeMat({ grow = false, sway = 0, ...o } = {}) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: !o.map, ...o });
+export function lifeMat({ grow = false, sway = 0, skin, ...o } = {}) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: !o.map && !skin, ...o }), K = skin || {};
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, life);
-    sh.vertexShader = LIFE + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    Object.assign(sh.uniforms, life, K.u);
+    sh.vertexShader = LIFE + (K.vert || '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       mat4 lm=modelMatrix;
       #ifdef USE_INSTANCING
       lm=modelMatrix*instanceMatrix;
@@ -109,11 +109,11 @@ export function lifeMat({ grow = false, sway = 0, ...o } = {}) {
       vec2 lc=(lm*vec4(0.,0.,0.,1.)).xz;
       ${grow ? 'float lg=lifeAt(lc);transformed*=lg*(1.+.35*sin(lg*3.1416));' : ''}
       ${sway ? `transformed.x+=sin(uTime*1.7+lc.x*.6+lc.y*.4)*${sway.toFixed(3)}*transformed.y;` : ''}
-      vLW=(lm*vec4(transformed,1.)).xyz;`);
-    sh.fragmentShader = LIFE + 'uniform vec3 uWither;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      ${FADE}`);
+      vLW=(lm*vec4(transformed,1.)).xyz;${K.put || ''}`);
+    sh.fragmentShader = LIFE + 'uniform vec3 uWither;\n' + (K.pre || '') + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      {${K.color || ''}}${FADE}`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (K.bump || ''));
   };
-  m.customProgramCacheKey = () => 'life' + grow + sway + !!o.map;
+  m.customProgramCacheKey = () => 'life' + grow + sway + !!o.map + (K.key || '');
   return m;
 }
 export const MAT = {
@@ -194,6 +194,18 @@ export function heroModel(L) {
 /* ---------- 나무와 소품 (마을마다 다름) ---------- */
 const PUFF = [[0, 0, 0, 1], [.75, -.25, .1, .7], [-.72, -.2, .15, .72], [.1, -.2, .75, .7], [-.05, -.15, -.75, .7], [.3, .55, .1, .62], [-.35, .5, -.1, .55]];
 export const puffs = (b, col, col2, y, s, n = 1250, L = .26, W = .3, m = 7) => b.fluff(PUFF.slice(0, m).map(([x, q, z, r], i) => [x * s, y + q * s, z * s, r * s, i % 2 ? col2 : col]), n, L, W);
+const candyStem = h => { const b = clay(); for (let k = 0; k < 8; k++) b.add('tube', k % 2 ? '#ffffff' : '#ff8fae', [0, (k + .5) * h / 8, 0], [.17, h / 8 + .01, .17], [0, k * .4, 0]); return b; };
+function swirl(y, r, c1, c2, arms, way = 1) {
+  const b = clay(), A = new THREE.Color(c1), W = new THREE.Color(c2), n = arms * 10, R = [0, .16, .32, .48, .64, .79, .92, 1], tw = q => way * 2.5 * Math.sqrt(q); for (let k = 0; k < 6; k++) b.add('tube', k % 2 ? '#fff' : '#ffd9e4', [0, (k + .5) * y / 6, 0], [.085, y / 6 + .01, .085]);
+  for (const s of [1, -1]) for (let i = 0; i < n; i++) for (let j = 0; j < R.length - 1; j++) { const at = (e, q) => { const t = e / n * 6.2832 + tw(q); return [Math.cos(t) * r * q, y + Math.sin(t) * r * q, (.24 * Math.sqrt(1 - q ** 4) + .015) * s * r]; }, m = (i + .5) / n * 6.2832 + tw(R[j]), C = (i % 10 < 5 ? A : W).clone().multiplyScalar(.93 + .1 * Math.sin(m)), P = [at(i, R[j]), at(i, R[j + 1]), at(i + 1, R[j + 1]), at(i + 1, R[j])], q = R[j + 1] ** 3; if (s < 0) P.reverse(); b.poly(P, [Math.cos(m) * q * .8, Math.sin(m) * q * .8 + .12, s * (1 - q * .55)], [C]); }
+  return b.add('mini', '#ff9fbd', [0, y - r * 1.02, .02], [.2, .1, .07]).add('bit', '#ff7fa6', [0, y - r * 1.02, .07], .06);
+}
+// 솜사탕 나무: 몽글몽글한 덩어리. 아래는 진하고 위로 갈수록 하얗다
+function floss(b, lo, hi, y, s) {
+  const A = new THREE.Color(lo), W = new THREE.Color(hi), c = new THREE.Color(); b.add('mini', lo, [0, y, 0], [1.05 * s, .92 * s, 1.05 * s]); b.core = b.i.length; for (let k = 0; k < 40; k++) { const v = 1 - 2 * (k + .5) / 40, q = Math.sqrt(1 - v * v), a = k * 2.39996, r = (.36 + (k * 7 % 5) * .035) * s, d = 1.02 + (k * 3 % 4) * .035, Y = y + v * d * .86 * s; c.copy(A).lerp(W, clamp01((Y - y) / s * .5 + .5 + (k * 5 % 3 - 1) * .12)); b.add('mini', c, [q * Math.cos(a) * d * s, Y, q * Math.sin(a) * d * s], r); }
+  return b;
+}
+const clamp01 = v => Math.max(0, Math.min(1, v));
 export const TREES = {
   cherry: () => puffs(clay().add('taper', '#9a6a55', [0, .9, 0], [.24, 1.9, .24]).add('taper', '#9a6a55', [.35, 1.5, 0], [.1, .9, .1], [0, 0, -.7]), '#ffb0ca', '#ffc6da', 2.8, 1.15, 1350, .225, .42),
   green: () => puffs(clay().add('taper', '#8a6248', [0, .8, 0], [.26, 1.7, .26]), '#7cc668', '#93d67a', 2.6, 1.15),
@@ -207,8 +219,9 @@ export const TREES = {
   maple: () => puffs(clay().add('taper', '#7d5140', [0, .85, 0], [.25, 1.8, .25]), '#f58a45', '#ffb04d', 2.7, 1.15),
   redmaple: () => puffs(clay().add('taper', '#7d5140', [0, .85, 0], [.23, 1.8, .23]), '#e55d48', '#f27a55', 2.6, 1.05),
   pine: () => clay().add('cyl', '#7d5a48', [0, .4, 0], [.22, .9, .22]).boughs([[1.35, 1.35, 1.35], [1.08, 2.25, 1.35], [.76, 3.1, 1.35]], '#5fa58c', 640, .72),
-  lolly: () => { const b = clay().add('cyl', '#fff', [0, 1.1, 0], [.11, 2.3, .11]); ['#ff8fb0', '#fff', '#ff8fb0', '#fff'].forEach((c, k) => b.add('ball', c, [0, 2.9, 0], [1.05 - k * .25, 1.05 - k * .25, .26 + k * .035])); return b; },
-  lolly2: () => { const b = clay().add('cyl', '#fff', [0, .9, 0], [.11, 1.9, .11]); ['#8fd8d0', '#fff', '#8fd8d0', '#fff'].forEach((c, k) => b.add('ball', c, [0, 2.4, 0], [.88 - k * .21, .88 - k * .21, .24 + k * .035])); return b; },
+  // 막대 사탕: 둥글납작한 사탕 앞뒤에 소용돌이 줄무늬를 새긴다
+  lolly: () => swirl(2.75, 1.08, '#ff7fa6', '#fff6f8', 3), lolly2: () => swirl(2.3, .92, '#6fcfc6', '#f7fffd', 3, -1),
+  cotton: () => floss(candyStem(1.75), '#ff9ac2', '#fff0f6', 2.6, 1.12), cotton2: () => floss(candyStem(1.75), '#93c9f8', '#f4faff', 2.5, 1.02),
 };
 export const PROPS = {
   rock: () => clay().add('lo', '#b9b4bd', [0, .25, 0], [.6, .42, .5]).add('lo', '#a7a2ad', [.45, .15, .2], [.32, .25, .3]),
@@ -220,7 +233,8 @@ export const PROPS = {
   pumpkin: () => { const b = clay(); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.2832; b.add('ball', '#f7923a', [Math.cos(a) * .2, .32, Math.sin(a) * .2], [.27, .33, .27]); } return b.add('cyl', '#5f8f4a', [0, .7, 0], [.06, .2, .06], [.2, 0, .2]); },
   leaves: () => { const b = clay(); for (let k = 0; k < 9; k++) b.add('lo', ['#f58a45', '#ffb04d', '#e55d48'][k % 3], [Math.cos(k * 2.4) * .12 * k, .06, Math.sin(k * 2.4) * .1 * k], [.17, .03, .12], [0, k, .2]); return b; },
   snowman: () => clay().add('ball', '#fff', [0, .5, 0], .56).add('ball', '#fff', [0, 1.25, 0], .4).add('cone', '#ff9a3c', [0, 1.25, .47], [.06, .26, .06], [1.57, 0, 0]).pair('lo', INK, [.14, 1.36, .36], .045).add('ring', '#f0604f', [0, .95, 0], [.32, .32, .4], [1.57, 0, 0]).add('box', '#f0604f', [.2, .75, .4], [.13, .4, .07], [-.2, 0, .1]).add('cyl', '#5f6b98', [0, 1.72, 0], [.24, .3, .24]).add('disc', '#5f6b98', [0, 1.58, 0], [.38, .05, .38]).pair('cyl', '#8a6248', [.68, .8, 0], [.03, .55, .03], [0, 0, -1]),
-  igloo: () => clay().add('dome', '#f4faff', [0, 0, 0], [1.5, 1.25, 1.5]).add('cyl', '#dcecf8', [0, .35, 1.4], [.62, .7, .7], [1.57, 0, 0]).add('cyl', '#54678c', [0, .3, 1.7], [.45, .15, .45], [1.57, 0, 0]).add('ring', '#cfe2f2', [0, .5, 0], [1.38, 1.38, .12], [1.57, 0, 0]),
+  igloo: () => { const b = clay().add('dome', '#a9c6e2', [0, 0, 0], [1.44, 1.2, 1.44]).add('cyl', '#b7d0e8', [0, .32, 1.35], [.56, .8, .62], [1.57, 0, 0]).add('cyl', '#48608c', [0, .28, 1.72], [.42, .1, .42], [1.57, 0, 0]); for (let k = 0; k < 6; k++) { const v = (k + .5) / 6 * 1.42, y = Math.sin(v) * 1.24, q = Math.cos(v) * 1.48, n = Math.max(3, Math.round(q * 6.2832 / .62)); for (let i = 0; i < n; i++) { const a = (i + k % 2 * .5) / n * 6.2832; if (k < 3 && Math.abs(Math.atan2(Math.sin(a - 1.5708), Math.cos(a - 1.5708))) < .36) continue; b.add('box', ['#f6fbff', '#eaf4fd', '#ffffff'][(i * 7 + k) % 3], [Math.cos(a) * q, y, Math.sin(a) * q], [.16, .31, q * 6.2832 / n * .93], [0, -a, v * .9]); } }
+    for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; b.add('box', i % 2 ? '#ffffff' : '#e6f2fc', [Math.cos(a) * .56, .1 + Math.sin(a) * .6, 1.68], [.22, .22, .3], [0, 0, a]); } return b.add('mini', '#ffffff', [0, 1.26, 0], [.4, .1, .4]); },
   gift: () => clay().add('box', '#ff7f7a', [0, .35, 0], [.75, .7, .75]).add('box', '#ffe27a', [0, .36, 0], [.17, .72, .78]).add('box', '#ffe27a', [0, .36, 0], [.78, .72, .17]).pair('ball', '#ffe27a', [.16, .82, 0], [.17, .11, .08], [0, 0, .4]),
   cane: () => { const b = clay(); for (let k = 0; k < 8; k++) b.add('cyl', k % 2 ? '#fff' : '#f0584f', [0, .15 + k * .28, 0], [.13, .3, .13]); for (let k = 0; k < 7; k++) { const a = k / 6 * 3.3; b.add('ball', k % 2 ? '#fff' : '#f0584f', [.42 - Math.cos(a) * .42, 2.35 + Math.sin(a) * .42, 0], .155); } return b; },
   cupcake: () => { const b = clay().add(new THREE.CylinderGeometry(1, .72, 1, 12), '#c98fd8', [0, .35, 0], [.6, .7, .6]); [[.62, .75], [.46, 1.0], [.28, 1.22]].forEach(([r, y]) => b.add('ball', '#fff3df', [0, y, 0], [r, .2, r])); for (let k = 0; k < 9; k++) b.add('lo', ['#ff7f9d', '#ffd24a', '#7fd0e8'][k % 3], [Math.cos(k * 2.4) * .42, .95 + (k % 2) * .1, Math.sin(k * 2.4) * .42], .05); return b.add('ball', '#f0384f', [0, 1.48, 0], .15); },
