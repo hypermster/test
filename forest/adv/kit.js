@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { Clay, SHAPES, MAT, mesh, prim, TREES, PROPS, decoMesh, animalMesh } from '../models.js';
 import { tr } from '../lang.js';
+import { MEDAL } from '../adv.js';
 export { THREE, Clay, SHAPES, MAT, mesh, prim, TREES, PROPS, decoMesh, animalMesh, tr };
 export const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), int = n => Math.random() * n | 0, pick = a => a[int(a.length)];
 export const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -43,7 +44,7 @@ export const over = m => { m.renderOrder = 950; m.material.depthTest = true; m.m
 // 셋, 둘, 하나, 출발! 세는 동안 참을 돌려준다
 export function count(c, go) { const d = document.createElement('div'); d.className = 'cnt'; c.ui.append(d); let t = 3.2, n = 4; return dt => { if (t <= -.8) return false; t -= dt; const k = Math.max(0, Math.ceil(t)); if (k < n) { n = k; d.textContent = k || go; d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop'); k ? c.sfx.note(72, .15) : c.sfx.cheer(); } if (t <= -.8) d.remove(); return t > 0; }; }
 // 화면 가운데에 잠깐 뜨는 큰 글씨
-export function shout(c, text, low) { c.ui.querySelectorAll('.cnt.small').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'cnt small pop' + (low ? ' dn' : ''); d.textContent = text; c.ui.append(d); setTimeout(() => d.remove(), 900); }
+export function shout(c, text, low) { c.ui.querySelectorAll('.cnt.small').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'cnt small pop' + (low ? ' dn' : ''); d.textContent = text; c.ui.append(d); if (c.end) document.getElementById('msg').classList.add('off'); setTimeout(() => d.remove(), 900); }
 // 타고 앉은 자세
 export function ride(h, wide = 0, up = 0) { const b = h.b; b.legL.rotation.set(-1.35 + wide * .5, 0, wide * .55); b.legR.rotation.set(-1.35 + wide * .5, 0, -wide * .55); b.footL.rotation.set(0, 0, 0); b.footR.rotation.set(0, 0, 0); if (up) { b.armL.rotation.set(0, 0, 1.9); b.armR.rotation.set(0, 0, -1.9); } else { b.armL.rotation.set(-.85, 0, 0); b.armR.rotation.set(-.85, 0, 0); } b.foreL.rotation.set(-.3, 0, 0); b.foreR.rotation.set(-.3, 0, 0); }
 // 너비 w, 앞뒤 d, 높이 hh인 판이 화면에 꼭 들어오게 카메라를 놓는다. a = 내려다보는 각도, up = 위쪽 글자 자리만큼 밀기
@@ -53,3 +54,18 @@ export const tallNow = () => innerWidth < innerHeight;
 // 둘레에 나무와 꽃 심기: in(x, z)가 참인 자리는 비운다
 export function garden(c, r0, r1, n, trees, skip = () => false) { const P = {}; for (let k = 0; k < n; k++) { const a = rnd(6.283), r = rnd(r0, r1), x = Math.cos(a) * r, z = Math.sin(a) * r * .9; if (skip(x, z)) continue; (P[trees[k % trees.length]] ??= []).push({ x, z, s: rnd(.8, 1.35), a: rnd(6) }); } for (const k in P) many(c, c.G3((TREES[k] ? 't' : 'p') + k, () => (TREES[k] || PROPS[k])().build()), MAT.soft, P[k]); }
 export const petals = (c, r0, r1, n, cols, skip = () => false) => { const L = []; for (let k = 0; k < n; k++) { const a = rnd(6.283), r = rnd(r0, r1), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!skip(x, z)) L.push({ x, y: .1, z, rx: -1.35, a: 0, rz: rnd(6), s: rnd(.13, .24), c: pick(cols) }); } return many(c, SHAPES.flower, new THREE.MeshLambertMaterial(), L, false); };
+
+/* ---------- 끝없는 도전 ---------- */
+// 같은 씨앗이면 언제나 같은 차례로 나오는 수: 둘이 겨룰 때 똑같은 길을 만든다
+export function seeded(n) { let a = n | 0; const f = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; return { hit: p => f() < p, r: (a, b) => a + f() * (b - a), pick: L => L[f() * L.length | 0] }; }
+// 지금 기록과 다음 목표를 보여 주고, 목표를 넘는 순간 축하한다. c.aims = [{ v, m: 메달 번호 | best | name: 겨루는 사람 }]
+export const aimIcon = (c, q) => q.m ? c.icon('medal', 'm' + q.m) : c.icon('crown', q.name ? 'rival' : 'mine'), aimText = q => q.m ? MEDAL[q.m - 1] : q.name || tr('내 최고 기록');
+export function race(c) {
+  const L = c.aims; let at = 0, hot = false;
+  return v => {
+    while (at < L.length && v >= L[at].v) { const q = L[at++], h = c.hero; hot ||= !q.m; c.sfx.win(); c.burst(h.x, (h.y || 0) + 1.6, h.z, 22, 'star', RAIN, 6, .22); shout(c, q.m ? tr('{0}!', tr(MEDAL[q.m - 1])) : q.name ? q.me ? tr('내 기록 추월!') : tr('{0} 추월!', q.name) : tr('신기록!')); }
+    const q = L[at]; c.num(`<span class="now${hot ? ' hot' : ''}">${c.fmt(v)}</span>${q ? `<span class="aim">${aimIcon(c, q)}${c.fmt(q.v)}</span>` : ''}`);
+  };
+}
+// 목표가 있는 자리에 뜨는 이름표
+export const aimTags = c => c.aims.map(q => { const d = c.tag(`${aimIcon(c, q)}<span>${q.m ? tr(aimText(q)) : aimText(q)} ${c.fmt(q.v)}</span>`); d.classList.add('aim'); return { q, d }; });
