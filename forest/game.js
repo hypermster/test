@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import { Clay, SHAPES, life, lifeMat, MAT, ANIMALS, animalMesh, posed, cloudMesh, smile, mood, snap, ready, tex, PIC, clock, CAST, loaded, need, files, HAIR_COLORS, CLOTH_COLORS, SKINS, LOOKS, heroModel, poseHero, TREES, PROPS, houseGeo, grassGeo, flowerGeo, bedModel, heartTree, DECOS, decoMesh, SNACKS, snackMesh, mesh } from './models.js';
+import { light as lightly, Clay, SHAPES, life, lifeMat, MAT, ANIMALS, animalMesh, posed, cloudMesh, smile, mood, snap, ready, tex, PIC, clock, CAST, loaded, need, files, HAIR_COLORS, CLOTH_COLORS, SKINS, LOOKS, heroModel, poseHero, TREES, PROPS, houseGeo, grassGeo, flowerGeo, bedModel, heartTree, DECOS, decoMesh, SNACKS, snackMesh, mesh } from './models.js';
 import { PUZZLES, PNAME, SIGN, CRAVE } from './puzzles.js';
 import { sfx, music, pace, setSound, wakeSound } from './sound.js';
 import { ADV, END, MEDAL, load, today } from './adv.js';
@@ -7,6 +7,7 @@ import { makeVillage } from './village.js';
 import { META, KINDS, PALN, defCol } from './shop/index.js';
 import { WEAR, adorn, holdPose, wearMesh } from './wear.js';
 import { BUGS, PLACES, PRIZES, bugMesh, found, makeBugs } from './bugs.js';
+import { land, turf, graze, thin } from './lush.js';
 import { tr, tt, has, lang, LANGS, MISS, keep, keepPage, setLang, pickLang, firstLang } from './lang.js';
 
 const $ = id => document.getElementById(id), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
@@ -14,10 +15,11 @@ const pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => Math.max
 const icon = (n, c = '') => `<svg class="${c}"><use href="#i-${n}"/></svg>`;
 
 /* ---------- 마을 ---------- */
+const SUNNY = { hemi: ['#f0f6ff', '#eddfb6', 1.75], sun: ['#ffe2b0', 2.4], at: [15, 21, 13] };      // 낮은 오후 햇살
 export const STAGES = [
-  { name: '벚꽃 숲', animals: ['rabbit', 'deer', 'fox'], snack: 'carrot', trees: ['cherry', 'cherry', 'green'], props: ['rock', 'mushroom', 'stump'], ground: '#a8db86', ground2: '#93cf75', path: '#f0dcb0', out: '#8cc873', sky: '#ffdbe8', flowers: ['#ff8fb0', '#ffffff', '#ffd24a'], fall: '#ffc0d4', grass: '#7cc668', card: '#ff7f9f', beds: ['#ff7f9f', '#ffb347', '#b78cf0'], wither: '#b7a9b8' },
+  { name: '벚꽃 숲', animals: ['rabbit', 'deer', 'fox'], snack: 'carrot', trees: ['cherry', 'cherry', 'green'], props: ['rock', 'mushroom', 'stump'], ground: '#a8db86', ground2: '#93cf75', path: '#f0dcb0', out: '#8cc873', sky: '#ffdbe8', flowers: ['#ff8fb0', '#ffffff', '#ffd24a'], fall: '#ffc0d4', grass: '#7cc668', turf: { per: 150, tall: .85 }, path2: '#e6cb98', edge: '#c4ab7a', light: SUNNY, card: '#ff7f9f', beds: ['#ff7f9f', '#ffb347', '#b78cf0'], wither: '#b7a9b8' },
   { name: '여름 바닷가', sea: true, animals: ['cat', 'turtle', 'duck'], snack: 'fish', trees: ['palm', 'palm', 'green'], props: ['shell', 'sandcastle', 'parasol', 'rock'], ground: '#fbe3a8', ground2: '#f6d68f', path: '#fff3cf', out: '#54c8e0', sky: '#bfeaf8', flowers: ['#ff7f7a', '#ffffff', '#ff9fd0'], fall: '#ffffff', grass: '#9ccf6c', card: '#2fa9cc', beds: ['#ff7f7a', '#ffd24a', '#5fc4f0'], wither: '#b5ada6' },
-  { name: '단풍 언덕', animals: ['squirrel', 'hedgehog', 'bear'], snack: 'acorn', trees: ['maple', 'redmaple', 'maple'], props: ['pumpkin', 'leaves', 'stump', 'mushroom'], ground: '#e6c873', ground2: '#dcb65c', path: '#f7e3b5', out: '#d3a24e', sky: '#ffe2bd', flowers: ['#ff8a3c', '#fff1c9', '#e5554f'], fall: '#f58a45', grass: '#c9b04c', card: '#e07a2f', beds: ['#ff8a3c', '#e5554f', '#ffd24a'], wither: '#ab9f9d' },
+  { name: '단풍 언덕', animals: ['squirrel', 'hedgehog', 'bear'], snack: 'acorn', trees: ['maple', 'redmaple', 'maple'], props: ['pumpkin', 'leaves', 'stump', 'mushroom'], ground: '#e6c873', ground2: '#dcb65c', path: '#f7e3b5', out: '#d3a24e', sky: '#ffe2bd', flowers: ['#ff8a3c', '#fff1c9', '#e5554f'], fall: '#f58a45', grass: '#c9b04c', turf: { per: 150, tall: .85 }, path2: '#e8c98f', edge: '#bf9a55', light: { ...SUNNY, hemi: ['#fff3e4', '#ecd9a0', 1.7] }, card: '#e07a2f', beds: ['#ff8a3c', '#e5554f', '#ffd24a'], wither: '#ab9f9d' },
   { name: '눈 마을', animals: ['penguin', 'puppy', 'seal'], snack: 'soup', trees: ['pine', 'pine', 'pine'], props: ['snowman', 'igloo', 'gift', 'rock'], ground: '#f3f9ff', ground2: '#e0eefb', path: '#d3e6f7', out: '#e6f1fb', sky: '#cfe4fa', flowers: ['#7fc8f0', '#ff9fb8', '#c3a5f0'], fall: '#ffffff', grass: '#a5d8d8', card: '#5a8fd6', beds: ['#7fb8f0', '#ff8fb0', '#b79af0'], wither: '#a3a4b3' },
   { name: '사탕 나라', animals: ['sheep', 'unicorn', 'hamster'], snack: 'jelly', trees: ['lolly', 'lolly2', 'lolly'], props: ['cane', 'cupcake', 'gumdrop', 'gumdrop'], ground: '#ffd3e4', ground2: '#ffc1d9', path: '#fff6e0', out: '#c9b6f5', sky: '#e8dcff', flowers: ['#7fd8d0', '#ffd24a', '#ffffff'], fall: '#ffe27a', grass: '#a7e0c4', card: '#a477d8', beds: ['#7fd8d0', '#ff8fb8', '#ffd24a'], wither: '#aaa0b5' },
 ];
@@ -87,25 +89,42 @@ function stepFall(dt, cx, cz) { flakes.forEach((f, i) => { f.y -= dt * f.s; if (
 const freeBones = o => { if (o.isSkinnedMesh) { o.skeleton.dispose(); o.userData.coat?.dispose(); } };       // 뼈 자리표와 껍질 재질도 치운다
 function clearWorld() { world.traverse(o => { freeBones(o); if (o.isInstancedMesh) { o.dispose(); } if (o.userData.geo) o.geometry.dispose(); if (o.userData.own) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } }); scene.remove(world); world = new THREE.Group(); scene.add(world); $('tags').textContent = ''; for (const f of Object.values(FX)) f.list = []; }
 function ground(P, paths, spots, r) {
-  const c = document.createElement('canvas'), N = c.width = c.height = 1024, g = c.getContext('2d'), k = N / SIZE, u = v => (v / SIZE + .5) * N;
+  const Z = land.size = 2 * (r + 14), N = 1024, c = document.createElement('canvas'), g = c.getContext('2d'), k = N / Z, u = v => (v / Z + .5) * N; c.width = c.height = N;
   g.fillStyle = P.out; g.fillRect(0, 0, N, N);
   const blob = (rad, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i <= 80; i++) { const a = i / 80 * 6.2832, q = (rad + Math.sin(a * 5) * 1.3 + Math.sin(a * 9 + 2) * .8) * k; g.lineTo(N / 2 + Math.cos(a) * q, N / 2 + Math.sin(a) * q); } g.fill(); };
   if (P.sea) { blob(r + 6.5, '#8fe0ea'); blob(r + 4.8, '#ffffff'); blob(r + 4.2, P.ground); } else blob(r + 5, P.ground);
   g.save(); g.beginPath(); g.arc(N / 2, N / 2, (r + 3) * k, 0, 7); g.clip();
-  for (let i = 0; i < 90; i++) { g.fillStyle = P.ground2; g.globalAlpha = .55; g.beginPath(); g.ellipse(rnd(N), rnd(N), rnd(8, 34), rnd(6, 20), rnd(3), 0, 7); g.fill(); }
+  for (let i = 0; i < 150; i++) { g.fillStyle = i % 3 ? P.ground2 : P.ground; g.globalAlpha = .3; g.beginPath(); g.ellipse(rnd(N), rnd(N), rnd(.8, 3.4) * k, rnd(.6, 2) * k, rnd(3), 0, 7); g.fill(); }
   g.globalAlpha = 1; g.lineCap = 'round'; g.lineJoin = 'round';
-  for (const [w, col] of [[3.4, P.ground2], [2.7, P.path]]) { g.strokeStyle = g.fillStyle = col; g.lineWidth = w * k; for (const p of paths) { g.beginPath(); g.moveTo(u(p[0]), u(p[1])); g.quadraticCurveTo(u(p[2]), u(p[3]), u(p[4]), u(p[5])); g.stroke(); } for (const s of spots) { g.beginPath(); g.arc(u(s.x), u(s.z), (s.r + w - 2.7) * k, 0, 7); g.fill(); } }
+  const way = (g, k, u, w) => { g.lineWidth = w * k; for (const p of paths) { g.beginPath(); g.moveTo(u(p[0]), u(p[1])); g.quadraticCurveTo(u(p[2]), u(p[3]), u(p[4]), u(p[5])); g.stroke(); } for (const s of spots) { g.beginPath(); g.arc(u(s.x), u(s.z), (s.r + w - 2.7) * k, 0, 7); g.fill(); } };
+  for (const [w, col] of P.turf ? [[3.3, P.edge], [3, P.path2], [2.6, P.path]] : [[3.4, P.ground2], [2.7, P.path]]) { g.strokeStyle = g.fillStyle = col; way(g, k, u, w); }
+  if (P.turf) { g.globalCompositeOperation = 'source-atop'; const dirt = (x, z) => { const a = rnd(6.28), q = rnd(1.35); g.globalAlpha = rnd(.12, .4); g.fillStyle = pick([P.path2, P.path2, P.edge, '#fffaf0']); g.beginPath(); g.ellipse(u(x + Math.cos(a) * q), u(z + Math.sin(a) * q), rnd(.03, .11) * k, rnd(.03, .08) * k, rnd(3), 0, 7); g.fill(); }; for (const p of paths) for (let i = 0; i < 420; i++) { const t = Math.random(), s = 1 - t; dirt(s * s * p[0] + 2 * s * t * p[2] + t * t * p[4], s * s * p[1] + 2 * s * t * p[3] + t * t * p[5]); } for (const s of spots) for (let i = 0; i < 120; i++) { const a = rnd(6.28), q = Math.sqrt(Math.random()) * s.r; dirt(s.x + Math.cos(a) * q, s.z + Math.sin(a) * q); } g.globalAlpha = 1; }
   g.restore();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.repeat.set(SIZE / Z, SIZE / Z); t.offset.set(.5 - SIZE / Z / 2, .5 - SIZE / Z / 2);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), lifeMat({ map: t })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; m.userData.own = true; world.add(m);
+  Object.assign(land, { map: t, g, k, u, m: null, holes: [], open: null });
+  if (!P.turf) return; const M = document.createElement('canvas'), h = M.getContext('2d'), q = 512 / Z, v = x => (x / Z + .5) * 512; M.width = M.height = 512; h.fillStyle = '#000'; h.fillRect(0, 0, 512, 512);
+  h.fillStyle = '#fff'; h.beginPath(); h.arc(256, 256, (r + 9) * q, 0, 7); h.fill(); h.lineCap = 'round'; for (const [w, col] of [[3.1, '#888'], [2.75, '#000']]) { h.strokeStyle = h.fillStyle = col; way(h, q, v, w); }
+  land.base = document.createElement('canvas'); land.base.width = land.base.height = 512; land.base.getContext('2d').drawImage(M, 0, 0); land.hole = (x, z, r) => { h.fillStyle = '#000'; h.beginPath(); h.arc(v(x), v(z), r * q, 0, 7); h.fill(); };
+  land.open = holes => { h.globalCompositeOperation = 'copy'; h.drawImage(land.base, 0, 0); h.globalCompositeOperation = 'source-over'; for (const o of land.holes) land.hole(o.x, o.z, o.r); for (const o of holes) land.hole(o.x, o.z, o.r); if (land.mask) land.mask.needsUpdate = true; };
+  land.mask?.dispose(); land.mask = new THREE.CanvasTexture(M); land.mask.generateMipmaps = false; land.mask.minFilter = THREE.LinearFilter; turf(world, P.turf);
 }
+// 나무나 집 발치에 부드러운 그늘을 그려 넣고, 그 자리의 풀을 비운다
+function settle(list) { const { g, k, u } = land; for (const [x, z, r, hole, a = .34] of list) { const q = g.createRadialGradient(u(x), u(z), 0, u(x), u(z), r * k); q.addColorStop(0, `rgba(52,74,40,${a})`); q.addColorStop(.45, `rgba(52,74,40,${a * .62})`); q.addColorStop(1, 'rgba(52,74,40,0)'); g.fillStyle = q; g.fillRect(u(x - r), u(z - r), 2 * r * k, 2 * r * k); if (hole) land.holes.push({ x, z, r: hole }); } land.map.needsUpdate = true; land.open?.([]); }
 // 같은 모양을 구역별로 묶어 그려서 휴대폰에서도 가볍게
 function scatter(geo, mat, list, shadow) {
   const cells = {}; for (const p of list) (cells[Math.floor(p.x / 26) + ',' + Math.floor(p.z / 26)] ??= []).push(p);
-  for (const c of Object.values(cells)) { const m = new THREE.InstancedMesh(geo, mat, c.length); c.forEach((p, i) => { _o.position.set(p.x, p.y || 0, p.z); _o.rotation.set(0, p.a ?? rnd(6.28), 0); _o.scale.setScalar(p.s || 1); _o.updateMatrix(); m.setMatrixAt(i, _o.matrix); }); m.castShadow = shadow; m.computeBoundingSphere(); if (mat === MAT.flower || mat === MAT.grass) m.boundingSphere.radius += 1; world.add(m); }
+  for (const c of Object.values(cells)) { const m = new THREE.InstancedMesh(geo, mat, c.length); c.forEach((p, i) => { _o.position.set(p.x, p.y || 0, p.z); _o.rotation.set(0, p.a ?? rnd(6.28), 0); _o.scale.setScalar(p.s || 1); _o.updateMatrix(); m.setMatrixAt(i, _o.matrix); }); m.castShadow = shadow; if (shadow) lightly(m); m.computeBoundingSphere(); if (mat === MAT.flower || mat === MAT.grass) m.boundingSphere.radius += 1; world.add(m); }
 }
+// 하늘: 땅 가까이는 밝고 위로 갈수록 파란 큰 공. 구름은 둥근 덩어리 몇 개
+const dome = new THREE.Mesh(new THREE.SphereGeometry(140, 24, 14, 0, 6.2832, 0, 1.75), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); dome.renderOrder = -9; dome.frustumCulled = false; dome.visible = false; scene.add(dome);
+const wisps = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false, transparent: true, opacity: .8, depthWrite: false }), 44); wisps.renderOrder = -8; { let i = 0; for (let k = 0; k < 11; k++) { const a = k / 11 * 6.283 + (k % 3) * .2, y = 17 + (k * 7 % 5) * 7, s = 4 + (k * 5 % 4) * 1.3; for (const [x, h, r] of [[0, 0, 1], [1.1, -.12, .7], [-1.1, -.1, .74], [.35, .42, .66]]) { _o.position.set(Math.sin(a + x * s * .009) * 118, y + h * s * .6, Math.cos(a + x * s * .009) * 118); _o.rotation.set(0, a, 0); _o.scale.set(r * s, r * s * .46, r * s * .3); _o.updateMatrix(); wisps.setMatrixAt(i++, _o.matrix); } } } wisps.frustumCulled = false; dome.add(wisps);
+function skyOf(P) { dome.visible = !!P.light; if (!P.light) return; const g = dome.geometry, p = g.attributes.position, lo = new THREE.Color(P.sky), hi = new THREE.Color(P.high || '#7cc3f2'), C = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { _c.copy(lo).lerp(hi, Math.min(1, Math.max(0, p.getY(i) / 140 * 2.1 - .04))); C.set([_c.r, _c.g, _c.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); }
 const geoms = {}; const G3 = (k, f) => geoms[k] ??= f();
+const LIGHT = { hemi: ['#ffffff', '#e6c6d2', 1.85], sun: ['#ffeccf', 1.9], at: [13, 27, 9] }; let sunAt = LIGHT.at;
 function lookOf(P) {
+  skyOf(P);
+  const L = P.light || LIGHT; hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2]; sun.color.set(L.sun[0]); sun.intensity = L.sun[1]; sunAt = L.at;
   scene.background = new THREE.Color(P.sky); scene.fog.color.set(P.sky); life.uWither.value.set(P.wither);
   fall.material.color.set(P.fall); fall.visible = !P.sea; for (const s of life.uSpots.value) s.set(0, 0, 0);
 }
@@ -167,10 +186,11 @@ function plant(P, ok, taken, r, hard = G?.solid, { nt = 74, ring = 74, nf = P ==
   for (let k = 0; k < 900 && trees.flat().length < nt; k++) { const a = rnd(6.28), d = Math.sqrt(Math.random()) * (r - 1), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!ok(x, z, 1.7)) continue; const s = rnd(.75, 1.05); taken.push({ x, z, r: 1.4 }); hard?.push({ x, z, r: .55 }); trees[k % P.trees.length].push({ x, z, s }); }
   for (let k = 0; k < 900 && props.flat().length < 40; k++) { const a = rnd(6.28), d = Math.sqrt(Math.random()) * (r - 2), x = Math.cos(a) * d, z = Math.sin(a) * d; const j = k % P.props.length, wide = /igloo|parasol|sandcastle/.test(P.props[j]) ? 1.7 : .8; if (!ok(x, z, wide + .3)) continue; taken.push({ x, z, r: wide }); if (!/leaves|shell/.test(P.props[j])) hard?.push({ x, z, r: wide * .7 }); props[j].push({ x, z, s: rnd(.85, 1.15), a: rnd(-.6, .6) }); }
   const sea = P.sea; if (!sea) for (let k = 0; k < ring; k++) { const a = k / ring * 6.283, d = r + 3.5 + (k % 3) * 2.6 + rnd(1.5); trees[k % P.trees.length].push({ x: Math.cos(a) * d, z: Math.sin(a) * d, s: rnd(.95, 1.35) }); }
+  if (!sea) settle([...trees.flat().map(t => [t.x, t.z, 1.9 * t.s, .34]), ...props.flat().map(p => [p.x, p.z, 1.05, .5, .3])]);
   P.trees.forEach((t, j) => trees[j].length && scatter(G3('t' + t, () => TREES[t]().build()), MAT.sway, trees[j].map(p => /lolly/.test(t) ? { ...p, a: rnd(-.7, .7) } : p), true));
   P.props.forEach((t, j) => props[j].length && scatter(G3('p' + t, () => PROPS[t]().build()), MAT.life, props[j], true));
   const fl = P.flowers.map(() => []), gr = []; for (let k = 0; k < nf; k++) { const a = rnd(6.28), d = Math.sqrt(Math.random()) * (r + 1), x = Math.cos(a) * d, z = Math.sin(a) * d; const q = k % 4; for (let n = 0; n < (q ? 1 + (k % 3 === 0) : 3); n++) { const px = x + rnd(-.6, .6), pz = z + rnd(-.6, .6); if (!taken.every(o => Math.hypot(o.x - px, o.z - pz) > Math.min(o.r, 4) * .9)) continue; (q === 3 ? gr : fl[k % P.flowers.length]).push({ x: px, z: pz, s: rnd(.85, 1.4) }); } }
-  P.flowers.forEach((c, j) => scatter(G3('f' + c, () => flowerGeo(c, c === '#ffd24a' ? '#ff8a3c' : '#ffd24a')), MAT.flower, fl[j], false)); scatter(G3('g' + P.grass, () => grassGeo(P.grass)), MAT.grass, gr, false);
+  P.flowers.forEach((c, j) => scatter(G3('f' + c, () => flowerGeo(c, c === '#ffd24a' ? '#ff8a3c' : '#ffd24a')), MAT.flower, fl[j], false)); if (!P.turf) scatter(G3('g' + P.grass, () => grassGeo(P.grass)), MAT.grass, gr, false);
 }
 const int4 = () => Math.random() * 4 | 0;
 const coin = (x, z, v) => { if (G.coins.length < 160) G.coins.push({ x, z, y: v ? 1 : .55, vx: v?.x || 0, vz: v?.z || 0, vy: v ? 6 : 0, t: v ? 0 : 1, p: rnd(6) }); };
@@ -327,7 +347,7 @@ function enterDream(b) {
 }
 function leaveDream(won) {
   const D = G?.dream; if (!D || G.going) return; G.going = true; flash(() => {
-    G.going = false; G.dream = null; D.tags.forEach(e => e.remove()); D.g.remove(ringSel); world.remove(D.g); D.g.traverse(o => { freeBones(o); if (o.userData.tint) o.material.dispose(); }); scene.background = D.sky; scene.fog.color.set(G.P.sky); fall.material.color.set(G.P.fall); fall.visible = !G.P.sea;
+    G.going = false; G.dream = null; D.tags.forEach(e => e.remove()); D.g.remove(ringSel); world.remove(D.g); D.g.traverse(o => { freeBones(o); if (o.userData.geo) o.geometry.dispose(); if (o.userData.tint) o.material.dispose(); }); scene.background = D.sky; scene.fog.color.set(G.P.sky); fall.material.color.set(G.P.fall); fall.visible = !G.P.sea;
     hero.x = D.back.x; hero.z = D.back.z; hero.sp = 0; trail.forEach(q => { q.x = hero.x; q.z = hero.z; }); G.line.forEach(a => { a.x = hero.x + rnd(-1.5, 1.5); a.z = hero.z + rnd(-1.5, 1.5); }); if (won) D.b.solved = true; else { D.b.wait = true; D.b.p = 0; }
     $('pz').hidden = true; $('bar').hidden = false; $('throw').classList.remove('off'); $('tThrow').textContent = tr('반짝이'); music(G.i + 1); btnFire = false; snapCam(); if (!won) hint('괜찮아요. 조금 물러났다가 다시 오면 새 문제가 나와요.', 4);
   });
@@ -454,12 +474,13 @@ function advCard(id) {
 }
 
 /* ---------- 우리 집 ---------- */
-const HOME = { name: 'home', ground: '#b4e08c', ground2: '#a2d67a', path: '#f7e6bd', out: '#95cd76', sky: '#cdeefa', trees: ['cherry', 'green', 'maple'], props: ['rock', 'mushroom'], flowers: ['#ff8fb0', '#ffffff', '#ffd24a'], fall: '#ffc0d4', grass: '#7cc668', wither: '#b7a9b8' };
+const HOME = { name: 'home', ground: '#a6da7c', ground2: '#90cc68', path: '#f7e6bd', out: '#8cc76c', sky: '#cdeefa', trees: ['cherry', 'green', 'maple'], props: ['rock', 'mushroom'], flowers: ['#ff8fb0', '#ffffff', '#ffd24a'], fall: '#ffc0d4', grass: '#7cc668', wither: '#b7a9b8', turf: { w: 36, d: 34, per: 170 }, path2: '#ecd3a2', edge: '#c9b27c', light: SUNNY };
 let homeA = [], HR = 17;
 function startHome() {
   duel = null;   V.rankUp(); HR = V.radius(); leaveAdv(); G = null; clearWorld(); lookOf(HOME); life.uSpots.value[0].set(0, 0, 120); mode = 'home'; hero.x = 0; hero.z = 4.5; hero.a = 0; hero.sp = 0; hero.throwT = 0; trail.length = 0; trail.push({ x: 0, z: 0 });
   const h = mesh(G3('house', () => houseGeo('#fff3df', '#ff8f7a'))); h.scale.setScalar(1.55); h.position.set(0, 0, -4.5); world.add(h);
   ground(HOME, [[0, -2, 0, 4, 0, 16]], [{ x: 0, z: 3, r: 3 }], HR);
+  settle([[0, -4.5, 4.2, 0, .5], ...[-1.5, 0, 1.5].map(x => [x, -4.6, 2.6, 1.5, .2])]);
   const yard = [{ x: 0, z: 2, r: HR - 4.5 }], taken = [{ x: 0, z: 5.5, r: 3.2 }, { x: 0, z: 9, r: 3 }, { x: 0, z: -4, r: 3.2 }]; plant(HOME, (x, z, r) => yard.concat(taken).every(q => Math.hypot(q.x - x, q.z - z) > q.r + r) && z < HR - 8, taken, HR);
   const here = world, kin = Object.keys(S.dex).filter(k => ANIMALS[k]).sort(() => Math.random() - .5).slice(0, 9), come = () => { if (world === here) homeA = kin.filter(k => loaded([k])).map(k => { const a = addAnimal(k, rnd(-.5, .5) * HR, rnd(0, .55) * HR, { crown: !!S.crown[k] && Math.random() < .5 }); a.tag = bubble(''); a.tag.textContent = S.names[k] || ANIMALS[k].name; return a; }); }; homeA = []; loaded(kin) ? come() : need(kin).then(come);      // 친구들은 모양이 오는 대로 마당에 나온다
   V.start(); B.start('home', 9, HR - 5.5, (x, z) => Math.hypot(x, z + 4.5) > 3.6, 2); hudFor('home'); music(0); snapCam();
@@ -484,7 +505,7 @@ function camWant() {
   } else { const d = (tall ? 1.32 : 1) * (G?.end ? 1.12 : 1), fx = G?.end ? 0 : hero.x, fz = G?.end ? 2.2 : hero.z; wantL.set(fx, 1, fz - .5); wantE.set(fx, 17.5 * d, fz + 15.5 * d); }
   const open = sheet === 'closet' || sheet === 'deco'; return [open && wide ? $('sheet').offsetWidth / 2 : 0, open && !wide ? $('sheet').offsetHeight / 2 : 0];
 }
-function stepCam(k) { const [x, y] = camWant(); look.lerp(wantL, k); eye.lerp(wantE, k); shiftX += (x - shiftX) * k; shiftY += (y - shiftY) * k; cam.position.copy(eye); cam.lookAt(look); if (G?.dream) { scene.fog.near = 90; scene.fog.far = 150; } else if (AV?.fog) { [scene.fog.near, scene.fog.far] = AV.fog; } else { scene.fog.near = 40; scene.fog.far = 78; } if (shiftX > .5 || shiftY > .5) cam.setViewOffset(W, H, shiftX, shiftY, W, H); else if (cam.view?.enabled) cam.clearViewOffset(); cam.updateMatrixWorld(); const sy = mode === 'adv' ? look.y - 1 : 0; sun.target.position.set(look.x, sy, look.z); sun.position.set(look.x + 13, sy + 27, look.z + 9); }
+function stepCam(k) { const [x, y] = camWant(); look.lerp(wantL, k); eye.lerp(wantE, k); shiftX += (x - shiftX) * k; shiftY += (y - shiftY) * k; cam.position.copy(eye); cam.lookAt(look); if (G?.dream) { scene.fog.near = 90; scene.fog.far = 150; } else if (AV?.fog) { [scene.fog.near, scene.fog.far] = AV.fog; } else { scene.fog.near = 40; scene.fog.far = 78; } if (shiftX > .5 || shiftY > .5) cam.setViewOffset(W, H, shiftX, shiftY, W, H); else if (cam.view?.enabled) cam.clearViewOffset(); cam.updateMatrixWorld(); if (dome.visible) dome.position.copy(eye); const sy = mode === 'adv' ? look.y - 1 : 0; sun.target.position.set(look.x, sy, look.z); sun.position.set(look.x + sunAt[0], sy + sunAt[1], look.z + sunAt[2]); }
 function snapCam() { stepCam(1); stepCam(1); }
 
 /* ---------- 조작 ---------- */
@@ -610,16 +631,17 @@ $('bFull').onclick = () => { const d = document; if (INAPP) { sfx.pop(); return 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); setSound(false); if (mode !== 'home' && !paused && !$('modal').hidden === false) pause(); } else setSound(S.sound); });
 
 /* ---------- 돌리기 ---------- */
-let last = performance.now(), slow = 0;
+let last = performance.now(), slow = 0, lawn = 1;
 function update(dt) {
   T += dt; life.uTime.value = clock.t = T; readInput(); if (window.__bot && AV && !AV.over && A?.bot) Object.assign(input, { x: 0, y: 0, fire: false }, A.bot(dt)); if (!paused) { if (mode === 'stage') stepStage(dt); else if (mode === 'home') stepHome(dt); else if (A) stepAdv(dt); }
   if (hero.m) { hero.cheer = Math.max(0, (hero.cheer || 0) - dt); hero.m.g.position.set(hero.x, G?.dream || mode !== 'stage' ? hero.y || 0 : 0, hero.z); if (sheet === 'closet' && spinner.on < 0 && (spinner.t -= dt) < 0) { const to = tab === 'back' ? 2.5 : 0; spinner.a = Math.atan2(Math.sin(spinner.a), Math.cos(spinner.a)); spinner.a += (to - spinner.a) * Math.min(1, dt * 4); } hero.m.g.rotation.y = sheet === 'closet' ? spinner.a + (spinner.t > 0 ? 0 : Math.sin(T * .7) * .4) : G?.end ? (hero.a += dt * 0, turn(hero, 0, dt * 4), hero.a) : hero.a; poseHero(hero.m, T, hero.sp, hero.throwT, hero.cheer > 0 || G?.end > 0 ? 1 : 0); if (mode === 'adv') A?.pose?.(hero.m, T); else if (mode === 'home') V.pose(hero.m); if (hero.m.hold) { hero.m.hold.g.visible = mode !== 'adv'; if (mode !== 'adv') holdPose(hero.m, T, hero.throwT, hero.cheer > 0 || G?.end > 0); } }
+  if (land.m) graze(look.x, look.z - 3.5, mode === 'home' ? [hero, ...homeA] : G ? [hero, ...G.line] : []);
   stepFx(dt); stepFall(dt, look.x, look.z - 2); stepCam(1 - Math.exp(-dt * (A?.camK || 6))); if (sheet === 'deco' && V.picked) { const d = V.picked, p = project(d.x, 0, d.z); $('edit').style.left = clamp(p[0], 70, W - 70 - (W >= H ? $('sheet').offsetWidth : 0)) + 'px'; $('edit').style.top = clamp(p[1] + 46, W >= H ? 90 : 134, W >= H ? H - 96 : H - $('sheet').offsetHeight - 34) + 'px'; }
 }
 function frame(now) {
   requestAnimationFrame(frame); if (stale) resize(); const raw = (now - last) / 1000; last = now; update(Math.min(raw, .05)); renderer.render(scene, cam);
   // 느린 기기에서는 해상도를 조금씩 낮춘다 (크기를 바꾸면 그림이 지워지니, 다음 번 그리기 바로 앞에서 바꾼다)
-  if (raw < .5) { slow = raw > .028 ? slow + 1 : Math.max(0, slow - .5); if (slow > 70 && ratio > 1) { ratio = Math.max(1, ratio - .35); slow = 0; stale = true; } else if (slow > 160 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; sun.castShadow = false; slow = 0; } }
+  if (raw < .5) { slow = raw > .028 ? slow + 1 : Math.max(0, slow - .5); if (slow > 70 && ratio > 1) { ratio = Math.max(1, ratio - .35); slow = 0; stale = true; } else if (slow > 110 && land.m && lawn > .3) { lawn = thin(); slow = 0; } else if (slow > 160 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; sun.castShadow = false; slow = 0; } }
 }
 const V = makeVillage({ S, $, hero, hint, sfx, burst, save, icon, thumb, modal, input, ADV, groundAt, project, pay, draw, foot, openSheet, world: () => world, sheet: () => sheet });
 const B = makeBugs({ S, $, hero, hint, sfx, burst, save, thumb, bubble, putTag, addStars, quest, world: () => world });

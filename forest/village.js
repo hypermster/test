@@ -1,6 +1,7 @@
 // 우리 마을 꾸미기: 등급, 물건 고르기, 놓아 보기, 색 바꾸기, 길과 울타리 그리기, 앉고 타기
 import * as THREE from './vendor/three.module.min.js';
 import { MAT, DECOS, decoMesh } from './models.js';
+import { land } from './lush.js';
 import { META, SURF, lay, KINDS, byKind, RANKS, rankOf, newAt, PAL, PALN, defCol } from './shop/index.js';
 import { ride } from './adv/kit.js';
 import { tr } from './lang.js';
@@ -28,6 +29,7 @@ export function makeVillage(c) {
   function relay(t) { const w = c.world(); if (surf[t]) { w.remove(surf[t]); surf[t].children.forEach(o => o.dispose()); } surf[t] = lay(S[t]); w.add(surf[t]); if (t === 'path') weed(); }
   // 길이나 물건이 놓인 자리의 들꽃과 풀은 숨긴다 (치우면 다시 보인다)
   function weed() {
+    land.open?.([...Object.keys(S.path).map(p => { const [x, z] = p.split(',').map(Number); return { x, z, r: .74 }; }), ...S.deco.map(d => ({ x: d.x, z: d.z, r: Math.max(.45, (META[d.k]?.r || .3) * 1.05, d.k === 'picnic' || d.k === 'y_sand' ? 1.2 : 0) }))]);
     for (const o of c.world().children) { if (!o.isInstancedMesh || (o.material !== MAT.flower && o.material !== MAT.grass)) continue; const A = o.instanceMatrix.array, K = o.userData.all ??= A.slice(); A.set(K); for (let i = 0; i < A.length; i += 16) { const x = K[i + 12], z = K[i + 14]; if (S.path[Math.round(x) + ',' + Math.round(z)] || S.deco.some(d => { const r = META[d.k]?.r || (d.k === 'picnic' || d.k === 'y_sand' ? 1.1 : .3); return Math.abs(d.x - x) < r && Math.abs(d.z - z) < r; })) A[i] = A[i + 5] = A[i + 10] = A[i + 1] = A[i + 2] = A[i + 4] = A[i + 6] = A[i + 8] = A[i + 9] = 0; } o.instanceMatrix.needsUpdate = true; }
   }
   // 꾸미는 중이 아닐 때는 움직이지 않는 물건을 구역마다 한 덩어리로 합쳐 가볍게 그린다

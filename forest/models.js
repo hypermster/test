@@ -12,10 +12,11 @@ const prim = {
   box: new THREE.BoxGeometry(1, 1, 1), ring: new THREE.TorusGeometry(1, .22, 8, 22),
   smile: new THREE.TorusGeometry(1, .2, 6, 10, Math.PI), taper: new THREE.CylinderGeometry(.62, 1, 1, 16),
   bell: new THREE.CylinderGeometry(.36, 1, 1, 20), dome: new THREE.SphereGeometry(1, 18, 9, 0, 6.2832, 0, 1.62),
-  disc: new THREE.CylinderGeometry(1, 1, 1, 24), roof: new THREE.ConeGeometry(1, 1, 4), mid: new THREE.SphereGeometry(1, 13, 9), mini: new THREE.SphereGeometry(1, 7, 5), bit: new THREE.SphereGeometry(1, 6, 3), tube: new THREE.CylinderGeometry(1, 1, 1, 7), stem: new THREE.CylinderGeometry(1, 1, 1, 5, 1, true),
+  disc: new THREE.CylinderGeometry(1, 1, 1, 24), roof: new THREE.ConeGeometry(1, 1, 4), mid: new THREE.SphereGeometry(1, 13, 9), hex: new THREE.ConeGeometry(1, 1, 9), mini: new THREE.SphereGeometry(1, 7, 5), bit: new THREE.SphereGeometry(1, 6, 3), tube: new THREE.CylinderGeometry(1, 1, 1, 7), stem: new THREE.CylinderGeometry(1, 1, 1, 5, 1, true),
 };
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Matrix3(), _v = new THREE.Vector3();
+const _d = new THREE.Color(), _u = new THREE.Vector3(), _t = new THREE.Vector3(), _w = new THREE.Vector3();
 export class Clay {
   constructor() { this.p = []; this.n = []; this.c = []; this.i = []; }
   // add('ball', 색, [위치], [크기] 또는 숫자, [회전])
@@ -34,14 +35,43 @@ export class Clay {
   }
   // 좌우 대칭으로 둘
   pair(g, col, [x, y, z], size, [rx, ry, rz] = [0, 0, 0]) { return this.add(g, col, [x, y, z], size, [rx, ry, rz]).add(g, col, [-x, y, z], size, [rx, -ry, -rz]); }
+  // 납작한 조각 하나: 점들을 부채꼴로 잇는다. 색은 점마다 하나씩
+  poly(P, n, cols) { const b = this.p.length / 3; P.forEach((q, k) => { this.p.push(...q); this.n.push(...n); const c = cols[k] || cols[0]; this.c.push(c.r, c.g, c.b); }); for (let k = 1; k < P.length - 1; k++) this.i.push(b, b + k, b + k + 1); return this; }
+  // 둥근 덩어리들 [x, y, z, r, 색, 납작함] 겉에 잎을 n장 붙인다. 속에는 어두운 덩어리를 넣어 틈으로 하늘이 안 보인다
+  fluff(B, n, L = .3, W = .3, seed = 7) {
+    const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, lo = Math.min(...B.map(b => b[1] - b[3])), hi = Math.max(...B.map(b => b[1] + b[3])), tot = B.reduce((a, b) => a + b[3] ** 2, 0);
+    for (const [x, y, z, r, c, f = 1] of B) this.add('mini', _d.set(c).multiplyScalar(.62).getStyle(), [x, y, z], [r * .92, r * .92 * f, r * .92]); this.core ??= this.i.length;
+    for (const [x, y, z, r, c, f = 1] of B) for (let k = 0, m = Math.round(n * r * r / tot); k < m; k++) {
+      const v = 1 - 2 * (k + .5) / m, q = Math.sqrt(1 - v * v), a = k * 2.39996 + R() * .5, o = .96 + R() * .14; _u.set(q * Math.cos(a), v, q * Math.sin(a)); _p.set(x + _u.x * r * o, y + _u.y * r * o * f, z + _u.z * r * o);
+      let near = 9; for (const e of B) if (e[0] !== x || e[1] !== y || e[2] !== z) near = Math.min(near, Math.hypot(_p.x - e[0], (_p.y - e[1]) / (e[5] || 1), _p.z - e[2]) / e[3]); if (near < .93) continue;
+      _t.set(R() - .5, R() - .5, R() - .5).addScaledVector(_u, -_t.dot(_u)).normalize().addScaledVector(_u, .25 + R() * .3); _t.y -= .35; _t.normalize(); _w.crossVectors(_u, _t).normalize();
+      const l = L * (.75 + R() * .5), w = l * W * 1.6, h = (_p.y - lo) / (hi - lo), sh = (.7 + .42 * h) * (.72 + .28 * Math.min(1, (near - .93) * 4)) * (.92 + R() * .16), P = [[-.45, 0, 0], [0, w, .035], [.55, 0, 0], [0, -w, .035]].map(([i, j, e]) => [_p.x + _t.x * i * l + _w.x * j + _u.x * e, _p.y + _t.y * i * l + _w.y * j + _u.y * e, _p.z + _t.z * i * l + _w.z * j + _u.z * e]);
+      _d.set(c); const warm = R() * .07, A = { r: _d.r * sh * (1 + warm), g: _d.g * sh, b: _d.b * sh * (1 - warm) }, T = { r: A.r * 1.16 + .015, g: A.g * 1.16 + .015, b: A.b * 1.12 + .01 };
+      _v.copy(_u).multiplyScalar(.85); _v.y += .22; _v.x += (R() - .5) * .5; _v.z += (R() - .5) * .5; _v.normalize(); this.poly([P[0], P[3], P[2], P[1]], [_v.x, _v.y, _v.z], [A, A, T, A]);
+    }
+    return this;
+  }
+  // 바늘잎나무: 원뿔 [반지름, 가운데 높이, 키] 마다 잎이 바깥 아래로 처진다. snow = 위쪽에 눈이 쌓일 만큼
+  boughs(tiers, col, n, snow = 0, seed = 9) {
+    const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, c = new THREE.Color(col), W = new THREE.Color('#ffffff'), tot = tiers.reduce((a, t) => a + t[0] * t[2], 0);
+    for (const [r, y, h] of tiers) this.add('hex', _d.copy(c).multiplyScalar(.5).getStyle(), [0, y, 0], [r * .86, h * .94, r * .86]); this.core ??= this.i.length;
+    tiers.forEach(([r, y, h], i) => {
+      for (let k = 0, m = Math.round(n * r * h / tot); k < m; k++) {
+        const v = 1 - Math.sqrt((k + .5) / m), a = k * 2.39996 + R() * .6, q = r * (1 - v) * (.86 + R() * .1), l = .3 + .16 * r * (1 - v) + R() * .1, x = Math.cos(a), z = Math.sin(a), y0 = y - h / 2 + v * h * .97 + .05, w = l * .27, d = -.42 - R() * .3, white = R() < snow * (.55 + .8 * v), s = (.72 + .34 * v + .1 * i) * (.9 + R() * .2), A = (white ? W : c).clone().multiplyScalar(white ? .86 + R() * .1 : s), T = (white ? W : c).clone().multiplyScalar(white ? 1 : s * 1.25), at = (o, j, e) => [x * (q + o * l) - z * j, y0 + d * o * l + e, z * (q + o * l) + x * j];
+        this.poly([at(-.3, 0, .02), at(.25, w, .03), at(.75, 0, 0), at(.25, -w, .03)], [x * .72, .69, z * .72], [A, A, T, A]);
+      }
+    }); return this;
+  }
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.setIndex(this.i); g.computeBoundingSphere(); return g;
+    g.setIndex(this.i); g.computeBoundingSphere(); if (this.core) g.userData.core = this.core; return g;
   }
 }
+// 그림자는 잎을 빼고 속 덩어리로만 만든다 (그리는 양이 절반)
+export function light(m) { const n = m.geometry.userData.core; if (n) { m.onBeforeShadow = (a, b, c, d, g) => g.setDrawRange(0, n); m.onAfterShadow = (a, b, c, d, g) => g.setDrawRange(0, Infinity); } return m; }
 const clay = () => new Clay();
 
 /* ---------- 납작한 모양: 별·하트·꽃·눈송이 ---------- */
@@ -62,9 +92,9 @@ export const life = {
   uSpots: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) },
   uTime: { value: 0 }, uWither: { value: new THREE.Color('#b3a6b5') },
 };
-const LIFE = `uniform vec3 uSpots[12];uniform float uTime;varying vec3 vLW;
+export const LIFE = `uniform vec3 uSpots[12];uniform float uTime;varying vec3 vLW;
 float lifeAt(vec2 p){float l=0.;for(int i=0;i<12;i++){vec3 s=uSpots[i];if(s.z>0.)l=max(l,1.-smoothstep(s.z-2.2,s.z,distance(p,s.xy)));}return l;}\n`;
-const FADE = `{vec2 q=vLW.xz+vec2(sin(vLW.z*.9),cos(vLW.x*.9))*.5;float l=lifeAt(q);float g=dot(diffuseColor.rgb,vec3(.3,.5,.2));
+export const FADE = `{vec2 q=vLW.xz+vec2(sin(vLW.z*.9),cos(vLW.x*.9))*.5;float l=lifeAt(q);float g=dot(diffuseColor.rgb,vec3(.3,.5,.2));
       diffuseColor.rgb=mix(mix(vec3(g),uWither*(.35+g),.6),diffuseColor.rgb,l);
       diffuseColor.rgb+=l*(1.-l)*1.5*vec3(1.,.8,.4);}`;
 export function lifeMat({ grow = false, sway = 0, ...o } = {}) {
@@ -162,14 +192,21 @@ export function heroModel(L) {
 }
 
 /* ---------- 나무와 소품 (마을마다 다름) ---------- */
-const blobs = (b, col, col2, y, s) => { [[0, 0, 0, 1], [.75, -.25, .1, .7], [-.72, -.2, .15, .72], [.1, -.2, .75, .7], [-.05, -.15, -.75, .7], [.3, .55, .1, .62], [-.35, .5, -.1, .55]].forEach(([x, yy, z, r], i) => b.add('mid', i % 2 ? col2 : col, [x * s, y + yy * s, z * s], r * s)); return b; };
+const PUFF = [[0, 0, 0, 1], [.75, -.25, .1, .7], [-.72, -.2, .15, .72], [.1, -.2, .75, .7], [-.05, -.15, -.75, .7], [.3, .55, .1, .62], [-.35, .5, -.1, .55]];
+export const puffs = (b, col, col2, y, s, n = 1250, L = .26, W = .3, m = 7) => b.fluff(PUFF.slice(0, m).map(([x, q, z, r], i) => [x * s, y + q * s, z * s, r * s, i % 2 ? col2 : col]), n, L, W);
 export const TREES = {
-  cherry: () => blobs(clay().add('taper', '#9a6a55', [0, .9, 0], [.24, 1.9, .24]).add('taper', '#9a6a55', [.35, 1.5, 0], [.1, .9, .1], [0, 0, -.7]), '#ffb3cb', '#ffcadb', 2.8, 1.15),
-  green: () => blobs(clay().add('taper', '#8a6248', [0, .8, 0], [.26, 1.7, .26]), '#7cc668', '#93d67a', 2.6, 1.15),
-  palm: () => { const b = clay(); for (let k = 0; k < 6; k++) b.add('taper', k % 2 ? '#c99a63' : '#b98650', [k * k * .022, .28 + k * .52, 0], [.23 - k * .014, .56, .23 - k * .014], [0, 0, -.04 * k]); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.2832; b.add('ball', k % 2 ? '#58b868' : '#74cc74', [.66 + Math.cos(a) * .85, 3.2 + (k % 2) * .1, Math.sin(a) * .85], [1.02, .07, .27], [0, -a, -.35]); } for (const [x, z] of [[.15, .1], [-.12, .14], [0, -.18]]) b.add('ball', '#8a5a3a', [.66 + x, 2.98, z], .16); return b; },
-  maple: () => blobs(clay().add('taper', '#7d5140', [0, .85, 0], [.25, 1.8, .25]), '#f58a45', '#ffb04d', 2.7, 1.15),
-  redmaple: () => blobs(clay().add('taper', '#7d5140', [0, .85, 0], [.23, 1.8, .23]), '#e55d48', '#f27a55', 2.6, 1.05),
-  pine: () => { const b = clay().add('cyl', '#7d5a48', [0, .4, 0], [.22, .9, .22]); [[1.35, 1.35], [1.08, 2.25], [.76, 3.1]].forEach(([r, y]) => b.add('cone', '#5fa58c', [0, y, 0], [r, 1.35, r]).add('cone', '#ffffff', [0, y + .3, 0], [r * .66, .85, r * .66])); return b; },
+  cherry: () => puffs(clay().add('taper', '#9a6a55', [0, .9, 0], [.24, 1.9, .24]).add('taper', '#9a6a55', [.35, 1.5, 0], [.1, .9, .1], [0, 0, -.7]), '#ffb0ca', '#ffc6da', 2.8, 1.15, 1350, .225, .42),
+  green: () => puffs(clay().add('taper', '#8a6248', [0, .8, 0], [.26, 1.7, .26]), '#7cc668', '#93d67a', 2.6, 1.15),
+  // 야자잎 하나 = 휘어진 줄기 양옆에 붙은 길쭉한 잎들
+  palm: () => {
+    const b = clay(), c1 = new THREE.Color('#3f9f58'), c2 = new THREE.Color('#8bdc7c'); for (let k = 0; k < 8; k++) b.add('taper', k % 2 ? '#c99a63' : '#b98650', [k * k * .0125, .2 + k * .39, 0], [.24 - k * .011, .43, .24 - k * .011], [0, 0, -.03 * k]);
+    for (let k = 0; k < 11; k++) { const a = k / 11 * 6.2832 + (k % 2) * .1, x = Math.cos(a), z = Math.sin(a), L = 1.75 + (k % 3) * .16, up = .2 + (k % 2) * .3, at = (t, j, e) => { const o = .05 + t * L * (1 - .1 * t); return [.6 + x * o - z * j, 3.16 + up * t * 1.8 - t * t * (1.15 + up) + e, z * o + x * j]; };
+      for (let i = 0; i < 10; i++) { const t = i / 10, w = .46 * Math.sin(Math.min(1, t * 1.5 + .28) * 2.2) * (1 - t * .45), q = .8 + (k % 2) * .16; for (const s of [1, -1]) { const A = c1.clone().lerp(c2, t * .5).multiplyScalar(q), T = c2.clone().multiplyScalar(q), P = [at(t, 0, 0), at(t + .13, 0, 0), at(t + .22, s * w, -.17 - t * .1), at(t + .1, s * w * .62, -.06)]; if (s > 0) P.reverse(); const n = [x * .2 - z * s * .25, .92, z * .2 + x * s * .25], C = s > 0 ? [A, T, A, A] : [A, A, T, A]; b.poly(P, n, C).poly([...P].reverse(), [n[0], .35, n[2]], [...C].reverse()); } } }
+    for (const [x, z] of [[.16, .13], [-.13, .15], [0, -.19]]) b.add('lo', '#8a5a3a', [.6 + x, 3.0, z], .16); return b;
+  },
+  maple: () => puffs(clay().add('taper', '#7d5140', [0, .85, 0], [.25, 1.8, .25]), '#f58a45', '#ffb04d', 2.7, 1.15),
+  redmaple: () => puffs(clay().add('taper', '#7d5140', [0, .85, 0], [.23, 1.8, .23]), '#e55d48', '#f27a55', 2.6, 1.05),
+  pine: () => clay().add('cyl', '#7d5a48', [0, .4, 0], [.22, .9, .22]).boughs([[1.35, 1.35, 1.35], [1.08, 2.25, 1.35], [.76, 3.1, 1.35]], '#5fa58c', 640, .72),
   lolly: () => { const b = clay().add('cyl', '#fff', [0, 1.1, 0], [.11, 2.3, .11]); ['#ff8fb0', '#fff', '#ff8fb0', '#fff'].forEach((c, k) => b.add('ball', c, [0, 2.9, 0], [1.05 - k * .25, 1.05 - k * .25, .26 + k * .035])); return b; },
   lolly2: () => { const b = clay().add('cyl', '#fff', [0, .9, 0], [.11, 1.9, .11]); ['#8fd8d0', '#fff', '#8fd8d0', '#fff'].forEach((c, k) => b.add('ball', c, [0, 2.4, 0], [.88 - k * .21, .88 - k * .21, .24 + k * .035])); return b; },
 };
@@ -189,14 +226,53 @@ export const PROPS = {
   cupcake: () => { const b = clay().add(new THREE.CylinderGeometry(1, .72, 1, 12), '#c98fd8', [0, .35, 0], [.6, .7, .6]); [[.62, .75], [.46, 1.0], [.28, 1.22]].forEach(([r, y]) => b.add('ball', '#fff3df', [0, y, 0], [r, .2, r])); for (let k = 0; k < 9; k++) b.add('lo', ['#ff7f9d', '#ffd24a', '#7fd0e8'][k % 3], [Math.cos(k * 2.4) * .42, .95 + (k % 2) * .1, Math.sin(k * 2.4) * .42], .05); return b.add('ball', '#f0384f', [0, 1.48, 0], .15); },
   gumdrop: () => clay().add('dome', '#a7e08a', [0, 0, 0], [.42, .55, .42]).add('dome', '#ffc247', [.65, 0, .25], [.32, .42, .32]).add('dome', '#ff8fb0', [-.4, 0, .5], [.28, .36, .28]),
 };
-export function houseGeo(wall, roof, door = '#a5653a') {
-  const b = clay().add('box', wall, [0, .95, 0], [2.5, 1.9, 2.2]).add('roof', roof, [0, 2.65, 0], [2.35, 1.6, 2.15], [0, .7854, 0]).add('box', shade(wall, .85), [0, .1, 0], [2.7, .2, 2.4]);
-  b.add('box', door, [0, .62, 1.1], [.62, 1.15, .1]).add('cyl', door, [0, 1.19, 1.1], [.31, .1, .31], [1.57, 0, 0]).add('lo', '#ffd24a', [.2, .65, 1.17], .05);
-  for (const x of [-.8, .8]) b.add('box', '#fff', [x, 1.1, 1.1], [.56, .56, .08]).add('box', '#9fdcf2', [x, 1.1, 1.13], [.42, .42, .06]).add('box', '#fff', [x, 1.1, 1.16], [.05, .42, .04]).add('box', '#8a6248', [x, .72, 1.2], [.62, .15, .2]).add('ball', '#ff8fa8', [x - .16, .86, 1.22], .1).add('ball', '#ffd24a', [x + .02, .87, 1.24], .1).add('ball', '#ff8fa8', [x + .19, .86, 1.22], .1);
-  return b.add('box', '#d98f7a', [.75, 2.75, -.3], [.35, 1.1, .35]).add('box', '#fff', [.75, 3.3, -.3], [.45, .12, .45]).build();
+// 우리 집: 돌 주춧돌, 나무 기둥, 덧문과 꽃 상자, 한 장씩 얹은 기와
+export function houseGeo(wall, roof, door = '#b06a3c') {
+  const b = clay(), WOOD = '#a9714a', DARK = '#8a5836', col = new THREE.Color(); let sd = 11; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, vary = (c, k) => '#' + col.set(c).multiplyScalar(1 - k / 2 + R() * k).getHexString();
+  b.add('box', wall, [0, 1.02, 0], [2.5, 1.76, 2.2]);
+  for (const s of [1, -1]) { for (let x = -1.2; x < 1.3; x += .3) if (s < 0 || Math.abs(x) > .4) b.add('lo', vary('#c9bfb6', .22), [x + R() * .04, .1, s * 1.13], [.18, .14 + R() * .03, .12]); for (let z = -.95; z < 1.05; z += .3) b.add('lo', vary('#c9bfb6', .22), [s * 1.28, .1, z], [.12, .14 + R() * .03, .18]); }
+  b.add('box', '#d9cfc4', [0, .06, 1.34], [.96, .12, .42]).add('box', '#cabfb3', [0, .03, 1.62], [1.16, .06, .34]);
+  for (const x of [-1.22, 1.22]) for (const z of [-1.07, 1.07]) b.add('box', vary(WOOD, .1), [x, 1.02, z], [.15, 1.76, .15]);
+  for (const z of [-1.09, 1.09]) b.add('box', WOOD, [0, 1.84, z], [2.6, .13, .14]); for (const x of [-1.24, 1.24]) b.add('box', WOOD, [x, 1.84, 0], [.14, .13, 2.3]).add('box', DARK, [x, 1.02, 0], [.1, .1, 2.1]);
+  // 문: 판자와 둥근 틀
+  for (let k = 0; k < 4; k++) { const x = (k - 1.5) * .15; b.add('box', vary(door, .16), [x, .66 + (k % 3 ? .04 : 0), 1.11], [.142, 1.12 + (k % 3 ? .08 : 0), .08]); } b.add('cyl', door, [0, 1.2, 1.1], [.3, .08, .3], [1.57, 0, 0]);
+  for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI; b.add('box', vary('#e8dccd', .12), [Math.cos(a) * .37, 1.2 + Math.sin(a) * .37, 1.13], [.13, .15, .12], [0, 0, a]); } for (const x of [-.37, .37]) for (let y = .2; y < 1.2; y += .165) b.add('box', vary('#e8dccd', .12), [x, y, 1.13], [.13, .155, .12]);
+  b.add('box', '#7a4a2c', [0, .42, 1.155], [.56, .05, .02]).add('box', '#7a4a2c', [0, 1, 1.155], [.56, .05, .02]).add('mini', '#ffd24a', [.2, .7, 1.18], .045).add('ball', '#ffeeb0', [0, 1.36, 1.15], [.09, .09, .03]);
+  // 창문
+  for (const x of [-.82, .82]) {
+    b.add('box', '#ffffff', [x, 1.14, 1.11], [.58, .62, .08]).add('box', '#8fd4f0', [x, 1.14, 1.135], [.44, .48, .06]).add('box', '#bfeaff', [x - .09, 1.24, 1.15], [.16, .2, .045], [0, 0, .5]).add('box', '#fff', [x, 1.14, 1.17], [.045, .5, .03]).add('box', '#fff', [x, 1.16, 1.17], [.46, .045, .03]).add('box', '#fff', [x, 1.47, 1.14], [.68, .07, .16]);
+    for (const s of [-1, 1]) if (x * s < 0 || 1) { const q = x + s * .355; if (Math.abs(q) > 1.12 || Math.abs(q) < .46) continue; b.add('box', '#7fc7b0', [q, 1.14, 1.13], [.13, .62, .05]); for (let y = .92; y < 1.4; y += .1) b.add('box', '#69b39c', [q, y, 1.16], [.1, .035, .02], [.4, 0, 0]); }
+    b.add('box', DARK, [x, .74, 1.24], [.66, .16, .22]); b.fluff([[x - .2, .86, 1.24, .12, '#6fbf5c'], [x, .88, 1.25, .12, '#7ccc68'], [x + .2, .86, 1.24, .12, '#6fbf5c']], 60, .11, .34, 5); [-.24, -.12, 0, .12, .24].forEach((k, i) => { const c = ['#ff86a4', '#fff6ec', '#ffc53d'][i % 3]; for (let e = 0; e < 5; e++) b.add('bit', c, [x + k + Math.cos(e * 1.257) * .035, .97 + (i % 2) * .03 + Math.sin(e * 1.257) * .035, 1.31], [.03, .03, .02]); b.add('bit', i % 3 === 2 ? '#ff8a3c' : '#ffd24a', [x + k, .97 + (i % 2) * .03, 1.33], .02); });
+  }
+  // 지붕: 네 면에 기와를 어긋나게 얹고, 모서리에는 둥근 마룻기와
+  const X = 1.78, Z = 1.6, Y = 1.8, T = [.32, 3.42], C = [[X, Y, Z], [X, Y, -Z], [-X, Y, -Z], [-X, Y, Z]], E = [[T[0], T[1], 0], [-T[0], T[1], 0]], V3 = a => new THREE.Vector3(...a);
+  const deep = new THREE.Color(roof).multiplyScalar(.5), under = new THREE.Color(WOOD).multiplyScalar(.7); b.poly([[X, Y - .02, Z], [-X, Y - .02, Z], [-X, Y - .02, -Z], [X, Y - .02, -Z]].reverse(), [0, -1, 0], [under]);
+  for (const [l, r, rt, lt] of [[C[3], C[0], E[0], E[1]], [C[1], C[2], E[1], E[0]], [C[0], C[1], E[0], E[0]], [C[2], C[3], E[1], E[1]]]) {
+    const a = V3(l), c = V3(r), e = V3(rt), f = V3(lt), n = c.clone().sub(a).cross(e.clone().add(f).multiplyScalar(.5).sub(a)).normalize(), nn = [n.x, n.y, n.z], u = c.clone().sub(a).normalize(), up = n.clone().cross(u).normalize(), rows = 9; b.poly([l, r, rt, lt], nn, [deep]);
+    const slope = e.clone().add(f).multiplyScalar(.5).sub(a.clone().add(c).multiplyScalar(.5)).length() / rows;
+    for (let k = 0; k < rows; k++) { const p = a.clone().lerp(f, k / rows), q = c.clone().lerp(e, k / rows), w = p.distanceTo(q), m = Math.max(1, Math.round(w / .27)), tw = w / m;
+      for (let i = 0; i < m + k % 2; i++) { const s = .86 + R() * .24, A = new THREE.Color(roof).multiplyScalar(s * .8), B = new THREE.Color(roof).multiplyScalar(s * 1.06), D = new THREE.Color(roof).multiplyScalar(s * .52), cx = clampTo((i + .5 - (k % 2) / 2) * tw, tw * .3, w - tw * .3), o = p.clone().addScaledVector(u, cx), at = (x, y, z) => { const t = o.clone().addScaledVector(u, x * tw * .49).addScaledVector(up, y * slope).addScaledVector(n, z); return [t.x, t.y, t.z]; }, low = [[1, .3, .075], [.72, .02, .085], [.3, -.12, .09], [-.3, -.12, .09], [-.72, .02, .085], [-1, .3, .075]];
+        b.poly([at(-1, 1.12, .02), ...low.slice().reverse().map(t => at(...t)), at(1, 1.12, .02)], nn, [A, B, B, B, B, B, B, A]); for (let t = 0; t < 5; t++) { const g = low[5 - t], h = low[4 - t]; b.poly([at(g[0], g[1], g[2] - .05), at(h[0], h[1], h[2] - .05), at(...h), at(...g)], [n.x * .3 - up.x, -.4, n.z * .3 - up.z], [D]); } } }
+  }
+  for (const [p, q] of [[C[0], E[0]], [C[1], E[0]], [C[2], E[1]], [C[3], E[1]], [E[1], E[0]]]) { const a = V3(p), c = V3(q), d = c.clone().sub(a), m = Math.round(d.length() / .2), an = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d.clone().normalize())); for (let k = 0; k < m; k++) { const t = a.clone().addScaledVector(d, (k + .5) / m); b.add('mini', vary(roof, .2), [t.x, t.y + .05, t.z], [.14, .075, .1], [an.x, an.y, an.z]); } }
+  // 굴뚝
+  for (let k = 0; k < 7; k++) for (const [x, z] of [[-.1, -.1], [.1, -.1], [-.1, .1], [.1, .1]]) b.add('box', vary('#c98672', .26), [.95 + x * (k % 2 ? 1 : .92), 2.42 + k * .17, -.35 + z * (k % 2 ? .92 : 1)], [k % 2 ? .19 : .21, .155, k % 2 ? .21 : .19]);
+  b.add('box', '#efe4d6', [.95, 3.6, -.35], [.54, .1, .54]).add('box', '#6e5a55', [.95, 3.66, -.35], [.3, .03, .3]);
+  // 벽을 타고 오르는 덩굴
+  b.fluff([[1.24, .35, 1.02, .2, '#6fbf5c'], [1.27, .7, 1.04, .17, '#7ccc68'], [1.22, 1.02, 1.07, .16, '#6fbf5c'], [1.27, 1.34, 1.02, .15, '#7ccc68'], [1.18, 1.62, 1.08, .14, '#6fbf5c'], [1.0, 1.76, 1.13, .12, '#7ccc68']], 230, .13, .34, 3);
+  [[1.24, .55, 1.22], [1.36, .85, 1.16], [1.2, 1.15, 1.22], [1.34, 1.42, 1.13], [1.12, 1.7, 1.22], [1.1, .3, 1.2]].forEach(([x, y, z], i) => { for (let e = 0; e < 5; e++) b.add('bit', i % 2 ? '#ff9fbb' : '#ffd0de', [x + Math.cos(e * 1.257) * .042, y + Math.sin(e * 1.257) * .042, z], [.034, .034, .02]); b.add('bit', '#ffd24a', [x, y, z + .02], .022); });
+  return b.build();
 }
-export const grassGeo = col => { const b = clay(); for (const [x, z, h, r] of [[0, 0, .42, 0], [.13, .05, .3, -.35], [-.12, .06, .32, .35]]) b.add('roof', col, [x, h / 2, z], [.055, h, .055], [0, 0, r]); return b.build(); };
-export const flowerGeo = (col, mid = '#ffd24a') => { const b = clay().add('stem', '#63b35c', [0, .2, 0], [.025, .42, .025]).add('mini', '#6fc265', [.09, .13, 0], [.1, .025, .05], [0, 0, .5]); for (let k = 0; k < 5; k++) { const a = k / 5 * 6.2832; b.add('mini', col, [Math.cos(a) * .115, .44, Math.sin(a) * .115], [.095, .04, .095]); } return b.add('mini', mid, [0, .46, 0], [.075, .05, .075]).build(); };
+const clampTo = (v, a, b) => Math.max(a, Math.min(b, v));
+export const grassGeo = col => { const b = clay(), c = new THREE.Color(col), d = c.clone().multiplyScalar(.66), e = c.clone().multiplyScalar(1.2); for (let k = 0; k < 8; k++) { const a = k * 2.4, r = .03 + (k % 3) * .05, x = Math.cos(a) * r, z = Math.sin(a) * r, h = .3 + (k * 5 % 4) * .06, l = .06 + r, P = [[x - .032, 0, z], [x + .032, 0, z], [x + Math.cos(a) * l, h, z + Math.sin(a) * l]]; b.poly(P, [0, 1, 0], [d, d, e]).poly([P[1], P[0], P[2]], [0, 1, 0], [d, d, e]); } return b.build(); };
+// 꽃잎 하나는 가운데가 진하고 끝이 밝은, 살짝 말려 올라간 조각
+export const flowerGeo = (col, mid = '#ffd24a') => {
+  const b = clay().add('stem', '#5aa552', [0, .2, 0], [.022, .42, .022]), c = new THREE.Color(col), W = new THREE.Color('#fff'), d = c.clone().multiplyScalar(.74), e = c.clone().lerp(W, .3), g1 = new THREE.Color('#4f9a48'), g2 = new THREE.Color('#86d070');
+  for (const a of [.5, 3.4]) { const x = Math.cos(a), z = Math.sin(a); b.poly([[0, .06, 0], [x * .11 - z * .045, .17, z * .11 + x * .045], [x * .24, .2, z * .24], [x * .11 + z * .045, .17, z * .11 - x * .045]], [0, 1, 0], [g1, g1, g2, g1]).poly([[0, .06, 0], [x * .11 + z * .045, .17, z * .11 - x * .045], [x * .24, .2, z * .24], [x * .11 - z * .045, .17, z * .11 + x * .045]], [0, .6, 0], [g1]); }
+  for (let q = 0; q < 2; q++) for (let k = 0; k < 6; k++) { const a = (k + q * .5) / 6 * 6.2832, x = Math.cos(a), z = Math.sin(a), l = q ? .15 : .22, w = q ? .052 : .072, y = .43 + q * .025, u = q ? .07 : .035, n = [x * -.25, .95, z * -.25], p = (i, j, h) => [x * i - z * j, y + h, z * i + x * j];
+    b.poly([p(.03, 0, 0), p(l * .62, w, u * .7), p(l * .92, w * .62, u), p(l, 0, u * .8), p(l * .92, -w * .62, u), p(l * .62, -w, u * .7)], n, q ? [d, c, e, e, e, c] : [d, d, c, e, c, d]); }
+  return b.add('bit', mid, [0, .455, 0], [.066, .045, .066]).build();
+};
 
 /* ---------- 꽃밭 (꽃봉오리 → 큰 꽃) ---------- */
 export function bedModel(col) {
@@ -208,6 +284,7 @@ export function bedModel(col) {
   const f = clay(); for (let r = 0; r < 2; r++) for (let k = 0; k < 7; k++) { const a = (k + r * .5) / 7 * 6.2832; f.add('ball', r ? tint(col, .35) : col, [Math.cos(a) * (.85 - r * .3), r * .16, Math.sin(a) * (.85 - r * .3)], [.52 - r * .12, .1, .34 - r * .06], [0, -a, .22 + r * .2]); }
   f.add('ball', '#ffd24a', [0, .16, 0], [.42, .26, .42]); f.pair('ball', INK, [.13, .385, .13], [.045, .03, .062]).add('smile', INK, [0, .385, .2], [.07, .06, .05], [-1.3, 0, Math.PI]).pair('ball', '#ff9a5c', [.245, .31, .21], [.06, .025, .04]);
   const bloom = mesh(f.build(), MAT.soft); bloom.position.y = 1.75; bloom.rotation.x = .55; bloom.scale.setScalar(.001); g.add(bloom);
+  for (const o of g.children) o.userData.geo = true;   // 숲을 떠날 때 함께 치운다
   return { g, bud, bloom, col };
 }
 export function heartTree() { return wear(live(rigged(cgeo('tree'), CHARS.tree.b), 'tree'), ['tree'], { life: ['uniform vec3 uWither;' + LIFE, FADE, life] }); }
