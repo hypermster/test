@@ -1,8 +1,9 @@
 // 소리는 모두 코드로 만든다: 오르골 같은 노래와 효과음
-let ac, out, mus, on = true, song = 0, step = 0, next = 0, timer;
+let ac, out, mus, on = true, fast = 1, song = 0, step = 0, next = 0, timer;
 export function wakeSound() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); out = ac.createGain(); out.gain.value = on ? .5 : 0; out.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .34; mus.connect(out); next = ac.currentTime + .1; timer = setInterval(tick, 60); } if (ac.state === 'suspended') ac.resume(); }
 export function setSound(v) { on = v; if (ac) out.gain.setTargetAtTime(v ? .5 : 0, ac.currentTime, .05); }
-export function music(i) { song = i < 0 ? -1 : i % SONGS.length; step = 0; }
+export const pace = v => { fast = v; };      // 노래 빠르기 (끝없는 도전에서 점점 빨라진다)
+export function music(i) { fast = 1; song = i < 0 ? -1 : i % SONGS.length; step = 0; }
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 function note(n, t, len, vol, type = 'triangle', to = out, slide = 0) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(hz(n), t); if (slide) o.frequency.exponentialRampToValueAtTime(hz(n + slide), t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g).connect(to); o.start(t); o.stop(t + len + .02); }
 // 화음(근음, 장3도/단3도)과 가락. 0은 쉼
@@ -16,7 +17,7 @@ const SONGS = [
 ];
 function tick() {
   if (ac.state !== 'running') return; if (next < ac.currentTime - .3) next = ac.currentTime + .05;
-  if (song < 0) { next = ac.currentTime + .1; return; } while (next < ac.currentTime + .2) { const s = SONGS[song], c = s.ch[(step >> 3) % 4], b = step % 8, e = 30 / s.bpm; if (b === 0) note(s.root + c[0] - 24, next, e * 6, .5, 'sine', mus); if (b % 2) note(s.root + c[0] - 12 + [0, c[1], 7, 12][b >> 1], next, e * 2.4, .16, 'triangle', mus); const m = s.mel[step % 32]; if (m && (step >> 5) % 3 !== 2) { note(s.root + m + 12, next, e * 3.2, .3, 'sine', mus); note(s.root + m + 24, next, e * 1.4, .07, 'sine', mus); } next += e; step++; }
+  if (song < 0) { next = ac.currentTime + .1; return; } while (next < ac.currentTime + .2) { const s = SONGS[song], c = s.ch[(step >> 3) % 4], b = step % 8, e = 30 / s.bpm / fast; if (b === 0) note(s.root + c[0] - 24, next, e * 6, .5, 'sine', mus); if (b % 2) note(s.root + c[0] - 12 + [0, c[1], 7, 12][b >> 1], next, e * 2.4, .16, 'triangle', mus); const m = s.mel[step % 32]; if (m && (step >> 5) % 3 !== 2) { note(s.root + m + 12, next, e * 3.2, .3, 'sine', mus); note(s.root + m + 24, next, e * 1.4, .07, 'sine', mus); } next += e; step++; }
 }
 const p = f => (...a) => { if (ac && on) f(ac.currentTime, ...a); };
 const seq = (t, ns, gap, len, vol, type) => ns.forEach((n, i) => note(n, t + i * gap, len, vol, type));
@@ -26,5 +27,5 @@ export const sfx = {
   soft: p((t, n, len = .3) => note(n, t, len, .14, 'triangle')),
   pop: p(t => note(76, t, .12, .25, 'sine', out, 7)), throw: p(t => note(84, t, .16, .13, 'triangle', out, 9)), hit: p(t => note(88 + Math.random() * 5 | 0, t, .14, .2, 'sine')), no: p(t => seq(t, [62, 58], .11, .2, .25)),
   coin: p(t => { cn = t - ct < .5 ? Math.min(cn + 1, 9) : 0; ct = t; note([79, 81, 84, 86, 88, 91, 93, 96, 98, 100][cn], t, .22, .16, 'sine'); }),
-  friend: p((t, n = 1) => seq(t, [72, 76, 79].map(x => x + Math.min(n, 8)), .075, .28, .28)), bloom: p(t => seq(t, [67, 71, 74, 79, 83, 86, 91], .07, .55, .26)), cheer: p(t => seq(t, [79, 83, 86, 91], .06, .32, .25)), wet: p(t => { note(70, t, .35, .25, 'sine', out, -14); note(64, t + .08, .3, .2, 'sine', out, -12); }), thunder: p(t => { note(38, t, 1.1, .5, 'triangle', out, -7); note(33, t + .1, 1.3, .4, 'sine', out, -5); }), win: p(t => seq(t, [72, 76, 79, 84, 79, 84, 88, 91], .13, .6, .3)),
+  friend: p((t, n = 1) => seq(t, [72, 76, 79].map(x => x + Math.min(n, 8)), .075, .28, .28)), bloom: p(t => seq(t, [67, 71, 74, 79, 83, 86, 91], .07, .55, .26)), cheer: p(t => seq(t, [79, 83, 86, 91], .06, .32, .25)), wet: p(t => { note(70, t, .35, .25, 'sine', out, -14); note(64, t + .08, .3, .2, 'sine', out, -12); }), thunder: p(t => { note(38, t, 1.1, .5, 'triangle', out, -7); note(33, t + .1, 1.3, .4, 'sine', out, -5); }), rush: p(t => { seq(t, [60, 64, 67, 72, 76, 79, 84, 88, 91, 96], .045, .5, .22); note(48, t, .8, .3, 'triangle', out, 12); }), crash: p(t => { note(50, t, .45, .5, 'triangle', out, -16); seq(t + .12, [70, 65, 60, 53], .1, .22, .22); }), win: p(t => seq(t, [72, 76, 79, 84, 79, 84, 88, 91], .13, .6, .3)),
 };
