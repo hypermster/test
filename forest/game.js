@@ -49,7 +49,7 @@ scene.add(hemi, sun, sun.target);
 let W = 1, H = 1, ratio = Math.min(devicePixelRatio || 1, 2), stale = false;
 // 아이폰은 주소창이 나타나거나 돌릴 때 innerHeight가 늦게 바뀌므로, 화면에 실제로 놓인 크기를 잰다
 function resize() { stale = false; const c = renderer.domElement; W = c.clientWidth || innerWidth; H = c.clientHeight || innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
-const newSize = () => { const c = renderer.domElement; stale = c.clientWidth !== W || c.clientHeight !== H; };
+const newSize = () => { const c = renderer.domElement; stale ||= c.clientWidth !== W || c.clientHeight !== H; };
 new ResizeObserver(newSize).observe(renderer.domElement); for (const n of ['resize', 'orientationchange', 'pageshow']) addEventListener(n, () => { newSize(); setTimeout(newSize, 350); }); resize();
 // 아이폰: 두 손가락으로 쪽이 커지거나, 글자판을 닫은 뒤 쪽이 밀려 있지 않게
 for (const n of ['gesturestart', 'gesturechange']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
@@ -618,8 +618,8 @@ function update(dt) {
 }
 function frame(now) {
   requestAnimationFrame(frame); if (stale) resize(); const raw = (now - last) / 1000; last = now; update(Math.min(raw, .05)); renderer.render(scene, cam);
-  // 느린 기기에서는 해상도를 조금씩 낮춘다
-  if (raw < .5) { slow = raw > .028 ? slow + 1 : Math.max(0, slow - .5); if (slow > 70 && ratio > 1) { ratio = Math.max(1, ratio - .35); slow = 0; resize(); } else if (slow > 160 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; sun.castShadow = false; slow = 0; } }
+  // 느린 기기에서는 해상도를 조금씩 낮춘다 (크기를 바꾸면 그림이 지워지니, 다음 번 그리기 바로 앞에서 바꾼다)
+  if (raw < .5) { slow = raw > .028 ? slow + 1 : Math.max(0, slow - .5); if (slow > 70 && ratio > 1) { ratio = Math.max(1, ratio - .35); slow = 0; stale = true; } else if (slow > 160 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; sun.castShadow = false; slow = 0; } }
 }
 const V = makeVillage({ S, $, hero, hint, sfx, burst, save, icon, thumb, modal, input, ADV, groundAt, project, pay, draw, foot, openSheet, world: () => world, sheet: () => sheet });
 const B = makeBugs({ S, $, hero, hint, sfx, burst, save, thumb, bubble, putTag, addStars, quest, world: () => world });
