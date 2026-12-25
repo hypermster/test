@@ -665,7 +665,7 @@ function frame(now) {
 let petTry = {}, petA = null, petT = 0;
 const petWear = () => ({ ...S.pets[muse.kind], ...petTry }), PT = [['h', '머리 위'], ['n', '목']];
 // 마을에 나와 있는 친구를 꾸민다. 지금 마당에 없으면 잠깐 불러낸다
-function petSheet(k, a) { a ||= homeA.find(q => q.kind === k && !q.crown); const go = () => { if (mode !== 'home') return; if (!a) { a = addAnimal(k, hero.x + 1.5, hero.z + .5); a.guest = true; a.tag = bubble(''); a.tag.hidden = true; a.tag.textContent = S.names[k] || ANIMALS[k].name; homeA.push(a); } a.moving = false; a.wait = 5; muse = a; a.was = [a.x, a.z, a.a]; a.x = 0; a.z = 5; a.hop = 0; spinner.a = 0; petTry = {}; petTab = a.crown ? 'n' : 'h'; openSheet('pet'); }; loaded([k]) ? go() : need([k]).then(go); }
+function petSheet(k, a) { a ||= homeA.find(q => q.kind === k && !q.crown); const go = () => { if (mode !== 'home') return; if (!a) { a = addAnimal(k, hero.x + 1.5, hero.z + .5); a.guest = true; a.tag = bubble(''); a.tag.hidden = true; a.tag.textContent = S.names[k] || ANIMALS[k].name; homeA.push(a); } a.moving = false; a.wait = 5; muse = a; a.was = [a.x, a.z, a.a]; a.x = 0; a.z = 5; a.hop = 0; spinner.a = 0; petTry = {}; petTab = a.crown ? 'n' : 'h'; $('msg').classList.add('off'); openSheet('pet'); }; loaded([k]) ? go() : need([k]).then(go); }
 function petRedo() { dressPet(muse.m, muse.kind, muse.crown ? { ...petWear(), h: '' } : petWear()); }
 function petPage() {
   const W = petWear(), s = petTab, id = W[s], C = PETS[id]?.[4], n = S.names[muse.kind] || ANIMALS[muse.kind].name; $('sTitle').textContent = n; $('sTabs').innerHTML = PT.map(([k, n]) => `<button data-t="${k}" class="${k === petTab ? 'on' : ''}">${tr(n)}</button>`).join('');
