@@ -1,6 +1,6 @@
 // 모험들이 함께 쓰는 도구
 import * as THREE from '../vendor/three.module.min.js';
-import { Clay, SHAPES, MAT, mesh, prim, TREES, PROPS, decoMesh, animalMesh } from '../models.js';
+import { light, Clay, SHAPES, MAT, mesh, prim, TREES, PROPS, decoMesh, animalMesh } from '../models.js';
 import { tr } from '../lang.js';
 import { MEDAL } from '../adv.js';
 export { THREE, Clay, SHAPES, MAT, mesh, prim, TREES, PROPS, decoMesh, animalMesh, tr };
@@ -21,7 +21,7 @@ export function stars(c, n = 170, s = .34) {
   };
 }
 // 같은 모양 여러 개를 한 번에: list = [{x,y,z,a,s,c}]
-export function many(c, geo, mat, list, shadow = true) { if (!list.length) return null; const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((p, i) => { O.position.set(p.x, p.y || 0, p.z); O.rotation.set(p.rx || 0, p.a || 0, p.rz || 0); Array.isArray(p.s) ? O.scale.set(...p.s) : O.scale.setScalar(p.s ?? 1); O.updateMatrix(); m.setMatrixAt(i, O.matrix); if (p.c) m.setColorAt(i, C.set(p.c)); }); m.castShadow = shadow; m.receiveShadow = false; m.computeBoundingSphere(); c.g.add(m); return m; }
+export function many(c, geo, mat, list, shadow = true) { if (!list.length) return null; const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((p, i) => { O.position.set(p.x, p.y || 0, p.z); O.rotation.set(p.rx || 0, p.a || 0, p.rz || 0); Array.isArray(p.s) ? O.scale.set(...p.s) : O.scale.setScalar(p.s ?? 1); O.updateMatrix(); m.setMatrixAt(i, O.matrix); if (p.c) m.setColorAt(i, C.set(p.c)); }); m.castShadow = shadow; light(m); m.receiveShadow = false; m.computeBoundingSphere(); c.g.add(m); return m; }
 export const hideAt = (m, i) => { O.scale.setScalar(0); O.updateMatrix(); m.setMatrixAt(i, O.matrix); m.instanceMatrix.needsUpdate = true; };
 export const plain = (col, o = {}) => new THREE.MeshLambertMaterial({ color: col, ...o });
 export function solid(c, geo, col, p, s = 1, o = {}) { const m = new THREE.Mesh(typeof geo === 'string' ? prim[geo] : geo, plain(col, o)); m.position.set(...p); Array.isArray(s) ? m.scale.set(...s) : m.scale.setScalar(s); m.castShadow = true; m.userData.tint = true; (c.g || c).add(m); return m; }
