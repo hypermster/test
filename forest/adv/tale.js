@@ -137,7 +137,7 @@ const SETS = {
 /* ---------- 무대 ---------- */
 export default function start(c) {
   const Q = c.tale, ch = +Q.id[0] - 1, second = Q.id[1] === 'b', p = Q.pick, def = STORY[Q.id](p), h = c.hero, L = lang(), CPS = /ko|ja|zh/.test(L) ? 17 : 36, act = {}, bits = [], pips = [];
-  const s = { def, spot: {} }; SETS[def.set](c, s); Object.assign(h, { x: -1.8, z: 1.35, a: 2.4, y: 0, sp: 0 }); if (def.far) h.x = -.95, h.z = 2; if (Q.id === '6b') h.x = -1.5;
+  const s = { def, spot: {} }; SETS[def.set](c, s); Object.assign(h, { x: -1.8, z: 1.35, a: 2.4, y: 0, sp: 0 }); if (def.far) h.x = -.95, h.z = 2; if (Q.id === '6b') h.x = -1.5; const hx = h.x; let hTo = hx;
   for (const [k, x, z, a = 0, how] of def.cast) {
     const q = act[k] = { k, x, z, a, y: 0, h: .95, size: 1, talk: 0, hop: 0 };
     if (k === 'pip' || k === 'star') { const P = q.P = pipMesh(k === 'star' ? 5 : Q.pts, k === 'pip' ? p.wear : ''); q.m = P.g; pips.push(P); if (k === 'star') { q.scale = 2.5; q.size = 1.9; q.h = 2; P.mat.color.set('#ffe9f2'); } else q.h = .75; c.g.add(P.g); }
@@ -191,6 +191,7 @@ export default function start(c) {
       if (hold > 0 && (hold -= dt) <= 0) { hold = 0; if (!cur && !asking) { if (run[0]?.ask) fast = false; go(); } }
       if (cur && typed < cur.t.length) { typed += dt * CPS; paint(); if (!cur.read && (beep -= dt) <= 0) { beep = .085; c.sfx.soft(PITCH[cur.k] + [0, 2, -1, 3, 1][Math.floor(rnd(5))], .07); } if (cur.q) cur.q.talk = .12; if (cur.q?.P) cur.q.P.talk = .12; }
       if (window.__bot && !end && (botT += dt) > .3) { botT = 0; if (asking) { const w = window.__pick?.[asking.key], i = asking.opts.findIndex(o => o[1] === w && !o[3]); choose(Math.max(0, i)); } else next(); }
+      h.x += (hTo - h.x) * (1 - Math.exp(-dt * 6));
       const spk = cur?.q || focus; c.turn(h, spk && spk !== act.whale ? Math.atan2(spk.x - h.x, spk.z - h.z) : 2.6, dt * 5);
       for (const k in act) {
         const q = act[k]; if (q.still) continue; q.talk = Math.max(0, (q.talk || 0) - dt); q.shake = Math.max(0, (q.shake || 0) - dt); q.cry = Math.max(0, (q.cry || 0) - dt); const sh = q.shake > 0 ? Math.sin(T * 60) * .05 : 0;
@@ -210,9 +211,17 @@ export default function start(c) {
       flashT = Math.max(0, flashT - dt); zoom = Math.max(0, zoom - dt * 1.4); bg.style.background = flashT > 0 ? `rgba(255,255,240,${(flashT * 1.5).toFixed(2)})` : '';
       if (h.m) h.m.g.visible = true;
     },
-    view(l, e, tall) {
+    view(l, e, tall, asp) {
       if (!asking && focus?.whale) { l.set(0, tall ? 2.6 : 3.1, -12); e.set(.4, 1.9, tall ? 7.6 : 5.4); return; }
       const f = asking ? null : focus, near = f ? 1 : 0, sz = f ? f.size : 1.2, d = (tall ? (f ? 5.8 : 8.2) : (f ? 5.4 : 7.4)) * (f ? sz : 1), vis = 2 * d * Math.tan((tall ? 46 : 34) * Math.PI / 360), x = f ? mix(f.x, 0, (tall ? .5 : .28) / sz) : 0, y = f ? f.y + f.h + (f.up ? f.up * f.up * .9 : 0) : .95, z = f ? f.z : 0;
+      // 세로 화면: 말하는 친구 곁의 친구들이 반쯤 잘리지 않게, 들어가는 만큼 함께 담는다
+      hTo = hx + (tall && !f && hx < -1.6 ? .5 : 0);
+      if (tall && sz < 1.5) {
+        const K = .849 * asp, W2 = q => q.cloud ? .85 : q.an ? .56 : q.me ? .62 : .52, C = [...Object.values(act).filter(q => q.m?.visible && q.size < 1.5), ...(f ? [] : [{ x: hTo, me: true }])].filter(q => q !== f), o = f || C[0], max = (f ? 7.7 : 10.4) * K - .2; let lo = o.x - W2(o), hi = o.x + W2(o);
+        for (const q of C.sort((a, b) => Math.abs(a.x - o.x) - Math.abs(b.x - o.x))) { const a = Math.min(lo, q.x - W2(q)), b = Math.max(hi, q.x + W2(q)); if (b - a > max) break; lo = a; hi = b; }
+        if (f) hTo = Math.min(hx, lo - 1.35); // 가까이 볼 때는 주인공이 앞을 가리지 않게 비켜선다
+        const D = clamp((hi - lo + .2) / K, f ? 5.8 : 8.2, 10.4), X = (lo + hi) / 2, V2 = 2 * D * Math.tan(23 * Math.PI / 180); l.set(X, y - V2 * .09, z); e.set(X + (f ? (f.x > 0 ? -.5 : .5) : 0), y + 1.5 - near * .3 + Math.sin(T0 * 50) * zoom * .12, z + D); return;
+      }
       l.set(x, y - vis * (tall ? .09 : asking ? .17 : .15), z); e.set(x + (f ? (f.x > 0 ? -.9 : .9) * sz : 0), y + (tall ? 1.5 : 1.05) * sz - near * .3 + Math.sin(T0 * 50) * zoom * .12, z + d);
     },
     key(code) { if (code === 'Enter' || code === 'Space') next(); },
