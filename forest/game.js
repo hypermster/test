@@ -9,6 +9,7 @@ import { makeVillage } from './village.js';
 import { META, KINDS, PALN, defCol } from './shop/index.js';
 import { skin, furnish, litter, prints, near } from './lands.js';
 import { WEAR, adorn, holdPose, wearMesh } from './wear.js';
+import { makeAlbum } from './album.js';
 import { BUGS, PLACES, PRIZES, bugMesh, found, makeBugs } from './bugs.js';
 import { land, turf, graze, thin } from './lush.js';
 import { PETS, petIds, petItem, hasPet, dressPet } from './pets.js';
@@ -449,8 +450,8 @@ const eul = s => s.replace(/([가-힣])」을/, (_, x) => x + '」' + ((x.charCo
 function advResults() {
   const { id, lv, got, stars, line } = AV, M = ADV[id], R = advOf(id), old = R.s[lv - 1], more = Math.max(0, stars - old) * 10, twice = id === today() && S.day !== dayKey() && stars > 0; R.s[lv - 1] = Math.max(old, stars); const up = stars > 0 && lv < 3 && R.lv === lv; if (up) R.lv++;
   const gift = stars >= 3 && !S.gift[id]; if (gift) { S.gift[id] = 1; S.store[M.gift] = (S.store[M.gift] || 0) + 1; } if (twice) S.day = dayKey(); const add = more + (twice ? got : 0); if (add) addStars(add); if (stars > 0) quest('adv', 1); const dy = AV.day && stars > 0 ? DY.solve() : ''; save();
-  modal(`<h2>${tr(['조금만 더 하면 돼요!', '해냈어요!', '정말 잘했어요!', '완벽해요!'][stars])}</h2><div class="tri">${[1, 2, 3].map(k => icon('star', k <= stars ? 'on' : '')).join('')}</div><div class="big">${icon('star', 'star')}${got + add}</div>${line ? `<p>${line}</p>` : ''}${dy}${twice ? `<p>${tr('오늘의 모험이라 별이 두 배예요!')}</p>` : ''}${gift ? `<img alt="" src="${thumb('d', M.gift)}"><p>${eul(tt`기념품 「${DECOS[M.gift][0]}」을 받았어요!`)}<br>${tr('마을 꾸미기 상자에 넣어 두었어요.')}</p>` : up && !gift ? `<p>${tt`${lv + 1}단계가 열렸어요!`}</p>` : ''}<div class="row"><button class="btn soft" data-k="home">${tr('집으로')}</button>${stars > 0 && lv < 3 ? `<button class="btn soft" data-k="again">${tr('다시')}</button><button class="btn" data-k="next">${tr('다음 단계')}</button>` : `<button class="btn" data-k="again">${tr('한 번 더')}</button>`}</div>${dy ? '' : nextCard(id)}`,
-    k => k === 'home' ? go(startHome) : k === 'try' ? tryNext(id) : go(() => startAdv(id, lv + (k === 'next')), id));
+  modal(`<h2>${tr(['조금만 더 하면 돼요!', '해냈어요!', '정말 잘했어요!', '완벽해요!'][stars])}</h2><div class="tri">${[1, 2, 3].map(k => icon('star', k <= stars ? 'on' : '')).join('')}</div><div class="big">${icon('star', 'star')}${got + add}</div>${line ? `<p>${line}</p>` : ''}${dy}${twice ? `<p>${tr('오늘의 모험이라 별이 두 배예요!')}</p>` : ''}${gift ? `<img alt="" src="${thumb('d', M.gift)}"><p>${eul(tt`기념품 「${DECOS[M.gift][0]}」을 받았어요!`)}<br>${tr('마을 꾸미기 상자에 넣어 두었어요.')}</p>` : up && !gift ? `<p>${tt`${lv + 1}단계가 열렸어요!`}</p>` : ''}<div class="row"><button class="btn soft" data-k="home">${tr('집으로')}</button>${stars > 0 && lv < 3 ? `<button class="btn soft" data-k="again">${tr('다시')}</button><button class="btn" data-k="next">${tr('다음 단계')}</button>` : `<button class="btn" data-k="again">${tr('한 번 더')}</button>`}</div>${dy ? '' : id === 'sea' && PH.teaser() || nextCard(id)}`,
+    k => k === 'home' ? go(startHome) : k === 'pho' ? toAlbum() : k === 'try' ? tryNext(id) : go(() => startAdv(id, lv + (k === 'next')), id));
 }
 // 다음에 해 볼 것: 끝없는 도전이 있는 모험이면 그것부터, 아니면 아직 안 해 본 모험
 const nextOf = id => !S.tale.at ? { tale: 1 } : END[id] && !S.end[id] ? { end: id } : { adv: Object.keys(ADV).find(k => !S.adv[k]?.s.some(Boolean)) };
@@ -536,7 +537,7 @@ function duoResults() {
 }
 function advCard(id) {
   const M = ADV[id], R = advOf(id); sfx.pop();
-  modal(`<h2>${M.name}</h2>${id === today() && S.day !== dayKey() ? `<p class="day">${tr('오늘의 모험! 별 두 배')}</p>` : ''}<p>${M.how}</p><div class="lvs">${[1, 2, 3].map(l => `<button class="btn ${l === R.lv ? '' : 'soft'}" data-k="${l}" ${l > R.lv ? 'disabled' : ''}>${tr(['쉬움', '보통', '어려움'][l - 1])}<span>${[1, 2, 3].map(k => icon('star', k <= R.s[l - 1] ? 'on' : '')).join('')}</span></button>`).join('')}</div>${S.gift[id] ? '' : `<p class="gift"><img alt="" src="${thumb('d', M.gift)}">${eul(tt`별 셋을 모으면 「${DECOS[M.gift][0]}」을 드려요`)}</p>`}${M.duo ? `<button class="btn sun" data-k="duo">${tr('한 화면에서 둘이 하기')}</button>` : ''}<button class="btn soft" data-k="x">${tr('다음에 할래요')}</button>`, k => { if (k === 'duo') duoCard(id); else if (k !== 'x') go(() => { closeSheet(); $('home').hidden = true; return startAdv(id, +k); }, id); });
+  modal(`<h2>${M.name}</h2>${id === today() && S.day !== dayKey() ? `<p class="day">${tr('오늘의 모험! 별 두 배')}</p>` : ''}<p>${M.how}</p><div class="lvs">${[1, 2, 3].map(l => `<button class="btn ${l === R.lv ? '' : 'soft'}" data-k="${l}" ${l > R.lv ? 'disabled' : ''}>${tr(['쉬움', '보통', '어려움'][l - 1])}<span>${[1, 2, 3].map(k => icon('star', k <= R.s[l - 1] ? 'on' : '')).join('')}</span></button>`).join('')}</div>${S.gift[id] ? '' : `<p class="gift"><img alt="" src="${thumb('d', M.gift)}">${eul(tt`별 셋을 모으면 「${DECOS[M.gift][0]}」을 드려요`)}</p>`}${id === 'sea' ? PH.teaser() : ''}${M.duo ? `<button class="btn sun" data-k="duo">${tr('한 화면에서 둘이 하기')}</button>` : ''}<button class="btn soft" data-k="x">${tr('다음에 할래요')}</button>`, k => { if (k === 'pho') { dexTab = 'pho'; openSheet('dex'); } else if (k === 'duo') duoCard(id); else if (k !== 'x') go(() => { closeSheet(); $('home').hidden = true; return startAdv(id, +k); }, id); });
 }
 
 /* ---------- 이야기책 ---------- */
@@ -673,6 +674,7 @@ function draw() {
   else if (sheet === 'room') { HS.tabs(); body.innerHTML = HS.html(); V.lazy(body); } else if (sheet === 'cook') { body.innerHTML = HS.cookHtml(); V.lazy(body); }
   else if (sheet === 'dex' && dexTab === 'bug') bugPage();
   else if (sheet === 'dex' && dexTab === 'sec') { dexTabs(); [$('sTitle').textContent, body.innerHTML] = X.page(); V.lazy(body); }
+  else if (sheet === 'dex' && dexTab === 'pho') { dexTabs(); [$('sTitle').textContent, body.innerHTML] = PH.page(); V.lazy(body); PH.prize(eul); }
   else if (sheet === 'dex') { dexTabs(); const all = Object.keys(ANIMALS), n = all.filter(k => S.dex[k]).length + all.filter(k => S.crown[k]).length; $('sTitle').textContent = tt`동물 도감 ${n}/${all.length * 2}`; body.innerHTML = [0, 1].map(c => all.map(k => { const on = c ? S.crown[k] : S.dex[k]; return `<button class="item ${on ? '' : 'lock'}" data-x="${k}:${c}"><img alt="" data-th="${k}|a${c ? '*' : ''}"><span></span></button>`; }).join('')).join(''); body.querySelectorAll('[data-x]').forEach(b => { const [k, c] = b.dataset.x.split(':'); b.lastChild.textContent = (+c ? S.crown[k] : S.dex[k]) ? (+c ? tt`왕관 ${ANIMALS[k].name}` : S.names[k] || ANIMALS[k].name) : '?'; }); V.lazy(body); }
   else if (sheet === 'mail') { fillMail(); body.innerHTML = S.mail.map((m, i) => `<article><img alt="" src="${thumb('a', m.who)}"><p>${mailText(m)}</p><div class="bar"><i style="width:${m.have / m.n * 100}%"></i><span>${m.have}/${m.n}</span></div>${m.have >= m.n ? `<button class="btn" data-m="${i}">${tr('선물 받기')} ${icon('star')}${m.r}</button>` : ''}</article>`).join(''); }
   else if (sheet === 'map' && mapTab === 'tale') { mapTabs(); body.innerHTML = talePage(); }
@@ -703,11 +705,11 @@ body.onclick = e => {
   else if (d.ch) { if (d.ch === 'day') DY.card(); else if (d.ch === 'book') { mapTab = 'tale'; sfx.pop(); draw(); body.scrollTop = 0; } else if (+d.ch <= S.tale.at) { sfx.pop(); taleGo(() => taleScene(+d.ch), +d.ch); } else { sfx.no(); hint('앞 장을 먼저 읽어 주세요.'); } }
   else if (d.a) advCard(d.a); else if (d.e) endCard(d.e); else if (d.w) duoCard(d.w);
   else if (d.m) { const m = S.mail[+d.m]; if (m && m.have >= m.n) { S.mail.splice(+d.m, 1); fillMail(); addStars(m.r); sfx.win(); mailDot(); draw(); } }
-  else if (d.bug) bugCard(d.bug); else if (d.sec) { sfx.pop(); X.card(d.sec); } else if (d.x) dexCard(...d.x.split(':')); else if (d.s) { if (+d.s < S.open) go(() => { closeSheet(); $('home').hidden = true; startStage(+d.s); }, +d.s); else { sfx.no(); hint('앞 마을을 먼저 도와주세요.'); } }
+  else if (d.bug) bugCard(d.bug); else if (d.pho) PH.card(d.pho); else if (d.sec) { sfx.pop(); X.card(d.sec); } else if (d.x) dexCard(...d.x.split(':')); else if (d.s) { if (+d.s < S.open) go(() => { closeSheet(); $('home').hidden = true; startStage(+d.s); }, +d.s); else { sfx.no(); hint('앞 마을을 먼저 도와주세요.'); } }
   save();
 };
 function pay(p) { if (S.stars < p) { sfx.no(); hint(tt`별이 ${p - S.stars}개 더 필요해요. 모험에서 모아 봐요!`); return false; } addStars(-p); return true; }
-let dexTab = 'animal'; const dexTabs = () => { $('sTabs').innerHTML = [['animal', '동물'], ['bug', '곤충'], ['sec', '비밀']].map(([k, n]) => `<button data-t="${k}" class="${k === dexTab ? 'on' : ''}">${tr(n)}</button>`).join(''); };
+let dexTab = 'animal'; const dexTabs = () => { $('sTabs').innerHTML = [['animal', '동물'], ['bug', '곤충'], ['sec', '비밀'], ['pho', '바다 사진']].map(([k, n]) => `<button data-t="${k}" class="${k === dexTab ? 'on' : ''}">${tr(n)}</button>`).join(''); };
 const placeName = w => w === 'home' ? tr('우리 마을') : STAGES[w].name;
 function bugPage() {
   dexTabs(); const n = found(S), next = PRIZES.find(q => q[1] > n), all = Object.keys(BUGS); $('sTitle').textContent = tt`곤충 도감 ${n}/${all.length}`;
@@ -717,6 +719,7 @@ function bugCard(k) {
   const [n, w, r, lv, , , say] = BUGS[k], c = S.bug[k]; if (!c) { sfx.pop(); return hint((w === 'home' ? tr('우리 마을에 가끔 놀러 와요.') : tt`${placeName(w)}에 살아요.` + (lv > 1 ? ' ' + tt`색을 ${lv - 1}번 되찾은 뒤에 나와요.` : '')) + (r === 3 ? ' ' + tr('아주 드물어요!') : ''), 4); } sfx.friend(3); const on = S.loose.includes(k);
   modal(`<img alt="" src="${thumb('b', k)}"><h2>${n}</h2><p>${say}</p><p>${placeName(w)} · ${tr(['', '자주 만나요', '가끔 만나요', '아주 드물어요'][r])} · ${tt`${c}번 만남`}</p><div class="row"><button class="btn soft" data-k="free">${tr(on ? '숲으로 보내기' : '우리 마을에 풀어 놓기')}</button><button class="btn" data-k="ok">${tr('좋아요')}</button></div>`, q => { if (q !== 'free') return; if (on) S.loose.splice(S.loose.indexOf(k), 1); else { S.loose.push(k); if (S.loose.length > 12) S.loose.shift(); } if (mode === 'home') B.free(); save(); draw(); });
 }
+const PH = makeAlbum({ S, $, icon, modal, sfx, hint, thumb, draw: () => { if (sheet) draw(); } }), toAlbum = () => go(() => { startHome(); dexTab = 'pho'; openSheet('dex'); });
 function dexCard(k, c) {
   c = +c; const on = c ? S.crown[k] : S.dex[k], st = STAGES.find(s => s.animals.includes(k)); if (!on) { sfx.pop(); return hint(tt`${st.name}에서 만날 수 있어요.`); } sfx.friend(3);
   modal(`<img alt="" src="${thumb('a', k, !!c)}"><h2>${c ? tt`왕관 ${ANIMALS[k].name}` : ANIMALS[k].name}</h2><p>${ANIMALS[k].say}</p><p>${tt`${st.name}에 살아요.`}</p>${c ? '' : `<input id="pet" maxlength="8" placeholder="${tr('이름을 지어 주세요')}" aria-label="${tr('이름')}" autocomplete="off">`}<div class="row">${c ? '' : `<button class="btn soft" data-k="pet">${tr('꾸며 주기')}</button>`}<button class="btn" data-k="ok">${tr('좋아요')}</button></div>`, q => { const v = $('pet')?.value.trim(); if ($('pet')) { if (v) S.names[k] = v; else delete S.names[k]; homeA.filter(a => a.kind === k).forEach(a => a.tag.textContent = v || ANIMALS[k].name); } save(); if (q === 'pet') { closeSheet(); petSheet(k); } else draw(); });
