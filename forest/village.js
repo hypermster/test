@@ -5,6 +5,7 @@ import { land } from './lush.js';
 import { META, SURF, lay, KINDS, byKind, RANKS, rankOf, newAt, PAL, PALN, defCol } from './shop/index.js';
 import { ride } from './adv/kit.js';
 import { tr } from './lang.js';
+import { ENDS } from './tale.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
 const LIVE = /^(carousel|balloon|g_ring|y_swing|y_round|y_ferris|h_rock|y_spring|w_tube)$/, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 // 앉거나 탈 수 있는 것 [높이, 앞으로, 이름, 옆으로 떨어진 자리들]
@@ -74,9 +75,10 @@ export function makeVillage(c) {
 
   /* ---------- 고르는 창 ---------- */
   function tabs() { const F = {}; for (const k in S.fresh) if (META[k]) F[META[k].t] = 1; $('sTabs').innerHTML = Object.entries(KINDS).map(([k, n]) => `<button data-t="${k}" class="${k === kind ? 'on' : ''} ${F[k] ? 'dot' : ''}">${tr(n)}</button>`).join(''); }
+  const has = adv => S.gift[adv] || (/^tale:/.test(adv) && S.tale.end[adv.slice(5)]);      // 받은 적이 있는 기념품
   function html() {
     const r = S.rank, p = points(), a = RANKS[r - 1], b = RANKS[r], g = ghost()?.k || brush?.k;
-    return (g ? '' : `<div class="rank"><b>${tr('마을 등급 {0}', r)}</b><div class="bar"><i style="width:${b ? clamp((p - a) / (b - a), 0, 1) * 100 : 100}%"></i><span>${b ? tr('다음 등급까지 {0}점', Math.max(1, b - p)) : tr('가장 높은 등급')}</span></div></div>`) + byKind(kind).map(k => { const [, price, , adv] = DECOS[k], lock = META[k].lv > r; return `<button class="item ${g === k ? 'on try' : ''} ${adv && !S.gift[adv] ? 'gift' : ''} ${lock ? 'far' : ''}" data-d="${k}"><img alt="" data-th="${k}" src="${BLANK}"><span>${nm(k)}</span>${lock ? `<small>${tr('등급 {0}에 열려요', META[k].lv)}</small>` : S.store[k] ? `<small>${tr('상자에 {0}개', S.store[k])}</small>` : adv ? `<small>${S.gift[adv] ? tr('마을에 있어요') : /^bug:/.test(adv) ? tr('곤충 도감 {0}/{1}', Object.keys(S.bug).length, adv.slice(4)) : /^sec:/.test(adv) ? tr('비밀 수첩 {0}/{1}', Object.keys(S.sec).length, adv.slice(4)) : tr('「{0}」 선물', tr(c.ADV[adv].name))}</small>` : `<small>${icon('star', 'star')}${price}</small>`}${S.fresh[k] && !lock ? `<em>${tr('새것')}</em>` : ''}</button>`; }).join('');
+    return (g ? '' : `<div class="rank"><b>${tr('마을 등급 {0}', r)}</b><div class="bar"><i style="width:${b ? clamp((p - a) / (b - a), 0, 1) * 100 : 100}%"></i><span>${b ? tr('다음 등급까지 {0}점', Math.max(1, b - p)) : tr('가장 높은 등급')}</span></div></div>`) + byKind(kind).map(k => { const [, price, , adv] = DECOS[k], lock = META[k].lv > r; return `<button class="item ${g === k ? 'on try' : ''} ${adv && !has(adv) ? 'gift' : ''} ${lock ? 'far' : ''}" data-d="${k}"><img alt="" data-th="${k}" src="${BLANK}"><span>${nm(k)}</span>${lock ? `<small>${tr('등급 {0}에 열려요', META[k].lv)}</small>` : S.store[k] ? `<small>${tr('상자에 {0}개', S.store[k])}</small>` : adv ? `<small>${has(adv) ? tr('마을에 있어요') : /^bug:/.test(adv) ? tr('곤충 도감 {0}/{1}', Object.keys(S.bug).length, adv.slice(4)) : /^sec:/.test(adv) ? tr('비밀 수첩 {0}/{1}', Object.keys(S.sec).length, adv.slice(4)) : /^tale:/.test(adv) ? tr('이야기책 선물') : tr('「{0}」 선물', tr(c.ADV[adv].name))}</small>` : `<small>${icon('star', 'star')}${price}</small>`}${S.fresh[k] && !lock ? `<em>${tr('새것')}</em>` : ''}</button>`; }).join('');
   }
   let job = 0; function lazy(body) { const L = [...body.querySelectorAll('[data-th]')], my = ++job; const go = () => { if (my !== job) return; const t0 = performance.now(); while (L.length && performance.now() - t0 < 14) { const e = L.shift(); const [k, t] = e.dataset.th.split('|'); e.src = thumb(t?.[0] || 'd', k, t?.[1] === '*'); } if (L.length) requestAnimationFrame(go); }; go(); }
   const swatch = (k, i) => META[k].cols?.length > 1 ? `<div class="sw">${META[k].cols.map((q, n) => `<button data-f="col:${n}" aria-label="${tr(PALN[PAL.indexOf(q)] || '색')} ${n + 1}" class="${(i ?? defCol(k)) === n ? 'on' : ''}" style="background:${q}"></button>`).join('')}</div>` : '';
@@ -103,7 +105,7 @@ export function makeVillage(c) {
   function choose(k) {
     delete S.fresh[k]; const lv = META[k].lv; if (lv > S.rank) { sfx.no(); return hint(tr('마을 등급 {0}이 되면 살 수 있어요. 모험을 하면 등급이 올라요!', lv)); }
     const was = ghost(), at = was && { x: was.x, z: was.z, r: was.r }; dropGhost(); if (was?.k === k || brush?.k === k) { brush = null; return; } brush = null; if (SURF[k]) { brush = { k, c: defCol(k), m: 'draw' }; select(-1); sfx.pop(); return; }
-    if (S.deco.length >= cap()) return hint(tr('마을이 가득 찼어요. 물건을 상자에 넣거나 등급을 올려 주세요.')); const adv = DECOS[k][3]; if (adv && !S.store[k]) { sfx.no(); return hint(S.gift[adv] ? tr('벌써 마을에 놓았어요!') : /^bug:/.test(adv) ? tr('곤충을 {0}가지 찾으면 드려요.', adv.slice(4)) : /^sec:/.test(adv) ? tr('마을의 비밀을 {0}가지 찾으면 드려요.', adv.slice(4)) : tr('깜짝 모험 「{0}」에서 별 셋을 받으면 드려요.', tr(c.ADV[adv].name))); }
+    if (S.deco.length >= cap()) return hint(tr('마을이 가득 찼어요. 물건을 상자에 넣거나 등급을 올려 주세요.')); const adv = DECOS[k][3]; if (adv && !S.store[k]) { sfx.no(); return hint(has(adv) ? tr('벌써 마을에 놓았어요!') : /^bug:/.test(adv) ? tr('곤충을 {0}가지 찾으면 드려요.', adv.slice(4)) : /^sec:/.test(adv) ? tr('마을의 비밀을 {0}가지 찾으면 드려요.', adv.slice(4)) : /^tale:/.test(adv) ? tr('이야기책에서 「{0}」 결말을 보면 드려요.', ENDS[adv.slice(5)].name) : tr('깜짝 모험 「{0}」에서 별 셋을 받으면 드려요.', tr(c.ADV[adv].name))); }
     let x = Math.round(pan.x), z = Math.round(pan.z) + 1; if (at) ({ x, z } = at); else for (let n = 0, R = radius() - 6; n < 80 && !(fits(x, z) && S.deco.every(q => Math.hypot(q.x - x, q.z - z) > (META[q.k]?.r || .4) + (META[k].r || .4) + .3)); n++) { const w = 1 + n * .09; x = Math.round(clamp(pan.x + rnd(-3, 3) * w, -R, R)); z = Math.round(clamp(pan.z + rnd(-2, 4) * w, -R, R)); }
     hold(k, x, z, at?.r || 0); look(x, z); sfx.pop();
   }
