@@ -3,6 +3,7 @@ import { light as lightly, Clay, SHAPES, life, lifeMat, MAT, ANIMALS, animalMesh
 import { PUZZLES, PNAME, SIGN, CRAVE } from './puzzles.js';
 import { sfx, music, pace, setSound, wakeSound } from './sound.js';
 import { ADV, END, MEDAL, load, today } from './adv.js';
+import { link, here as inLink, qrSvg } from './dare.js';
 import { CHAPTERS, ENDS, pipMesh } from './tale.js';
 import { makeVillage } from './village.js';
 import { META, KINDS, PALN, defCol } from './shop/index.js';
@@ -426,12 +427,12 @@ async function startAdv(id, lv = 1, end = null, two = null, tale = null) {      
     sky(col, near = 40, far = 78) { dome.visible = false; scene.background = new THREE.Color(col); scene.fog.color.set(col); V.fog = [near, far]; }, fall(col) { fall.visible = !!col; if (col) fall.material.color.set(col); }, fov(v) { cam.fov = v; cam.updateProjectionMatrix(); },
     cloud(x, y, z, s = 1) { const m = cloudMesh(); m.scale.setScalar(s); m.position.set(x, y, z); g.add(m); return m; },
     star(n = 1, mute = false) { if (end) { V.raw = (V.raw || 0) + n; const k = Math.floor(V.raw / 3) - V.got; if (k > 0) { addStars(k); V.got += k; } } else { addStars(n); V.got += n; } if (!mute) sfx.coin(); }, num(h) { if (V.num !== h) { const n = V.num?.length; $('advN').innerHTML = V.num = h; if (n !== h.length) fitMsg(); } }, hearts: (n, m = 3) => Array.from({ length: m }, (_, i) => icon('heart', i < n ? 'heart' : 'dim')).join(''), time(f) { const was = $('advT').hidden; $('advT').hidden = f == null; if (was !== $('advT').hidden) fitMsg(); $('advT').firstChild.style.width = clamp(f, 0, 1) * 100 + '%'; $('advT').classList.toggle('low', f < .2); },
-    two, tale, end: !!end, duel: !!duel && !!end, keep: (k, v) => { const o = S.box ??= {}; if (v !== undefined) { o[k] = v; save(); } return o[k]; }, seed: end?.seed ?? 1, aims: end?.aims || [], fmt: v => brief(id, v), pace, got: () => V.raw || 0, fill(f, hot) { this.time(f); $('advT').classList.toggle('fever', !!hot); $('advT').classList.add('fill'); },
+    two, tale, end: !!end, duel: !!duel && !!end, keep: (k, v) => { const o = S.box ??= {}; if (v !== undefined) { o[k] = v; save(); } return o[k]; }, seed: end?.seed ?? 1, aims: end?.aims || [], show: end?.show || null, fmt: v => brief(id, v), pace, got: () => V.raw || 0, fill(f, hot) { this.time(f); $('advT').classList.toggle('fever', !!hot); $('advT').classList.add('fill'); },
     // 놀이 기구 사진: 지금 장면을 다른 자리에서 한 장 찍어 그림으로 돌려준다
     photo(e, l, w, h, fv = 46) { const q = document.createElement('canvas'), k = new THREE.PerspectiveCamera(2 * Math.atan(Math.tan(fv * Math.PI / 360) * H / Math.min(W * h / w, H)) * 180 / Math.PI, W / H, .1, 200), s = renderer.domElement, z = Math.min(s.width / w, s.height / h); q.width = w * 2; q.height = h * 2; k.position.set(...e); k.lookAt(...l); renderer.render(scene, k); q.getContext('2d').drawImage(s, (s.width - w * z) / 2, (s.height - h * z) / 2, w * z, h * z, 0, 0, w * 2, h * 2); return q; },
     after(t, f) { V.timers.push({ t, f }); }, get over() { return V.over > 0; }, finish(n, line = '', sc) { if (V.over) return; V.over = .01; if (two) two.sc = sc; if (end) { V.score = n; music(-1); $('hud').hidden = true; return; } V.stars = clamp(Math.round(n), 0, 3); V.line = line; music(0); n > 0 ? sfx.win() : sfx.no(); $('hud').hidden = true; },
   };
-  hudFor('adv'); $('advN').innerHTML = V.num = ''; $('pAdv').hidden = false; $('throw').classList.toggle('off', !M.btn); $('tThrow').textContent = M.btn || ''; A = start(c); if (W < H && A.tall) c.fov(A.tall); else if (A.wide) c.fov(A.wide); music(M.song); snapCam(); document.body.classList.add('inadv'); document.body.classList.toggle('inend', !!end); document.body.classList.toggle('induo', !!two); document.body.classList.toggle('intale', !!tale?.done); if (tale?.pts != null && !tale.done) pal.start(tale.pts, g); if (two || tale?.done) $('msg').classList.add('off'); else hint(M.tip, 4); save();
+  hudFor('adv'); $('advN').innerHTML = V.num = ''; $('pAdv').hidden = false; $('throw').classList.toggle('off', !M.btn); $('tThrow').textContent = M.btn || ''; A = start(c); if (W < H && A.tall) c.fov(A.tall); else if (A.wide) c.fov(A.wide); music(M.song); snapCam(); document.body.classList.add('inadv'); document.body.classList.toggle('inend', !!end); document.body.classList.toggle('induo', !!two); document.body.classList.toggle('intale', !!tale?.done); if (tale?.pts != null && !tale.done) pal.start(tale.pts, g); if (two || tale?.done) $('msg').classList.add('off'); else hint(end?.show ? tr('친구가 지은 롤러코스터예요. 출발을 눌러 타 보세요!') : M.tip, 4); save();
 }
 function stepAdv(dt) {
   const V = AV; V.t += dt; if (hero.throwT > 0) hero.throwT = Math.max(0, hero.throwT - dt * 3.6); for (const q of V.timers.filter(q => (q.t -= dt) <= 0)) { V.timers.splice(V.timers.indexOf(q), 1); q.f(); if (AV !== V) return; }
@@ -450,20 +451,45 @@ function nextCard(id) { const n = nextOf(id); if (n.tale) return `<button class=
 function tryNext(id) { const n = nextOf(id); if (n.tale) taleGo(() => taleScene(0), 0); else if (n.end) go(() => startEnd(n.end), n.end); else go(() => startAdv(n.adv, 1), n.adv); }
 
 /* ---------- 끝없는 도전과 둘이 겨루기 ---------- */
-const UNIT = { cake: '{0}층', coaster: '{0}점' }, fmt = (id, v) => UNIT[id] ? tr(UNIT[id], v) : v + 'm', brief = (id, v) => UNIT[id] && !/ko|ja|zh/.test(lang()) ? '' + v : fmt(id, v), endOf = id => (S.end[id] ??= { best: 0, n: 0 }), medalOf = (id, v) => END[id].goal.filter(g => v >= g).length, PRIZE = [20, 40, 80, 150]; let duel = null;
+const UNIT = { cake: '{0}층', coaster: '{0}점' }, fmt = (id, v) => UNIT[id] ? tr(UNIT[id], v) : v + 'm', brief = (id, v) => UNIT[id] && !/ko|ja|zh/.test(lang()) ? '' + v : fmt(id, v), endOf = id => (S.end[id] ??= { best: 0, n: 0 }), medalOf = (id, v) => END[id].goal.filter(g => v >= g).length, PRIZE = [20, 40, 80, 150]; let duel = null, dare = null;
 const medals = (id, v, now = 0) => `<div class="medals">${END[id].goal.map((g, i) => `<div class="${v >= g ? 'on' : ''} ${i >= now && v >= g ? 'new' : ''}">${icon('medal', 'm' + (i + 1))}<small>${brief(id, g)}</small></div>`).join('')}</div>`;
-function startEnd(id) {
-  $('home').hidden = true; if (sheet) closeSheet(); $('home').hidden = true; const E = endOf(id), D = duel, had = medalOf(id, E.best); E.n++;
-  const aims = D ? D.turn ? [{ v: D.sc[D.who], name: D.names[D.who], me: !D.who }] : [] : [...END[id].goal.map((v, i) => ({ v, m: i + 1 })).filter(q => q.m > had), { v: E.best }];
-  return startAdv(id, 1, { seed: D ? D.seed : Math.random() * 1e9 | 0, aims: aims.filter(q => q.v > 0).sort((a, b) => a.v - b.v) });
+function startEnd(id, R = null) {      // R = 친구가 보낸 도전장
+  dare = duel ? null : R;   $('home').hidden = true; if (sheet) closeSheet(); $('home').hidden = true; const E = endOf(id), D = duel, had = medalOf(id, E.best); E.n++;
+  const aims = D ? D.turn ? [{ v: D.sc[D.who], name: D.names[D.who], me: !D.who }] : [] : R ? [{ v: R.ride ? 0 : R.sc, name: tr('친구') }] : [...END[id].goal.map((v, i) => ({ v, m: i + 1 })).filter(q => q.m > had), { v: E.best }];
+  return startAdv(id, 1, { seed: D ? D.seed : R ? R.seed : Math.random() * 1e9 | 0, show: R?.ride ? R.box : null, aims: aims.filter(q => q.v > 0).sort((a, b) => a.v - b.v) });
 }
 function endResults() {
-  const { id, got, score } = AV, E = endOf(id), was = E.best, had = medalOf(id, was), now = medalOf(id, score), D = duel, mine = !D || !(D.turn ? 1 - D.who : D.who); if (mine && score > was) E.best = score; quest('adv', 1); if (D) { save(); return duelNext(score); }
-  let prize = 0; for (let i = had; i < now; i++) prize += PRIZE[i]; if (prize) addStars(prize); save(); const best = score > was && was > 0, goal = END[id].goal[Math.max(now, had)], left = was - score; now > had || best ? sfx.win() : sfx.friend(1);
+  if (AV.end.show) return dareTurn();   const { id, got, score } = AV, E = endOf(id), was = E.best, had = medalOf(id, was), now = medalOf(id, score), D = duel, mine = !D || !(D.turn ? 1 - D.who : D.who); if (mine && score > was) E.best = score; quest('adv', 1); if (D) { save(); return duelNext(score); }
+  let prize = 0; for (let i = had; i < now; i++) prize += PRIZE[i]; if (prize) addStars(prize); save(); const best = score > was && was > 0, goal = END[id].goal[Math.max(now, had)], left = was - score; now > had || best ? sfx.win() : sfx.friend(1); const mineIs = { id, seed: AV.end.seed, sc: score, box: AV.c.made }; if (dare) return dareResults(mineIs, got + prize);
   const line = best ? tr(id === 'coaster' ? '지난 기록보다 {0} 더 두근거려요!' : '지난 기록보다 {0} 더 갔어요!', fmt(id, score - was)) : left > 0 && left <= was * .25 ? tr('아깝다! 최고 기록까지 {0} 남았어요.', fmt(id, left)) : goal ? tr('{0}까지 {1} 남았어요!', MEDAL[Math.max(now, had)], fmt(id, goal - score)) : was ? tr('내 최고 기록은 {0}!', fmt(id, was)) : '';
-  modal(`<h2>${best ? tr('신기록!') : now > had ? tr('{0}!', MEDAL[now - 1]) : tr(['잘했어요!', '한 번만 더 해 볼까요?', '점점 잘하고 있어요!'][E.n % 3])}</h2><div class="score ${best || now > had ? 'hot' : ''}">${brief(id, score)}</div>${medals(id, Math.max(score, was), had)}${line ? `<p>${line}</p>` : ''}<div class="big small">${icon('star', 'star')}${got + prize}</div><div class="row"><button class="btn soft" data-k="home">${tr('집으로')}</button><button class="btn soft" data-k="duel">${tr('둘이 겨루기')}</button><button class="btn wide" data-k="again">${tr('한 번 더!')}</button></div>`,
-    k => k === 'home' ? go(startHome) : k === 'duel' ? duelCard(id, () => modalAgain(id)) : flash(() => startEnd(id)));
+  const show = () => modal(`<h2>${best ? tr('신기록!') : now > had ? tr('{0}!', MEDAL[now - 1]) : tr(['잘했어요!', '한 번만 더 해 볼까요?', '점점 잘하고 있어요!'][E.n % 3])}</h2><div class="score ${best || now > had ? 'hot' : ''}">${brief(id, score)}</div>${medals(id, Math.max(score, was), had)}${line ? `<p>${line}</p>` : ''}<div class="big small">${icon('star', 'star')}${got + prize}</div><div class="row"><button class="btn soft" data-k="home">${tr('집으로')}</button><button class="btn soft" data-k="duel">${tr('둘이 겨루기')}</button>${score > 0 ? `<button class="btn sun" data-k="dare">${icon('share')}${tr('도전장 보내기')}</button>` : ''}<button class="btn wide" data-k="again">${tr('한 번 더!')}</button></div>`,
+    k => k === 'home' ? go(startHome) : k === 'duel' ? duelCard(id, show) : k === 'dare' ? dareCard(mineIs, show) : flash(() => startEnd(id))); show();
 }
+// 도전장: 기록과 길을 링크에 담아 보내면, 받은 친구가 똑같은 길에서 도전하고 답장을 보낼 수 있다
+const copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch { const a = document.createElement('textarea'); let ok = false; a.value = t; a.style.cssText = 'position:fixed;opacity:0;user-select:text;-webkit-user-select:text'; document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch { /* 막혀 있으면 글자를 보여 준다 */ } a.remove(); return ok; } };
+function dareCard(o, back, note = '', raw) {
+  const url = link(o), card = (n, r) => dareCard(o, back, n, r);
+  modal(`<h2>${tr('도전장 보내기')}</h2><p>${note || (o.box ? tr('친구가 내 롤러코스터를 타 보고 내 기록에 도전해요!') : tr('친구도 똑같은 길에서 내 기록에 도전해요!'))}</p><div class="dare">${qrSvg(url)}<span><b>${brief(o.id, o.sc)}</b>${raw ? `<i class="link">${url}</i>` : tr('옆에 있는 친구는 카메라로 비춰요.')}</span></div><div class="row"><button class="btn soft" data-k="x">${tr('돌아가기')}</button><button class="btn ${navigator.share ? 'soft' : ''}" data-k="copy">${tr('링크 복사')}</button>${navigator.share ? `<button class="btn wide send" data-k="send">${icon('share')}${tr('보내기')}</button>` : ''}</div>`,
+    k => { if (k === 'x') return back(); if (k === 'copy') return copy(url).then(ok => ok ? card(tr('링크를 복사했어요! 친구에게 붙여 넣어 주세요.')) : card(tr('이 링크를 친구에게 보내 주세요.'), true)); navigator.share({ title: tr('숲속 마을 구조대'), text: tr('「{0}」 내 기록은 {1}! 나를 이길 수 있어?', END[o.id].name, fmt(o.id, o.sc)), url }).catch(() => {}); card(); });
+}
+const rival = d => `<div class="score">${brief(d.id, d.sc)}<small>${tr('친구 기록')}</small></div>`, doneDare = d => { const L = S.dares ??= []; if (L.includes(d.code)) return false; L.push(d.code); if (L.length > 40) L.shift(); return true; };
+function dareIn(d) {
+  const M = END[d.id], play = ride => go(() => startEnd(d.id, { ...d, ride }), d.id); sfx.friend(3);
+  modal(`<h2>${tr('도전장이 왔어요!')}</h2><div class="dare come"><img alt="" src="assets/adv_${d.id}.jpg"><span>${M.name}<b>${brief(d.id, d.sc)}</b><small>${tr('친구 기록')}</small></span></div><div class="row"><button class="btn soft" data-k="x">${tr('다음에 할래요')}</button>${d.box ? `<button class="btn sun" data-k="ride">${tr('친구 롤러코스터 타 보기')}</button>` : ''}<button class="btn ${d.box ? 'wide' : ''}" data-k="go">${tr('도전!')}</button></div>`, k => { if (k !== 'x') return play(k === 'ride'); doneDare(d); save(); });
+}
+function dareTurn() { const d = dare; sfx.friend(3); modal(`<h2>${tr('재미있었나요?')}</h2><p>${tr('이제 내 차례예요! 더 두근거리는 롤러코스터를 지어 봐요.')}</p>${rival(d)}<div class="row"><button class="btn soft" data-k="home">${tr('집으로')}</button><button class="btn" data-k="go">${tr('도전!')}</button></div>`, k => k === 'go' ? flash(() => startEnd(d.id, { ...d, ride: false })) : go(startHome)); }
+function dareResults(o, got) {
+  const d = dare, w = Math.sign(o.sc - d.sc), first = w > 0 && doneDare(d); if (first) { addStars(30); got += 30; } save(); w > 0 ? sfx.win() : 0;
+  const show = () => modal(`<h2>${w > 0 ? tr('도전 성공!') : w ? tr('조금만 더!') : tr('비겼어요!')}</h2><div class="vs">${[[tr('나'), o.sc, w > 0], [tr('친구'), d.sc, w < 0]].map(([n, v, on]) => `<div class="${on ? 'on' : ''}">${icon('crown')}<span>${n}</span><b>${brief(o.id, v)}</b></div>`).join('')}</div>${w ? `<p>${tr('{0} 차이!', fmt(o.id, Math.abs(o.sc - d.sc)))}</p>` : ''}<div class="big small">${icon('star', 'star')}${got}</div><div class="row"><button class="btn soft" data-k="home">${tr('집으로')}</button>${w > 0 ? `<button class="btn soft" data-k="again">${tr('한 번 더!')}</button><button class="btn wide" data-k="dare">${icon('share')}${tr('답장 보내기')}</button>` : `${o.sc > 0 ? `<button class="btn soft" data-k="dare">${icon('share')}${tr('답장 보내기')}</button>` : ''}<button class="btn wide" data-k="again">${tr('한 번 더!')}</button>`}</div>`,
+    k => k === 'home' ? go(startHome) : k === 'dare' ? dareCard(o, show) : flash(() => startEnd(d.id, { ...d, ride: false }))); show();
+}
+// 링크로 들어왔을 때. 새로고침이면 이미 끝낸 도전장은 다시 보여 주지 않는다
+let dcode = location.hash; const isDare = () => location.hash.startsWith('#d=');
+function dareOpen(again) {
+  if (!isDare()) return; const d = inLink(), f = () => d ? dareIn(d) : modal(`<h2>${tr('도전장이 왔어요!')}</h2><p>${tr('그런데 링크가 조금 잘렸어요. 친구에게 다시 보내 달라고 해 주세요.')}</p><button class="btn" data-k="ok">${tr('좋아요')}</button>`, () => { });
+  if (again && (!d || S.dares?.includes(d.code))) return; paused = false; if (sheet) closeSheet(); mode === 'home' ? f() : go(() => { startHome(); f(); });
+}
+addEventListener('hashchange', () => { if (dcode === location.hash) return; dcode = location.hash; dareOpen(); });
 const modalAgain = id => modal(`<h2>${END[id].name}</h2><div class="row"><button class="btn soft" data-k="home">${tr('집으로')}</button><button class="btn" data-k="again">${tr('한 번 더!')}</button></div>`, k => k === 'home' ? go(startHome) : flash(() => startEnd(id)));
 function endCard(id) {
   const M = END[id], E = S.end[id]; sfx.pop();
@@ -537,7 +563,7 @@ const HOME = { name: 'home', ground: '#a6da7c', ground2: '#90cc68', path: '#f7e6
 let homeA = [], HR = 17;
 let wood = null;
 function startHome() {
-  duel = null;   V.rankUp(); HR = V.radius(); leaveAdv(); G = null; clearWorld(); lookOf(HOME); life.uSpots.value[0].set(0, 0, 120); mode = 'home'; hero.x = 0; hero.z = 4.5; hero.a = 0; hero.sp = 0; hero.throwT = 0; trail.length = 0; trail.push({ x: 0, z: 0 });
+  duel = dare = null;   V.rankUp(); HR = V.radius(); leaveAdv(); G = null; clearWorld(); lookOf(HOME); life.uSpots.value[0].set(0, 0, 120); mode = 'home'; hero.x = 0; hero.z = 4.5; hero.a = 0; hero.sp = 0; hero.throwT = 0; trail.length = 0; trail.push({ x: 0, z: 0 });
   const h = mesh(G3('house', () => houseGeo('#fff3df', '#ff8f7a'))); h.scale.setScalar(1.55); h.position.set(0, 0, -4.5); world.add(h);
   ground(HOME, [[0, -2, 0, 4, 0, 16]], [{ x: 0, z: 3, r: 3 }], HR);
   settle([[0, -4.5, 4.2, 0, .5], ...[-1.5, 0, 1.5].map(x => [x, -4.6, 2.6, 1.5, .2])]);
@@ -692,7 +718,7 @@ function back() {
   if (sheet !== null) closeSheet(); else if (G?.dream) leaveDream(false); else if (mode === 'room') goOut(); else if (mode !== 'home') pause(); else return false; return true;
 }
 let armed = false; const inside = () => !$('modal').hidden || sheet !== null || mode !== 'home', arm = () => { if (!armed && inside()) try { history.pushState({ forest: 1 }, ''); armed = true; } catch { /* 다른 쪽 안에 들어 있을 때 */ } };
-document.addEventListener('click', () => setTimeout(arm)); addEventListener('popstate', () => { if (!armed) return; armed = false; if (back()) setTimeout(arm); else history.back(); });
+document.addEventListener('click', () => setTimeout(arm)); addEventListener('popstate', () => { if (!armed) return; armed = false; if (dcode !== location.hash) return; if (back()) setTimeout(arm); else history.back(); });
 function pause() { if (inHome() || G?.end || AV?.over) return; paused = true; dropStick(); btnFire = false; modal(`<h2>${tr('잠깐 쉬는 중')}</h2><p>${tr('모은 별은 그대로 남아 있어요.')}</p><div class="row"><button class="btn soft" data-k="home">${tr('집으로')}</button><button class="btn" data-k="on">${tr('계속하기')}</button></div>`, k => { paused = false; if (k === 'home') { save(); go(startHome); } }); }
 // 전체 화면 단추가 없는 아이폰에서는 홈 화면에 추가하는 방법을 알려 준다 (이미 홈 화면에서 열었거나 다른 쪽 안에 들어 있으면 필요 없다)
 const FULL = !!document.documentElement.requestFullscreen, PHONE = /iP(hone|od|ad)/.test(navigator.userAgent) && !navigator.standalone && self === top;
@@ -749,11 +775,11 @@ const V = makeVillage({ S, $, hero, hint, sfx, burst, save, icon, thumb, modal, 
 const X = makeSecrets({ S, $, hero, hint, sfx, burst, save, thumb, bubble, putTag, addStars, modal, project, groundAt, cam, turn, goto, jump, petBtn, village: V, world: () => world, sheet: () => sheet, homeA: () => homeA, radius: () => HR, ray: e => { ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); return ray.ray; } });
 const B = makeBugs({ S, $, hero, hint, sfx, burst, save, thumb, bubble, putTag, addStars, quest, world: () => world });
 const HS = makeHouse({ S, $, hero, hint, sfx, burst, save, icon, thumb, modal, input, project, groundAt, cam, sun, fall, Clay, G3, turn, goto, jump, bubble, putTag, addStars, pay, draw, foot, openSheet, closeSheet, addAnimal, drawAnimal, moveHero, loaded, need, world: () => world, sheet: () => sheet, exit: () => goOut(), ray: e => { ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); return ray.ray; } });
-dress(); soundUi(); addStars(0); startHome(); requestAnimationFrame(frame); Promise.race([ready(), new Promise(k => setTimeout(k, 6000))]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off')))).then(behind);
+dress(); soundUi(); addStars(0); startHome(); requestAnimationFrame(frame); Promise.race([ready(), new Promise(k => setTimeout(k, 6000))]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => $('fade').classList.add('off')))).then(() => { dareOpen(performance.getEntriesByType?.('navigation')[0]?.type !== 'navigate'); return behind(); });
 /* 첫 화면에는 주인공만 있으면 되니, 동물과 옷은 집에서 노는 동안 뒤에서 셋씩 받아 둔다 */
 async function behind() {
   const rest = () => new Promise(k => window.requestIdleCallback ? requestIdleCallback(k, { timeout: 400 }) : setTimeout(k, 60)), all = async L => { L = [...L]; await Promise.all([0, 1, 2].map(async () => { while (L.length) { const k = L.shift(); await need([k]); tex(k); await rest(); } })); };
   await all(new Set([...STAGES[Math.min(4, S.open - 1)].animals, 'cloud_bad', 'cloud_good', 'tree', ...CAST])); keepOffline(); if (!navigator.connection?.saveData) await all(Object.values(PIC));
 }
 function keepOffline() { if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {}); }
-const later = f => (...a) => loaded(CAST) ? f(...a) : need(CAST).then(() => f(...a)); window.__game = { MISS, taleScene: later(taleScene), tale2: later(tale2), taleBook, pal, need, loaded, CAST, setLang, get G() { return G; }, get A() { return A; }, get AV() { return AV; }, ADV, startAdv: later(startAdv), startEnd: later(startEnd), END, get duel() { return duel; }, duelCard, go, dress, body, V, B, BUGS, META, get paused() { return paused; }, S, hero, input, keys, startStage: later(startStage), startHome, openSheet, closeSheet, update, addStars, thumb, renderer, cam, startRoom: later(startRoom), HS, enterDream, leaveDream, useItem, gridGo, dreamHelp, dreamTap, X, SECRETS, PETS, petSheet, get homeA() { return homeA; }, get homeWood() { return wood?.trees; }, get homeFlowers() { return wood?.flowers; }, get muse() { return muse; }, get sheet() { return sheet; }, fast(v) { __fast = v; } };
+const later = f => (...a) => loaded(CAST) ? f(...a) : need(CAST).then(() => f(...a)); window.__game = { MISS, taleScene: later(taleScene), tale2: later(tale2), taleBook, pal, need, loaded, CAST, setLang, get G() { return G; }, get A() { return A; }, get AV() { return AV; }, ADV, startAdv: later(startAdv), startEnd: later(startEnd), END, get duel() { return duel; }, duelCard, get dare() { return dare; }, dareCard, dareIn, go, dress, body, V, B, BUGS, META, get paused() { return paused; }, S, hero, input, keys, startStage: later(startStage), startHome, openSheet, closeSheet, update, addStars, thumb, renderer, cam, startRoom: later(startRoom), HS, enterDream, leaveDream, useItem, gridGo, dreamHelp, dreamTap, X, SECRETS, PETS, petSheet, get homeA() { return homeA; }, get homeWood() { return wood?.trees; }, get homeFlowers() { return wood?.flowers; }, get muse() { return muse; }, get sheet() { return sheet; }, fast(v) { __fast = v; } };
