@@ -2,7 +2,7 @@
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, pick, clamp, mix, RAIN, many, solid, decoMesh, TREES, tr } from './kit.js';
 import { houseGeo } from '../models.js';
 import { lang } from '../lang.js';
-import { CHAPTERS, pipMesh, pieceGeo, halo } from '../tale.js';
+import { CHAPTERS, pipMesh, pieceGeo, wearPin, halo } from '../tale.js';
 import { whaleMesh } from './whale.js';
 
 /* ---------- 이야기 ---------- */
@@ -140,8 +140,8 @@ export default function start(c) {
   const s = { def, spot: {} }; SETS[def.set](c, s); Object.assign(h, { x: -1.8, z: 1.35, a: 2.4, y: 0, sp: 0 }); if (def.far) h.x = -.95, h.z = 2; if (Q.id === '6b') h.x = -1.5; const hx = h.x; let hTo = hx;
   for (const [k, x, z, a = 0, how] of def.cast) {
     const q = act[k] = { k, x, z, a, y: 0, h: .95, size: 1, talk: 0, hop: 0 };
-    if (k === 'pip' || k === 'star') { const P = q.P = pipMesh(k === 'star' ? 5 : Q.pts, k === 'pip' ? p.wear : ''); q.m = P.g; pips.push(P); if (k === 'star') { q.scale = 2.5; q.size = 1.9; q.h = 2; P.mat.color.set('#ffe9f2'); } else q.h = .75; c.g.add(P.g); }
-    else if (k === 'rumble' || k === 'mum') { q.cloud = true; q.scale = k === 'mum' ? 3 : .72; q.m = c.cloud(0, 0, 0, q.scale); q.y = k === 'mum' ? 2.6 : 1.05; q.h = 0; q.size = k === 'mum' ? 2 : 1; if (Q.id[0] === '5') c.mood(q.m, true); else c.smile(q.m); if (Q.id[0] === '5') { q.held = lightBit(q); } }
+    if (k === 'pip' || k === 'star') { const P = q.P = pipMesh(k === 'star' ? 5 : Q.pts, k === 'pip' ? p.wear : 'mom'); q.m = P.g; pips.push(P); if (k === 'star') { q.scale = 2.5; q.size = 1.9; q.h = 2; P.mat.color.set('#ffe9f2'); } else q.h = .75; c.g.add(P.g); }
+    else if (k === 'rumble' || k === 'mum') { q.cloud = true; q.scale = k === 'mum' ? 3 : .72; q.m = c.cloud(0, 0, 0, q.scale); if (k === 'mum') wearPin(q.m); q.y = k === 'mum' ? 2.6 : 1.05; q.h = 0; q.size = k === 'mum' ? 2 : 1; if (Q.id[0] === '5') c.mood(q.m, true); else c.smile(q.m); if (Q.id[0] === '5') { q.held = lightBit(q); } }
     else { q.an = c.animal(k, x, z); q.an.a = a; q.m = q.an.m; if (how === 'sleep') { q.sleep = true; q.an.tilt = .16; q.held = lightBit(q); } }
     if (def.hide?.includes(k)) q.m.visible = false;
   }
@@ -195,7 +195,7 @@ export default function start(c) {
       const spk = cur?.q || focus; c.turn(h, spk && spk !== act.whale ? Math.atan2(spk.x - h.x, spk.z - h.z) : 2.6, dt * 5);
       for (const k in act) {
         const q = act[k]; if (q.still) continue; q.talk = Math.max(0, (q.talk || 0) - dt); q.shake = Math.max(0, (q.shake || 0) - dt); q.cry = Math.max(0, (q.cry || 0) - dt); const sh = q.shake > 0 ? Math.sin(T * 60) * .05 : 0;
-        if (q.cry > 0 && Math.random() < dt * 9) c.spark({ k: 'drop', x: q.x + rnd(-.3, .3), y: q.y + q.h + (q.cloud ? -.1 : 0), z: q.z + .45, vx: rnd(-.6, .6), vy: 1, g: 6, s: .12, l: .7, c: '#8fd0f5' });
+        if (q.cry > 0 && Math.random() < dt * 9) c.spark({ k: 'drop', x: q.x + rnd(-.3, .3), y: q.y + q.h + (q.cloud ? .12 : 0), z: q.z + (q.cloud ? 1.35 : .45), vx: rnd(-.6, .6), vy: 1, g: 6, s: .12, l: .7, c: q.cloud ? '#5aa8e8' : '#8fd0f5' });
         if (q.whale) { q.t += dt; q.whale.move(T); const e = 1 - Math.exp(-q.t * 1.3); q.m.position.set(Math.sin(T * .3) * .8, mix(-9, 5.6, e) + Math.sin(T * .9) * .3, q.z); q.m.rotation.set(.1, Math.PI - .42 + Math.sin(T * .4) * .06, 0, 'YXZ'); continue; }
         if (q.P) { let x = q.x, y = q.y, z = q.z; if (q.up) { q.up += dt; const e = q.up * q.up; y += e * 1.2; z -= e * 1.4; q.P.spin = .2; if (Math.random() < dt * 22) c.spark({ x: x + rnd(-.3, .3), y: y + .3, z, vy: -1, s: .16, l: .9, c: pick(RAIN) }); } if (q.ride) { const r = q.ride; x = r.x; y = r.m.position.y + .32; z = r.z; } q.P.step(dt); q.m.position.set(x + sh, y + (k === 'star' ? .5 + Math.sin(T * 1.1) * .12 : 0), z); q.m.rotation.y = q.a; q.m.scale.setScalar(q.scale || 1); q.top = y; continue; }
         if (q.cloud) { if (q.vh) { q.vh -= 13 * dt; q.hop = Math.max(0, q.hop + q.vh * dt); if (!q.hop) q.vh = 0; } const w = 1 + (q.talk > 0 ? Math.sin(T * 18) * .035 : 0); q.m.position.set(q.x + sh, q.y + q.hop + Math.sin(T * 1.6 + q.x) * .08, q.z); q.m.rotation.y = q.a; q.m.scale.set(q.scale * (2 - w), q.scale * w, q.scale); continue; }
@@ -205,7 +205,7 @@ export default function start(c) {
         const b = bits[i]; b.t += dt; b.rotation.y = b.t * 2;
         if (b.go) { b.go += dt; const P = act.pip, k = Math.min(1, b.go / 1.5), e = k * k * (3 - 2 * k), r = (1 - e) * 1.1, a = k * 9; V.set(P.x, P.y + .6, P.z + .2); b.position.lerpVectors(b.from, V, e); b.position.x += Math.cos(a) * r * k; b.position.y += Math.sin(k * 3.14) * .9; b.position.z += Math.sin(a) * r * k; if (Math.random() < dt * 30) c.spark({ x: b.position.x, y: b.position.y, z: b.position.z, vy: -.6, s: .13, l: .7, c: pick(['#ffd24a', '#fff2b0']) }); if (k === 1) { bits.splice(i, 1); drop(b); const n = P.P.n + 1; P.P.set(n); jump(P); P.P.wave = 1.2; c.sfx.bloom(); c.sfx.cheer(); c.burst(P.x, .9, P.z + .2, 28, 'star', ['#ffd24a', '#fff2b0', '#ffffff'], 5, .22); h.cheer = 1.6; } continue; }
         if (b.rise) { b.rise += dt; b.position.y += b.rise * dt * 9; b.position.x -= dt * 2; if (b.rise > 2) { bits.splice(i, 1); drop(b); } continue; }
-        const q = b.q; if (q) b.position.set(q.x - (q.sleep ? .35 : .05), q.sleep ? .28 : q.cloud ? q.m.position.y - .38 : .5, q.z + (q.cloud ? .85 : .72)); else if (b.at) b.position.set(b.at[0], b.at[1] + Math.sin(b.t * 2) * .06, b.at[2]);
+        const q = b.q; if (q) b.position.set(q.x - (q.sleep ? .35 : .05), q.sleep ? .28 : q.cloud ? q.m.position.y - .5 : .5, q.z + (q.cloud ? 1.2 : .72)); else if (b.at) b.position.set(b.at[0], b.at[1] + Math.sin(b.t * 2) * .06, b.at[2]);
       }
       if (meteor) { const M = meteor; M.t += dt; const k = Math.min(1, M.t / 1.35); M.g.position.set(mix(-11, 0, k), mix(17, .3, k * k), mix(-26, .1, k)); M.g.rotation.z = T * 14; M.g.children[0].scale.setScalar(.5); c.spark({ x: M.g.position.x, y: M.g.position.y, z: M.g.position.z, s: .3, l: .9, c: pick(['#ffd24a', '#fff2b0', '#ffffff']) }); if (k === 1) { c.g.remove(M.g); M.g.children[1].material.dispose(); meteor = null; c.sfx.crash(); flashT = .35; zoom = 1; c.burst(0, .4, .1, 30, 'star', ['#ffd24a', '#fff2b0'], 6, .24); } }
       flashT = Math.max(0, flashT - dt); zoom = Math.max(0, zoom - dt * 1.4); bg.style.background = flashT > 0 ? `rgba(255,255,240,${(flashT * 1.5).toFixed(2)})` : '';

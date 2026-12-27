@@ -1,6 +1,6 @@
 // 이야기책 「꼬마 별 콩이」: 장 목록과 콩이의 모양. 말하는 장면은 adv/tale.js에 있다.
 import * as THREE from './vendor/three.module.min.js';
-import { Clay, prim } from './models.js';
+import { Clay, prim, MAT } from './models.js';
 // adv = 그 장에서 하는 모험, tip = 이야기 속에서 할 일
 export const CHAPTERS = [
   { name: '쿵! 떨어진 별', adv: 'night', tip: '숨은 친구들이 빛 조각을 봤대요. 모두 찾아봐요!', line: '밤하늘에서 이상한 게 떨어졌어요' },
@@ -25,16 +25,21 @@ let glowT = null; const glow = () => { if (!glowT) { const c = document.createEl
 export function halo(s, op = .7) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.scale.setScalar(s); return m; }
 // 빛 조각을 찾는 차례: 오른팔, 왼팔, 오른다리, 왼다리, 머리 끝
 const AT = [[1, .1, -1.32], [-1, .1, 1.32], [.62, -.72, -2.53], [-.62, -.72, 2.53], [0, 1, 0]];
+// 엄마 구름의 꽃 장식
+const PIN = [-.33, .6, .56]; const pinGeo = () => geo('pin', () => { const q = new Clay(); for (const [x, y, z, s, a] of [[0, 0, .05, 1, '#ff8fb0'], [-.21, -.06, 0, .78, '#fff3c0'], [.2, -.02, .16, .74, '#c9a8f5']]) { for (let i = 0; i < 5; i++) { const t = i * 1.2566 + x; q.add('ball', a, [x + Math.cos(t) * .1 * s, y + Math.sin(t) * .1 * s, z], [.078 * s, .078 * s, .04 * s]); } q.add('ball', a === '#fff3c0' ? '#ffb04d' : '#ffd24a', [x, y, z + .035 * s], [.05 * s, .05 * s, .035 * s]); } q.add('ball', '#8fcf7a', [-.36, -.1, -.03], [.1, .05, .025], [0, 0, .4]).add('ball', '#8fcf7a', [.34, -.07, .15], [.1, .05, .025], [0, 0, -.5]); return q.build(); });
+export const wearPin = m => { const q = new THREE.Mesh(pinGeo(), MAT.soft); q.position.set(...PIN); q.rotation.set(-.35, 0, .3); q.name = 'pin'; m.add(q); };
 export function pipMesh(n = 0, wear = '') {
   const g = new THREE.Group(), b = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#a07c2c' }), dull = new THREE.Color('#f0e6cf'), full = new THREE.Color('#ffffff'), Y0 = .46; g.add(b); b.position.y = Y0; mat.userData.pip = true;
   const add = (q, p) => { const m = new THREE.Mesh(q, mat); m.castShadow = true; (p || b).add(m); return m; };
   add(geo('pipB', () => new Clay().add(new THREE.SphereGeometry(1, 28, 20), '#ffe88a', [0, 0, 0], [.46, .45, .4]).build()));
-  const face = new THREE.Group(); face.position.y = .045; b.add(face);
+  const face = new THREE.Group(); face.position.y = wear === 'hat' ? .01 : .045; b.add(face);
   const eyes = add(geo('pipE', () => new Clay().pair('ball', '#3a2a33', [.155, 0, .362], [.05, .072, .035]).pair('mini', '#ffffff', [.142, .026, .392], [.018, .022, .012]).build()), face); eyes.position.y = .045; add(geo('pipC', () => new Clay().pair('ball', '#ff9fb4', [.255, -.065, .3], [.07, .045, .04], [0, .6, 0]).build()), face);
-  const grin = add(geo('pipM', () => new Clay().add('smile', '#a4564f', [0, 0, .378], [.055, .055, .06], [0, 0, Math.PI]).build()), face), oh = add(geo('pipO', () => new Clay().add('ball', '#a4564f', [0, -.03, .372], [.05, .06, .03]).build()), face); grin.position.y = oh.position.y = -.075;
+  const grin = add(geo('pipM', () => new Clay().add('smile', '#9a4a48', [0, 0, .402], [.078, .07, .07], [0, 0, Math.PI]).build()), face), oh = add(geo('pipO', () => new Clay().add('ball', '#9a4a48', [0, -.025, .384], [.052, .062, .034]).build()), face); grin.position.y = oh.position.y = -.075;
   const limb = AT.map(([x, y, a]) => { const q = new THREE.Group(); q.position.set(x * .31, y * .31, 0); q.rotation.z = a; q.userData.a = a; add(spike(), q); b.add(q); return q; });
   if (wear === 'scarf') add(geo('pipS', () => new Clay().add(new THREE.TorusGeometry(.385, .075, 9, 26), '#ff7f9c', [0, -.22, .01], [1, .9, 1.1], [1.5708, 0, 0]).add('ball', '#ff9db3', [.2, -.24, .36], [.085, .085, .06]).add('box', '#ff7f9c', [.235, -.4, .385], [.13, .26, .05], [-.12, 0, .18]).add('box', '#fff0f3', [.255, -.48, .4], [.135, .05, .055], [-.12, 0, .18]).build()));
-  if (wear === 'hat') add(geo('pipH', () => new Clay().add('dome', '#6fa8e8', [0, .16, -.02], [.44, .36, .41]).add(new THREE.TorusGeometry(.405, .085, 9, 26), '#ffffff', [0, .19, -.02], [1, .95, .9], [1.5708, 0, 0]).add('ball', '#ffffff', [.3, .42, -.02], [.11, .11, .11]).build()));
+  if (wear === 'hat') add(geo('pipH', () => new Clay().add('dome', '#6fa8e8', [0, .235, -.045], [.4, .36, .38], [-.2, 0, 0]).add(new THREE.TorusGeometry(.362, .078, 10, 32), '#ffffff', [0, .262, -.035], [1, .97, .9], [1.3708, 0, 0]).add('ball', '#ffffff', [.23, .53, -.09], [.105, .105, .105]).build()));
+  // 엄마 별: 속눈썹, 리본, 진주 목걸이
+  if (wear === 'mom') { add(geo('pipL', () => { const q = new Clay(); for (const e of [-1, 1]) for (const [x, y, a] of [[.212, .022, -1.35], [.206, .052, -1]]) q.add('lo', '#3a2a33', [x * e, y, .37], [.012, .034, .012], [0, 0, a * e]); return q.build(); }), face).position.y = .045; add(geo('pipR', () => { const q = new Clay().pair('ball', '#ff8fb0', [.09, 0, 0], [.095, .07, .04], [0, 0, .35]).add('ball', '#ff6f98', [0, 0, .015], [.04, .045, .04]); return q.build(); })).position.set(.17, .36, .27); add(geo('pipN', () => { const q = new Clay(); for (let i = 0; i < 11; i++) { const a = (i - 5) * .21; q.add('lo', i === 5 ? '#ff9fc0' : '#ffffff', [Math.sin(a) * .4, -.25 - Math.cos(a) * .05 + .02, Math.cos(a) * .36], i === 5 ? .042 : .03); } return q.build(); })); }
   const hl = halo(2.6); hl.position.y = Y0; g.add(hl); const P = { g, b, limb, n: 0, t: 0, walk: 0, wave: 0, talk: 0, cry: 0, spin: 0, sq: 0, vh: 0, hop: 0, mat };
   P.set = k => { P.n = k; limb.forEach((q, i) => { q.visible = i < k; }); mat.color.copy(dull).lerp(full, k / 5); mat.emissiveIntensity = .5 + k * .05; hl.material.opacity = .2 + k * .11; hl.scale.setScalar(1.7 + k * .28); }; P.set(n);
   P.jump = (v = 4.4) => { P.vh = v; P.hop = .01; };

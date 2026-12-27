@@ -1,5 +1,6 @@
 // 하늘 고래: 고래 등 위를 뛰어다니면 그쪽으로 고래가 기울며 날아간다. 별 물결을 모아 노래를 부르면 먹구름이 웃는다.
 // 마지막에는 아기를 잃어버린 큰 폭풍 구름을 노래로 달랜다.
+import { wearPin } from '../tale.js';
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, many, shout, count, plain, TREES, tr } from './kit.js';
 const A = 4.7, B = 3, C = 9.4;                                       // 몸통 반지름: 옆, 위아래, 앞뒤
 export const backY = (x, z) => B * Math.sqrt(Math.max(.05, 1 - (x / A) ** 2 - (z / C) ** 2)) - B;      // 등 높이 (가운데가 0)
@@ -51,7 +52,7 @@ export default function start(c) {
   // 벼락 자리
   const spotG = new THREE.CircleGeometry(1, 30), spots = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(spotG, new THREE.MeshBasicMaterial({ color: '#ffe14a', transparent: true, opacity: .5, depthWrite: false, depthTest: false })), z = new THREE.Mesh(new THREE.CylinderGeometry(.22, .5, 16, 7), new THREE.MeshBasicMaterial({ color: '#fff6b0', transparent: true, fog: false })); m.rotation.x = -1.5708; m.renderOrder = 6; z.position.y = 8; m.visible = z.visible = false; m.userData.own = z.userData.own = true; W.add(m, z); return { m, z, t: 9, hit: true, x: 0, zz: 0 }; });
   const wait = count(c, tr('날아라, 고래야!')), crew = []; let s = 0, x = 0, vx = 0, y = 0, song = 0, life = LIFE, inv = 0, shake = 0, sung = 0, sang = 0, got = 0, done = 0, intro = 0, boss = 0, bt = 0, zap = 2, mood2 = 0, tip = 0, fired = false, seed = 0, orbit = 2.5, saved = 0; Object.assign(h, { x: 0, y: 0, z: 1, a: Math.PI });
-  const mum = c.cloud(0, 6, -400, 7.5); c.mood(mum, true); mum.visible = false; mum.castShadow = false; const baby = c.cloud(0, 0, 0, .75); baby.visible = false; let bx = 0, by = 0, bz = 0, bt2 = 0;
+  const mum = c.cloud(0, 6, -400, 7.5); c.mood(mum, true); mum.visible = false; mum.castShadow = false; wearPin(mum); const baby = c.cloud(0, 0, 0, .75); baby.visible = false; let bx = 0, by = 0, bz = 0, bt2 = 0;
   const loc = { x: 0, z: 1, sp: 0, sx: 0 }, V3 = new THREE.Vector3();
   const show = () => c.num(boss && boss < 9 ? `<span>${c.hearts(life, LIFE)}</span><span>${Array.from({ length: NEED }, (_, i) => c.icon('note', i < sung ? 'heart' : 'dim')).join('')}</span>` : `<span>${c.hearts(life, LIFE)}</span><span>${c.icon('paw')}${crew.length}/${N}</span>`);
   function hurt() { if (inv > 0 || done) return; inv = 1.7; life--; shake = 1; c.sfx.crash(); c.burst(h.x, h.y + 1, h.z, 14, 'drop', ['#8fd0f5', '#cfe6fb'], 5, .2); song = Math.max(0, song - 2); if (life <= 0) { done = .01; boss = 9; c.time(null); c.finish(0, tr('고래가 지쳤어요. 잠깐 쉬고 다시 날아 봐요!')); } }
