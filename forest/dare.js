@@ -1,5 +1,5 @@
 // 도전장: 내 기록과 길 번호를 짧은 링크에 담아 친구에게 보낸다. 이름처럼 누군지 알 수 있는 것은 하나도 넣지 않는다.
-const KIND = { s: 'sled', j: 'jump', c: 'cake', r: 'coaster', p: 'show' }, MOST = { sled: 99999, jump: 99999, cake: 9999, coaster: 999, show: 9999 }, HOME = 'https://hypermster.github.io/test/forest/', FINE = 70;
+const KIND = { s: 'sled', j: 'jump', c: 'cake', r: 'coaster', p: 'show', b: 'balloon' }, MOST = { sled: 99999, jump: 99999, cake: 9999, coaster: 999, show: 9999, balloon: 9999 }, HOME = 'https://hypermster.github.io/test/forest/', FINE = 70;
 export const fine = h => Math.round(h * FINE) / FINE;                       // 링크에 담을 수 있는 높이 칸에 맞춘다
 const sum = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(), 16777619); return ((h >>> 0) % 46656).toString(36).padStart(3, '0'); };
 // { id, seed, sc, box: { hs, pc } (롤러코스터) 또는 { rec } (인형극) } → 글자
