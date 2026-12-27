@@ -1,5 +1,5 @@
 // 도전장: 내 기록과 길 번호를 짧은 링크에 담아 친구에게 보낸다. 이름처럼 누군지 알 수 있는 것은 하나도 넣지 않는다.
-const KIND = { s: 'sled', j: 'jump', c: 'cake', r: 'coaster', p: 'show', b: 'balloon' }, MOST = { sled: 99999, jump: 99999, cake: 9999, coaster: 999, show: 9999, balloon: 9999 }, HOME = 'https://hypermster.github.io/test/forest/', FINE = 70;
+const KIND = { s: 'sled', j: 'jump', c: 'cake', r: 'coaster', p: 'show', b: 'balloon', d: 'crayon' }, MOST = { sled: 99999, jump: 99999, cake: 9999, coaster: 999, show: 9999, balloon: 9999, crayon: 999 }, HOME = 'https://hypermster.github.io/test/forest/', FINE = 70;
 export const fine = h => Math.round(h * FINE) / FINE;                       // 링크에 담을 수 있는 높이 칸에 맞춘다
 const sum = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(), 16777619); return ((h >>> 0) % 46656).toString(36).padStart(3, '0'); };
 // { id, seed, sc, box: { hs, pc } (롤러코스터) 또는 { rec } (인형극) } → 글자
@@ -10,7 +10,7 @@ export function pack({ id, seed, sc, box }) {
 // 잘렸거나 이상한 링크는 null
 export function unpack(t) {
   const m = /^((([a-z])\.([0-9a-z]{1,7})\.([0-9a-z]{1,4}))(?:\.([\w-]{8,1500}))?)\.([0-9a-z]{3})$/.exec(t || ''); if (!m || sum(m[1]) !== m[7] || !Object.hasOwn(KIND, m[3])) return null;
-  const id = KIND[m[3]], seed = parseInt(m[4], 36) | 0, sc = parseInt(m[5], 36), d = m[6]; if (!(sc > 0 && sc <= MOST[id]) || !d !== (id !== 'coaster' && id !== 'show') || id === 'coaster' && !/^([0-2]{6}[0-9a-z]{12}|[0-2]{8}[0-9a-z]{16})$/.test(d)) return null; if (id === 'show') return { id, seed, sc, code: t, box: { rec: d } };
+  const id = KIND[m[3]], seed = parseInt(m[4], 36) | 0, sc = parseInt(m[5], 36), d = m[6]; if (!(sc > 0 && sc <= MOST[id]) || !d !== !/coaster|show|crayon/.test(id) || id === 'coaster' && !/^([0-2]{6}[0-9a-z]{12}|[0-2]{8}[0-9a-z]{16})$/.test(d)) return null; if (id === 'show' || id === 'crayon') return { id, seed, sc, code: t, box: { rec: d } };
   const n = d?.length / 3; return { id, seed, sc, code: t, box: d ? { pc: [...d.slice(0, n)].map(Number), hs: Array.from({ length: n }, (_, i) => parseInt(d.substr(n + i * 2, 2), 36) / FINE) } : null };
 }
 export const link = d => (location.hostname.endsWith('github.io') ? location.origin + location.pathname.replace(/index\.html$/, '') : HOME) + '#d=' + pack(d);
