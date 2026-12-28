@@ -85,7 +85,7 @@ export function makeSecrets(c) {
     n.chest = add('chest', undefined, -2.85, 0, -3.35, 1, .3); n.cover = toy('cover'); n.cover.position.set(0, .5, -.31); n.chest.add(n.cover); n.lock = toy('lock'); n.lock.position.set(0, .42, .36); n.chest.add(n.lock); n.loot = toy('loot'); n.loot.position.y = .3; n.loot.visible = false; n.chest.add(n.loot); n.open = !!got.chest; if (n.open) { n.cover.rotation.x = -1.25; n.loot.position.y = .48; n.loot.visible = true; n.lock.visible = false; } else if (got.key) carry('key'); spot(-2.85, .4, -3.3, .6, chest);
     solid.push({ x: 2.55, z: -3.45, r: .38 }, { x: 3.1, z: -2.45, r: .34 }, { x: -2.85, z: -3.35, r: .5 }, { x: -1.85, z: -2.42, r: .2 }, { x: 1.72, z: -2.5, r: .14 });
     // 공
-    n.ball = add('ball', undefined, -1.15, 4.02, -2.86); n.b = { up: true, x: -1.15, y: 4.02, z: -2.86, vx: 0, vy: 0, vz: 0, by: null, hot: 0 }; n.balls = 0; if (got.ball) { const p = yard(1, 3, 6, -1, 4); Object.assign(n.b, { up: false, x: p.x, y: .38, z: p.z }); }
+    n.ball = add('ball', undefined, -1.15, 4.02, -2.86); n.b = { up: true, x: -1.15, y: 4.02, z: -2.86, vx: 0, vy: 0, vz: 0, by: null, hot: 0 }; n.balls = 0; perch(); if (got.ball) { const p = yard(1, 3, 6, -1, 4); Object.assign(n.b, { up: false, x: p.x, y: .38, z: p.z }); }
     // 마당: 바위, 두더지, 토끼풀
     const R = yard(1.1, -8, -4.2, -.5, 3.4); n.rock = add('rock', undefined, R.x, 0, R.z, 1.05); n.eyes = toy('eyes'); n.eyes.visible = false; n.rock.add(n.eyes); n.feet = toy('feet'); n.feet.visible = false; n.rock.add(n.feet); n.r = { ...R, x0: R.x, z0: R.z, eye: rnd(2, 4), look: 0, walk: 0, a: 0, hop: 0 }; hole(R, .8);
     const Q = yard(1.8, 3.6, 8, -.8, 3.4); n.holes = [[-1.05, .1], [.65, -.85], [.7, .95]].map(([a, b]) => { const h = { x: Q.x + a, z: Q.z + b }; add('hill', undefined, h.x, 0, h.z, 1, rnd(6)); hole(h, .8); spot(h.x, .2, h.z, .5, () => dirt(h)); return h; }); n.mole = add('mole', undefined, 0, -1, 0, 1.3); n.m = { i: 0, t: rnd(1, 2), up: 0, y: -1, hits: 0 };
@@ -224,9 +224,11 @@ export function makeSecrets(c) {
   function take(q) { if (bag.apple) return sfx.pop(); n.apples.splice(n.apples.indexOf(q), 1); away(q.m); carry('apple', q.x, .3, q.z); }
 
   /* ---------- 공 ---------- */
+  /* 집 모양이 바뀌면 공이 앉을 자리를 새 지붕에서 다시 찾는다 */
+  function perch() { n.geo = n.house.geometry; if (!n.b.up) return; const q = new THREE.Raycaster(new THREE.Vector3(n.b.x, 9, n.b.z), new THREE.Vector3(0, -1, 0)); n.house.updateMatrixWorld(true); const hit = q.intersectObject(n.house, false)[0]; n.b.y = n.ball.position.y = (hit ? Math.max(2.6, hit.point.y) : 3.64) + .38; }
   function kick() { const b = n.b; sfx.boing(); if (b.up) { if (++n.balls < 3) return act(.5, k => { n.ball.position.x = b.x + sin(k * 22) * .1 * (1 - k); n.ball.rotation.z = sin(k * 22) * .3 * (1 - k); }); b.up = false; b.vx = -.9; b.vy = 1.6; b.vz = 2.6; find('ball', b.x, 4.4, -2); return; } const dx = b.x - hero.x, dz = b.z - hero.z, d = hypot(dx, dz) || 1; b.vx += dx / d * 3.4; b.vz += dz / d * 3.4; b.vy = 4.4; b.by = 'me'; }
   function stepBall(dt) {
-    const b = n.b, m = n.ball; if (b.up) return; b.vy -= 15 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.hot -= dt;
+    const b = n.b, m = n.ball; if (n.house.geometry !== n.geo) perch(); if (b.up) return; b.vy -= 15 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.hot -= dt;
     if (b.y < .38) { b.y = .38; if (b.vy < -1.6) { sfx.bounce(Math.min(1, -b.vy / 8)); b.vy *= -.62; } else b.vy = 0; const f = Math.exp(-dt * 1.1); b.vx *= f; b.vz *= f; }
     const h = hypot(b.x, b.z + 4.6); if (b.y < 2.4 && h < 3 && b.z < -1.9) { const q = 3 / h; b.x *= q; b.z = (b.z + 4.6) * q - 4.6; b.vz = abs(b.vz) * .6; } const R = c.radius() - 5.4, d = hypot(b.x, b.z); if (d > R) { const nx = b.x / d, nz = b.z / d, v = b.vx * nx + b.vz * nz; b.x = nx * R; b.z = nz * R; if (v > 0) { b.vx -= 1.7 * v * nx; b.vz -= 1.7 * v * nz; } }
     const hx = b.x - hero.x, hz = b.z - hero.z, hd = hypot(hx, hz); if (hd < .72 && b.y < 1.3 && b.hot < 0 && !c.village.seat) { const v = 2.2 + hero.sp * 1.15; b.vx = hx / (hd || 1) * v; b.vz = hz / (hd || 1) * v; b.vy = 1.6 + hero.sp * .32; b.hot = .25; b.by = 'me'; sfx.bounce(.9); }

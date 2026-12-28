@@ -6,7 +6,7 @@ import { heroParts, mixOf } from './rig.js';
 import { PAL, up, dn, INK, GOLD, TAU } from './shop/base.js';
 const C = Math.cos, S = Math.sin, X = Math.PI / 2, RB = ['#ff7f7a', '#ffb04d', '#ffe27a', '#8fd68a', '#7fc8f0', '#b79af0'];
 export const WEAR = { face: {}, pin: {}, neck: {}, hand: {} };
-const it = (slot, lv, id, name, price, fn, cols = PAL) => { WEAR[slot][id] = { name, price, lv, cols, fn }; };
+export const it = (slot, lv, id, name, price, fn, cols = PAL) => { WEAR[slot][id] = { name, price, lv, cols, fn }; };
 const ring = (r, t, n = 22) => new THREE.TorusGeometry(r, t, 6, n), arc = (r, t, a, n = 14) => new THREE.TorusGeometry(r, t, 6, n, a);
 
 /* ---------- 얼굴: 몸 크기 그대로의 자리에 만든다. 눈은 (±.15, 1.11, .28) ---------- */

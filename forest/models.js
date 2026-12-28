@@ -262,8 +262,9 @@ export const PROPS = {
   gumdrop: () => clay().add('dome', '#a7e08a', [0, 0, 0], [.42, .55, .42]).add('dome', '#ffc247', [.65, 0, .25], [.32, .42, .32]).add('dome', '#ff8fb0', [-.4, 0, .5], [.28, .36, .28]),
 };
 // 우리 집: 돌 주춧돌, 나무 기둥, 덧문과 꽃 상자, 한 장씩 얹은 기와
-export function houseGeo(wall, roof, door = '#b06a3c') {
-  const b = clay(), WOOD = '#a9714a', DARK = '#8a5836', col = new THREE.Color(); let sd = 11; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, vary = (c, k) => '#' + col.set(c).multiplyScalar(1 - k / 2 + R() * k).getHexString();
+// o: 다른 모양의 집을 지을 때 바꾸는 것 { wood, dark, trim, shut 덧문, tile 기와 색 고르기, front 벽에 붙이는 것, top 지붕 대신, vine 덩굴 }
+export function houseGeo(wall, roof, door = '#b06a3c', o = {}) {
+  const b = clay(), WOOD = o.wood || '#a9714a', DARK = o.dark || '#8a5836', TRIM = o.trim || '#e8dccd', SHUT = o.shut || '#7fc7b0', tileOf = o.tile, col = new THREE.Color(); let sd = 11; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, vary = (c, k) => '#' + col.set(c).multiplyScalar(1 - k / 2 + R() * k).getHexString();
   b.add('box', wall, [0, 1.02, 0], [2.5, 1.76, 2.2]);
   for (const s of [1, -1]) { for (let x = -1.2; x < 1.3; x += .3) if (s < 0 || Math.abs(x) > .4) b.add('lo', vary('#c9bfb6', .22), [x + R() * .04, .1, s * 1.13], [.18, .14 + R() * .03, .12]); for (let z = -.95; z < 1.05; z += .3) b.add('lo', vary('#c9bfb6', .22), [s * 1.28, .1, z], [.12, .14 + R() * .03, .18]); }
   b.add('box', '#d9cfc4', [0, .06, 1.34], [.96, .12, .42]).add('box', '#cabfb3', [0, .03, 1.62], [1.16, .06, .34]);
@@ -271,14 +272,15 @@ export function houseGeo(wall, roof, door = '#b06a3c') {
   for (const z of [-1.09, 1.09]) b.add('box', WOOD, [0, 1.84, z], [2.6, .13, .14]); for (const x of [-1.24, 1.24]) b.add('box', WOOD, [x, 1.84, 0], [.14, .13, 2.3]).add('box', DARK, [x, 1.02, 0], [.1, .1, 2.1]);
   // 문: 판자와 둥근 틀
   for (let k = 0; k < 4; k++) { const x = (k - 1.5) * .15; b.add('box', vary(door, .16), [x, .66 + (k % 3 ? .04 : 0), 1.11], [.142, 1.12 + (k % 3 ? .08 : 0), .08]); } b.add('cyl', door, [0, 1.2, 1.1], [.3, .08, .3], [1.57, 0, 0]);
-  for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI; b.add('box', vary('#e8dccd', .12), [Math.cos(a) * .37, 1.2 + Math.sin(a) * .37, 1.13], [.13, .15, .12], [0, 0, a]); } for (const x of [-.37, .37]) for (let y = .2; y < 1.2; y += .165) b.add('box', vary('#e8dccd', .12), [x, y, 1.13], [.13, .155, .12]);
+  for (let k = 0; k <= 8; k++) { const a = k / 8 * Math.PI; b.add('box', vary(TRIM, .12), [Math.cos(a) * .37, 1.2 + Math.sin(a) * .37, 1.13], [.13, .15, .12], [0, 0, a]); } for (const x of [-.37, .37]) for (let y = .2; y < 1.2; y += .165) b.add('box', vary(TRIM, .12), [x, y, 1.13], [.13, .155, .12]);
   b.add('box', '#7a4a2c', [0, .42, 1.155], [.56, .05, .02]).add('box', '#7a4a2c', [0, 1, 1.155], [.56, .05, .02]).add('mini', '#ffd24a', [.2, .7, 1.18], .045).add('ball', '#ffeeb0', [0, 1.36, 1.15], [.09, .09, .03]);
   // 창문
   for (const x of [-.82, .82]) {
     b.add('box', '#ffffff', [x, 1.14, 1.11], [.58, .62, .08]).add('box', '#8fd4f0', [x, 1.14, 1.135], [.44, .48, .06]).add('box', '#bfeaff', [x - .09, 1.24, 1.15], [.16, .2, .045], [0, 0, .5]).add('box', '#fff', [x, 1.14, 1.17], [.045, .5, .03]).add('box', '#fff', [x, 1.16, 1.17], [.46, .045, .03]).add('box', '#fff', [x, 1.47, 1.14], [.68, .07, .16]);
-    for (const s of [-1, 1]) if (x * s < 0 || 1) { const q = x + s * .355; if (Math.abs(q) > 1.12 || Math.abs(q) < .46) continue; b.add('box', '#7fc7b0', [q, 1.14, 1.13], [.13, .62, .05]); for (let y = .92; y < 1.4; y += .1) b.add('box', '#69b39c', [q, y, 1.16], [.1, .035, .02], [.4, 0, 0]); }
+    for (const s of [-1, 1]) if (x * s < 0 || 1) { const q = x + s * .355; if (Math.abs(q) > 1.12 || Math.abs(q) < .46) continue; b.add('box', SHUT, [q, 1.14, 1.13], [.13, .62, .05]); for (let y = .92; y < 1.4; y += .1) b.add('box', shade(SHUT, .84), [q, y, 1.16], [.1, .035, .02], [.4, 0, 0]); }
     b.add('box', DARK, [x, .74, 1.24], [.66, .16, .22]); b.fluff([[x - .2, .86, 1.24, .12, '#6fbf5c'], [x, .88, 1.25, .12, '#7ccc68'], [x + .2, .86, 1.24, .12, '#6fbf5c']], 60, .11, .34, 5); [-.24, -.12, 0, .12, .24].forEach((k, i) => { const c = ['#ff86a4', '#fff6ec', '#ffc53d'][i % 3]; for (let e = 0; e < 5; e++) b.add('bit', c, [x + k + Math.cos(e * 1.257) * .035, .97 + (i % 2) * .03 + Math.sin(e * 1.257) * .035, 1.31], [.03, .03, .02]); b.add('bit', i % 3 === 2 ? '#ff8a3c' : '#ffd24a', [x + k, .97 + (i % 2) * .03, 1.33], .02); });
   }
+  o.front?.(b, { R, vary }); if (o.top) { o.top(b, { R, vary }); chimney(); if (o.vine !== 0) vine(); return b.build(); }
   // 지붕: 네 면에 기와를 어긋나게 얹고, 모서리에는 둥근 마룻기와
   const X = 1.78, Z = 1.6, Y = 1.8, T = [.32, 3.42], C = [[X, Y, Z], [X, Y, -Z], [-X, Y, -Z], [-X, Y, Z]], E = [[T[0], T[1], 0], [-T[0], T[1], 0]], V3 = a => new THREE.Vector3(...a);
   const deep = new THREE.Color(roof).multiplyScalar(.5), under = new THREE.Color(WOOD).multiplyScalar(.7); b.poly([[X, Y - .02, Z], [-X, Y - .02, Z], [-X, Y - .02, -Z], [X, Y - .02, -Z]].reverse(), [0, -1, 0], [under]);
@@ -286,17 +288,17 @@ export function houseGeo(wall, roof, door = '#b06a3c') {
     const a = V3(l), c = V3(r), e = V3(rt), f = V3(lt), n = c.clone().sub(a).cross(e.clone().add(f).multiplyScalar(.5).sub(a)).normalize(), nn = [n.x, n.y, n.z], u = c.clone().sub(a).normalize(), up = n.clone().cross(u).normalize(), rows = 9; b.poly([l, r, rt, lt], nn, [deep]);
     const slope = e.clone().add(f).multiplyScalar(.5).sub(a.clone().add(c).multiplyScalar(.5)).length() / rows;
     for (let k = 0; k < rows; k++) { const p = a.clone().lerp(f, k / rows), q = c.clone().lerp(e, k / rows), w = p.distanceTo(q), m = Math.max(1, Math.round(w / .27)), tw = w / m;
-      for (let i = 0; i < m + k % 2; i++) { const s = .86 + R() * .24, A = new THREE.Color(roof).multiplyScalar(s * .8), B = new THREE.Color(roof).multiplyScalar(s * 1.06), D = new THREE.Color(roof).multiplyScalar(s * .52), cx = clampTo((i + .5 - (k % 2) / 2) * tw, tw * .3, w - tw * .3), o = p.clone().addScaledVector(u, cx), at = (x, y, z) => { const t = o.clone().addScaledVector(u, x * tw * .49).addScaledVector(up, y * slope).addScaledVector(n, z); return [t.x, t.y, t.z]; }, low = [[1, .3, .075], [.72, .02, .085], [.3, -.12, .09], [-.3, -.12, .09], [-.72, .02, .085], [-1, .3, .075]];
+      for (let i = 0; i < m + k % 2; i++) { const s = .86 + R() * .24, TC = tileOf ? tileOf(k, i, R) : roof, A = new THREE.Color(TC).multiplyScalar(s * .8), B = new THREE.Color(TC).multiplyScalar(s * 1.06), D = new THREE.Color(TC).multiplyScalar(s * .52), cx = clampTo((i + .5 - (k % 2) / 2) * tw, tw * .3, w - tw * .3), o = p.clone().addScaledVector(u, cx), at = (x, y, z) => { const t = o.clone().addScaledVector(u, x * tw * .49).addScaledVector(up, y * slope).addScaledVector(n, z); return [t.x, t.y, t.z]; }, low = [[1, .3, .075], [.72, .02, .085], [.3, -.12, .09], [-.3, -.12, .09], [-.72, .02, .085], [-1, .3, .075]];
         b.poly([at(-1, 1.12, .02), ...low.slice().reverse().map(t => at(...t)), at(1, 1.12, .02)], nn, [A, B, B, B, B, B, B, A]); for (let t = 0; t < 5; t++) { const g = low[5 - t], h = low[4 - t]; b.poly([at(g[0], g[1], g[2] - .05), at(h[0], h[1], h[2] - .05), at(...h), at(...g)], [n.x * .3 - up.x, -.4, n.z * .3 - up.z], [D]); } } }
   }
   for (const [p, q] of [[C[0], E[0]], [C[1], E[0]], [C[2], E[1]], [C[3], E[1]], [E[1], E[0]]]) { const a = V3(p), c = V3(q), d = c.clone().sub(a), m = Math.round(d.length() / .2), an = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d.clone().normalize())); for (let k = 0; k < m; k++) { const t = a.clone().addScaledVector(d, (k + .5) / m); b.add('mini', vary(roof, .2), [t.x, t.y + .05, t.z], [.14, .075, .1], [an.x, an.y, an.z]); } }
+  o.cap?.(b, { R, vary }); chimney(); if (o.vine !== 0) vine(); return b.build();
   // 굴뚝
-  for (let k = 0; k < 7; k++) for (const [x, z] of [[-.1, -.1], [.1, -.1], [-.1, .1], [.1, .1]]) b.add('box', vary('#c98672', .26), [.95 + x * (k % 2 ? 1 : .92), 2.42 + k * .17, -.35 + z * (k % 2 ? .92 : 1)], [k % 2 ? .19 : .21, .155, k % 2 ? .21 : .19]);
-  b.add('box', '#efe4d6', [.95, 3.6, -.35], [.54, .1, .54]).add('box', '#6e5a55', [.95, 3.66, -.35], [.3, .03, .3]);
+  function chimney() { for (let k = 0; k < 7; k++) for (const [x, z] of [[-.1, -.1], [.1, -.1], [-.1, .1], [.1, .1]]) b.add('box', vary(o.brick || '#c98672', .26), [.95 + x * (k % 2 ? 1 : .92), 2.42 + k * .17, -.35 + z * (k % 2 ? .92 : 1)], [k % 2 ? .19 : .21, .155, k % 2 ? .21 : .19]);
+  b.add('box', '#efe4d6', [.95, 3.6, -.35], [.54, .1, .54]).add('box', '#6e5a55', [.95, 3.66, -.35], [.3, .03, .3]); }
   // 벽을 타고 오르는 덩굴
-  b.fluff([[1.24, .35, 1.02, .2, '#6fbf5c'], [1.27, .7, 1.04, .17, '#7ccc68'], [1.22, 1.02, 1.07, .16, '#6fbf5c'], [1.27, 1.34, 1.02, .15, '#7ccc68'], [1.18, 1.62, 1.08, .14, '#6fbf5c'], [1.0, 1.76, 1.13, .12, '#7ccc68']], 230, .13, .34, 3);
-  [[1.24, .55, 1.22], [1.36, .85, 1.16], [1.2, 1.15, 1.22], [1.34, 1.42, 1.13], [1.12, 1.7, 1.22], [1.1, .3, 1.2]].forEach(([x, y, z], i) => { for (let e = 0; e < 5; e++) b.add('bit', i % 2 ? '#ff9fbb' : '#ffd0de', [x + Math.cos(e * 1.257) * .042, y + Math.sin(e * 1.257) * .042, z], [.034, .034, .02]); b.add('bit', '#ffd24a', [x, y, z + .02], .022); });
-  return b.build();
+  function vine() { b.fluff([[1.24, .35, 1.02, .2, '#6fbf5c'], [1.27, .7, 1.04, .17, '#7ccc68'], [1.22, 1.02, 1.07, .16, '#6fbf5c'], [1.27, 1.34, 1.02, .15, '#7ccc68'], [1.18, 1.62, 1.08, .14, '#6fbf5c'], [1.0, 1.76, 1.13, .12, '#7ccc68']], 230, .13, .34, 3);
+  [[1.24, .55, 1.22], [1.36, .85, 1.16], [1.2, 1.15, 1.22], [1.34, 1.42, 1.13], [1.12, 1.7, 1.22], [1.1, .3, 1.2]].forEach(([x, y, z], i) => { for (let e = 0; e < 5; e++) b.add('bit', i % 2 ? '#ff9fbb' : '#ffd0de', [x + Math.cos(e * 1.257) * .042, y + Math.sin(e * 1.257) * .042, z], [.034, .034, .02]); b.add('bit', '#ffd24a', [x, y, z + .02], .022); }); }
 }
 const clampTo = (v, a, b) => Math.max(a, Math.min(b, v));
 export const grassGeo = col => { const b = clay(), c = new THREE.Color(col), d = c.clone().multiplyScalar(.66), e = c.clone().multiplyScalar(1.2); for (let k = 0; k < 8; k++) { const a = k * 2.4, r = .03 + (k % 3) * .05, x = Math.cos(a) * r, z = Math.sin(a) * r, h = .3 + (k * 5 % 4) * .06, l = .06 + r, P = [[x - .032, 0, z], [x + .032, 0, z], [x + Math.cos(a) * l, h, z + Math.sin(a) * l]]; b.poly(P, [0, 1, 0], [d, d, e]).poly([P[1], P[0], P[2]], [0, 1, 0], [d, d, e]); } return b.build(); };
