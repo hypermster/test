@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { CHARS, COATS, TURNS } from './chars.js';
 import { geo, rigged, live, pose, heroParts, mixOf, poseHero } from './rig.js';
 import { wear, snap, ready, tex, turning, bring } from './coat.js';
+import { wings } from './wings.js';
 export { poseHero, snap, ready, tex }; export { clock, PIC, loaded, need, files } from './rig.js';
 
 /* ---------- 모양 합치기 ---------- */
@@ -222,7 +223,7 @@ export function heroModel(L) {
   // 고른 색이 그림의 색과 다를 때만 물들인다
   const on = [0, L.skin ? 1 : 0, L.hairColor ? 1 : 0, L.outfitColor ? 1 : 0], to = [lin('#fff'), lin(SKINS[L.skin]), lin(HAIR_COLORS[L.hairColor]), lin(CLOTH_COLORS[L.outfitColor])], dyed = on.some(Boolean), main = k => { const q = CHARS[P.look || parts && X.main || (CHARS[k]?.m?.[3] ? k : '')]?.m?.[3]; return q ? new THREE.Color(...q) : lin(CLOTH_COLORS[0]); };
   const ref = k => [lin('#fff'), lin(SKINS[0]), lin(HAIR_COLORS[0]), main(k)], pal = dyed && ((k, c) => { if (c === 4 || c === 5) c = 3; if (!on[c]) return null; const r = ref(k)[c], t = to[c]; return [t.r / r.r, t.g / r.g, t.b / r.b].map(x => Math.min(8, x)); });
-  const g = new THREE.Group(), m = rigged(geo(keys, pal || undefined, up ? cut : undefined), CHARS.hero_base.b); wear(m, coats, { dye: k => dyed && { ref: ref(k), to, on }, cut: parts ? k => put[k]?.cut : cut, put, low: parts && BIG.test(L.hat) }); g.add(m); return { g, m, wait, b: m.bones, s: { blink: 2, hop: 0, v: 0, y: 0, w: 0 } };
+  const g = new THREE.Group(), m = rigged(geo(keys, pal || undefined, up ? cut : undefined), CHARS.hero_base.b); wear(m, coats, { dye: k => dyed && { ref: ref(k), to, on }, cut: parts ? k => put[k]?.cut : cut, put, low: parts && BIG.test(L.hat) }); g.add(m); wings(m, L, Clay); return { g, m, wait, b: m.bones, s: { blink: 2, hop: 0, v: 0, y: 0, w: 0 } };
 }
 
 /* ---------- 나무와 소품 (마을마다 다름) ---------- */
