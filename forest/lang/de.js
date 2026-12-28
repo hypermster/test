@@ -3002,7 +3002,7 @@ export default {
   "진짜 봄이라 별을 더 받았어요!": "Es ist wirklich Frühling: Extra-Sterne für dich!",
   "연날리기에서 {0}번 1등을 했어요! 선물 「{1}」, 꾸미기에서 놓아 보세요.": "Du warst {0} Mal Erster beim Drachensteigen! Geschenk: „{1}“. Stell es beim Gestalten auf.",
   "연날리기": "Drachensteigen",
-  "연날리기 하기": "Drachen steigen lassen",
+  "연날리기 하기": "Zum Drachenfest",
   "{0}번 1등을 하면 「{1}」을 날릴 수 있어요!": "Werde {0} Mal Erster, dann fliegst du „{1}“!",
   "잘하고 있어요! 꼬리가 길수록 이겨요.": "Super! Der längste Schwanz gewinnt.",
   "야호! 금빛 리본이다!": "Juhu! Goldene Schleifen!",
