@@ -93,12 +93,52 @@ export const STALL = {
   mole: b => { b.add('box', '#7cc668', [0, .82, -.05], [2.6, .2, 1.5]).add('box', WOOD2, [0, .4, -.05], [2.5, .74, 1.4]); for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) { const x = -.82 + k * .82, z = -.42 + r * .72; b.add('disc', '#8a5a3c', [x, .93, z], [.31, .06, .27]).add('disc', '#4a2f26', [x, .955, z], [.25, .04, .21]); if ((r + k) % 2 === 0) { b.add('ball', '#a9795a', [x, 1.12, z], [.19, .26, .18]).add('mid', '#f3d9bd', [x, 1.07, z + .12], [.11, .1, .08]).add('mini', '#ff7f8f', [x, 1.13, z + .2], [.04, .035, .03]).add('mini', INK, [x - .07, 1.21, z + .15], .025).add('mini', INK, [x + .07, 1.21, z + .15], .025); } } b.add('tube', WOOD, [1.05, 1.3, .75], [.04, .8, .04], [0, 0, -.9]).add('cyl', '#ff9f45', [.72, 1.53, .75], [.15, .36, .15], [0, 0, .67]).add('cyl', '#fff', [.72, 1.53, .75], [.155, .08, .155], [0, 0, .67]); },
   snack: b => { b.add('box', '#ffd9e6', [0, 1.3, -.8], [2.5, 1.2, .1]); for (const [x, c] of [[-.9, '#ffb3c9'], [-.45, '#bfe6ff'], [0, '#fff3b8'], [.45, '#d9c4f7'], [.9, '#c5efb8']]) { b.add('tube', '#f3dcc0', [x, 1.35, .95], [.02, .6, .02]).add('ball', c, [x, 1.78, .95], [.23, .25, .23]).add('mid', c, [x + .13, 1.9, .95], .13).add('mid', c, [x - .12, 1.92, .98], .12); } b.add('cyl', '#ff8fb0', [.9, 1.15, -.2], [.4, .5, .4]).add('disc', '#fff', [.9, 1.41, -.2], [.43, .06, .43]).add('mid', '#ffd1df', [.9, 1.5, -.2], [.3, .16, .3]); },
 };
+// 회전목마: 바닥과 지붕이 한 덩어리로 돌고, 말과 찻잔은 따로 오르내린다. HR = 말이 서는 반지름, HF = 바닥 높이
+export const HR = 2.35, HF = .42;
+export const caroGeo = () => make(b => {
+  b.add('disc', '#ff9fb8', [0, .16, 0], [3.4, .32, 3.4]).add('disc', '#ffffff', [0, .33, 0], [3.28, .1, 3.28]).add('disc', '#fff0d6', [0, .37, 0], [3.12, .1, 3.12]); ring(18, (a, k) => b.add('mini', k % 2 ? '#fff6c9' : GOLD, [C(a) * 3.4, .17, S(a) * 3.4], .1));
+  b.add('cyl', '#fff3df', [0, 2.2, 0], [.72, 3.7, .72]); for (const y of [.56, 2.2, 3.85]) b.add(new THREE.TorusGeometry(.74, .09, 8, 32), '#ff8fb0', [0, y, 0], 1, [Math.PI / 2, 0, 0]); ring(6, (a, k) => b.add('ball', '#cdeafc', [S(a) * .7, 3.02, C(a) * .7], [.23, .34, .07], [0, a, 0]).add(k % 2 ? SHAPES.star : SHAPES.heart, k % 2 ? GOLD : '#ff6f91', [S(a) * .74, 1.4, C(a) * .74], .2, [0, a, 0]));
+  ring(12, (a, k) => b.add(new THREE.ConeGeometry(3.6, 1.55, 3, 1, false, k * TAU / 12, TAU / 12), k % 2 ? '#ffffff' : '#ff8fa8', [0, 4.95, 0])); ring(24, (a, k) => b.add('ball', k % 2 ? '#ffffff' : '#ff8fa8', [S(a) * 3.5, 4.05, C(a) * 3.5], [.46, .3, .12], [0, a, 0]));
+  b.add(new THREE.TorusGeometry(3.52, .1, 8, 60), GOLD, [0, 4.22, 0], 1, [Math.PI / 2, 0, 0]); ring(12, (a, k) => b.add('mini', k % 2 ? '#8fd0f5' : '#fff6c9', [S(a) * 3.62, 4.22, C(a) * 3.62], .12)); b.add('ball', '#ffffff', [0, 5.74, 0], .2).add(SHAPES.star, GOLD, [0, 6.08, 0], .42);
+  ring(6, (a, k) => { if (k % 3 !== 1) b.add('cyl', GOLD, [S(a) * HR, 2.2, C(a) * HR], [.045, 3.7, .045]); });
+}, 1);
+// 친구가 앉는 찻잔
+export const cupGeo = c => make(b => {
+  b.add('disc', '#ffffff', [0, .05, 0], [.98, .08, .98]).add(lathe([[.0001, .08], [.42, .08], [.6, .16], [.76, .4], [.84, .8]], 30), c).add(lathe([[.78, .8], [.7, .4], [.5, .24], [.0001, .22]], 30), '#fff6ea').add(new THREE.TorusGeometry(.81, .055, 8, 36), '#ffffff', [0, .8, 0], 1, [Math.PI / 2, 0, 0]).add(new THREE.TorusGeometry(.2, .06, 8, 20), c, [-.92, .5, 0]); ring(7, a => b.add(SHAPES.flower ?? SHAPES.heart, '#ffffff', [S(a) * .78, .47, C(a) * .78], .11, [-.18, a, 0]));
+}, 1);
 // 관람차: 다리 / 도는 바퀴 / 곤돌라
-export const WR = 4.6, WY = 5.9;
-export const wheelLegs = () => make(b => { for (const z of [-.75, .75]) for (const s of [1, -1]) b.limb('#ffffff', [[s * 2.5, 0, z * 1.5, .17], [s * 1.2, WY * .52, z * 1.22, .15], [0, WY, z, .17]], 8, 10); b.pair('box', '#ff8fb0', [2.5, .14, 0], [.8, .28, 2.9]).add('box', '#ff8fb0', [0, 1.85, 1.22], [3.3, .16, .1]).add('box', '#ff8fb0', [0, 1.85, -1.22], [3.3, .16, .1]).add('disc', '#f3e3c3', [0, .06, .6], [3.9, .12, 2.8]).add('box', WOOD, [0, .3, 1.5], [1.8, .12, 1.1]).add('box', WOOD2, [0, .16, 2.05], [1.8, .12, .35]); }, 1);
-export const wheelTurn = () => make(b => { for (const z of [-.5, .5]) { b.add(new THREE.TorusGeometry(WR, .1, 8, 56), '#ff7fa6', [0, 0, z]).add(new THREE.TorusGeometry(WR * .55, .06, 6, 40), '#ffd24a', [0, 0, z]); ring(10, (a, k) => b.add('box', k % 2 ? '#fff' : '#8fd0f5', [C(a) * WR / 2, S(a) * WR / 2, z], [WR, .1, .08], [0, 0, a])); ring(20, (a, k) => b.add('mini', k % 2 ? '#fff6c9' : '#ffd24a', [C(a) * (WR + .02), S(a) * (WR + .02), z * 1.24], .11)); } ring(10, a => b.add('tube', '#fff', [C(a) * WR, S(a) * WR, 0], [.05, 1.1, .05], [1.57, 0, 0])); b.add('cyl', '#ff7fa6', [0, 0, 0], [.42, 1.7, .42], [1.57, 0, 0]); for (const z of [.9, -.9]) b.add(SHAPES.star, GOLD, [0, 0, z], .5, [0, z < 0 ? Math.PI : 0, 0]); }, 1);
-export const cabinGeo = c => make(b => { b.add('tube', '#8a97a8', [0, -.18, 0], [.03, .36, .03]).add('dome', c, [0, -.62, 0], [.52, .3, .42]).add('disc', '#fff', [0, -.62, 0], [.54, .06, .44]); for (const x of [-.42, .42]) for (const z of [-.3, .3]) b.add('tube', '#fff', [x, -.9, z], [.03, .52, .03]); b.add('cyl', c, [0, -1.3, 0], [.5, .34, .4]).add('disc', '#fff', [0, -1.13, 0], [.53, .06, .43]).add(SHAPES.heart, '#fff', [0, -1.31, .4], .1).add('disc', c, [0, -1.48, 0], [.44, .06, .35]); }, 1);
-export const CABS = ['#ff6f91', '#ff9f45', '#ffd24a', '#7cc668', '#45c1b5', '#6fc3f0', '#7f8ff0', '#a98bf0', '#ff8fd0', '#f0604f'];
+// 칸은 바퀴 바깥쪽 둥근 고리 안에 쏙 들어가 있다. 그래서 살도 테도 타고 있는 얼굴 앞을 지나가지 않는다. WR = 바퀴 한가운데에서 칸까지, WY = 바퀴 한가운데 높이, CB = 칸 반지름
+export const WR = 5.2, WY = 7.2, WN = 8, CB = 1.5;
+const RIM = 3.55;
+export const wheelLegs = () => make(b => {
+  // 다리는 바퀴 뒤에만 있다
+  for (const s of [1, -1]) { b.limb('#ffffff', [[s * 3.5, 0, -3, .26], [s * 1.7, WY * .52, -2.1, .21], [0, WY, -1.15, .22]], 10, 12); b.add('cyl', '#ff8fb0', [s * 3.5, .16, -3], [.62, .34, .62]).add('disc', '#ffffff', [s * 3.5, .35, -3], [.5, .06, .5]); }
+  for (const [y, x, z] of [[2.2, 2.45, -2.5], [4.5, 1.32, -1.86]]) b.add('box', '#ff8fb0', [0, y, z], [x * 2, .17, .13]); b.add(SHAPES.heart, '#ff6f91', [0, 4.5, -1.76], .42);
+  b.add('disc', '#ffb3c9', [0, .05, 0], [4.7, .12, 1.7]).add('disc', '#fff3df', [0, .1, 0], [4.45, .08, 1.45]);
+  b.add('box', WOOD, [0, .33, 2.35], [2.9, .16, 1.5]).add('box', WOOD2, [0, .2, 2.35], [2.7, .2, 1.3]).add('box', WOOD2, [0, .18, 3.35], [2.9, .14, .55]); for (const x of [-1.4, 1.4]) { for (const z of [1.75, 3.05]) b.add('cyl', '#ffffff', [x, .72, z], [.06, .72, .06]).add('mini', GOLD, [x, 1.11, z], .1); b.add('box', '#ff8fb0', [x, 1.0, 2.4], [.08, .08, 1.36]); }
+}, 1);
+export const wheelTurn = () => make(b => {
+  for (const z of [-.34, .34]) { b.add(new THREE.TorusGeometry(RIM, .1, 8, 64), '#ff7fa6', [0, 0, z]).add(new THREE.TorusGeometry(RIM * .5, .065, 6, 44), GOLD, [0, 0, z]); ring(WN, (a, k) => b.add('box', k % 2 ? '#ffffff' : '#8fd0f5', [C(a) * RIM / 2, S(a) * RIM / 2, z], [RIM, .12, .09], [0, 0, a]), -Math.PI / 2); ring(WN * 3, (a, k) => b.add('mini', k % 2 ? '#fff6c9' : GOLD, [C(a) * RIM, S(a) * RIM, z * 1.34], .12)); }
+  ring(WN * 2, a => b.add('tube', '#ffffff', [C(a) * RIM, S(a) * RIM, 0], [.05, .74, .05], [1.57, 0, 0]));
+  // 칸을 안고 도는 고리
+  ring(WN, (a, k) => { const x = C(a) * WR, y = S(a) * WR; b.add(new THREE.TorusGeometry(CB + .1, .085, 8, 40), '#ffffff', [x, y, 0]); for (const s of [-.22, .22]) b.limb('#ff7fa6', [[C(a + s) * RIM, S(a + s) * RIM, 0, .11], [x - C(a - s * 2.9) * (CB + .1), y - S(a - s * 2.9) * (CB + .1), 0, .09]], 4, 8); for (let q = 0; q < 5; q++) { const e = a + (q - 2) * .52; b.add('mini', q % 2 ? '#fff6c9' : GOLD, [x + C(e) * (CB + .13), y + S(e) * (CB + .13), .06], .12); } }, -Math.PI / 2);
+  b.add('cyl', '#ff7fa6', [0, 0, -.3], [.5, 1.9, .5], [1.57, 0, 0]).add('disc', '#ffffff', [0, 0, .68], [.86, .1, .86], [1.57, 0, 0]).add(SHAPES.star, GOLD, [0, 0, .78], .62);
+}, 1);
+// 칸: 아래는 둥근 바구니, 위는 줄무늬 지붕, 그 사이는 넓은 창. 가운데(0, 0, 0)가 고리의 한가운데다. 앉는 자리 높이는 -.78
+const hoop = (r, w, n = 48) => new THREE.TorusGeometry(r, w, 8, n), lathe = (P, n = 40) => new THREE.LatheGeometry(P.map(q => new THREE.Vector2(...q)), n), arc = (r, a, b, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return [Math.max(.0001, C(t) * r), S(t) * r]; }), HALF = Math.PI / 2, DEEP = .84;
+export const cabinGeo = (c, k = 0) => make(b => {
+  const lip = -.28, roof = .56, D = [1, 1, DEEP], R1 = CB - .13, rl = C(lip) * CB, yl = S(lip) * CB, rr = C(roof) * CB, yr = S(roof) * CB;
+  b.add(lathe(arc(CB, -HALF, lip, 14)), c, [0, 0, 0], D).add(lathe([[C(lip) * R1 + .03, yl], ...arc(R1, lip, -.92, 8), [.0001, S(-.92) * R1]]), '#fff3df', [0, 0, 0], D).add(hoop(rl - .03, .075), '#ffffff', [0, yl, 0], [1, DEEP, 1], [HALF, 0, 0]);
+  ring(20, a => b.add('ball', '#ffffff', [C(a) * (rl + .015), yl - .1, S(a) * (rl + .015) * DEEP], [.2, .13, .12], [0, -a + HALF, 0]));
+  for (const s of [1, -1]) b.add(SHAPES.heart, '#fff3b0', [0, -.88, s * 1.05], .27, [s < 0 ? -.5 : .5, s < 0 ? Math.PI : 0, 0]);
+  // 지붕
+  for (let i = 0; i < 12; i++) b.add(new THREE.SphereGeometry(CB, 5, 8, i / 12 * TAU, TAU / 12, 0, HALF - roof), i % 2 ? '#ffffff' : c, [0, 0, 0], D); b.add(lathe([[.0001, yr + .12], [rr - .02, yr]]), '#fff3df', [0, 0, 0], D).add(hoop(rr, .06), '#ffffff', [0, yr, 0], [1, DEEP, 1], [HALF, 0, 0]);
+  ring(16, (a, i) => b.add('ball', i % 2 ? c : '#ffffff', [C(a) * (rr + .02), yr - .07, S(a) * (rr + .02) * DEEP], [.23, .15, .1], [0, -a + HALF, 0]));
+  // 기둥 넷과 긴 의자
+  for (const x of [1, -1]) for (const z of [1, -1]) { const u = .44, f = t => [x * C(t) * CB * .985 * C(u), S(t) * CB * .985, z * C(t) * CB * .985 * S(u) * DEEP]; b.limb('#ffffff', [[...f(lip), .06], [...f(.14), .06], [...f(roof), .06]], 8, 8); }
+  b.add('box', '#ffc9d8', [0, -.88, -.32], [1.7, .16, .6]).add('box', '#ffb3c9', [0, -.62, -.66], [1.7, .4, .1]).add('mini', GOLD, [0, yr + .02, rr * DEEP + .03], .1);
+}, 1);
+export const CABS = ['#ff6f91', '#ff9f45', '#ffc93a', '#7cc668', '#45c1b5', '#6fc3f0', '#8a8ff0', '#c58bf0'];
 export const flagGeo = () => make(b => { b.add('tube', '#fff', [0, 1.7, 0], [.05, 3.4, .05]).add('ball', GOLD, [0, 3.45, 0], .11).add('disc', '#cfc4b8', [0, .05, 0], [.2, .1, .2]); }, 1);
 // 두 깃대 사이에 늘어진 깃발 줄: 길이 1
 export const buntGeo = n => make(b => { for (let k = 0; k < n; k++) { const t = (k + .5) / n, y = -Math.sin(t * Math.PI) * .7; b.add('cone', ['#ff6f91', '#ffd24a', '#6fc3f0', '#7cc668', '#a98bf0', '#fff'][k % 6], [(t - .5) * n * .5, y - .16, 0], [.19, .34, .035], [Math.PI, 0, 0]); } b.limb('#fff', Array.from({ length: 7 }, (_, k) => [(k / 6 - .5) * n * .5, -Math.sin(k / 6 * Math.PI) * .7, 0, .018]), 16, 5); }, 1);

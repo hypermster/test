@@ -1,17 +1,20 @@
 // 우리 마을 꾸미기: 등급, 물건 고르기, 놓아 보기, 색 바꾸기, 길과 울타리 그리기, 앉고 타기
 import * as THREE from './vendor/three.module.min.js';
-import { MAT, DECOS, decoMesh } from './models.js';
+import { MAT, DECOS, decoMesh, finely, Clay, SHAPES } from './models.js';
 import { land } from './lush.js';
 import { boardPics, totalStars } from './album.js';
 import { breadShelf, breadHop } from './bread.js';
 import { META, SURF, lay, KINDS, byKind, RANKS, rankOf, newAt, PAL, PALN, defCol } from './shop/index.js';
+import { sizeOf, MOVE, HORSE } from './shop/big.js';
 import { ride } from './adv/kit.js';
 import { tr } from './lang.js';
 import { ENDS } from './tale.js'; import { HOUSES } from './style/index.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
-const LIVE = /^(carousel|balloon|g_ring|y_swing|y_round|y_ferris|h_rock|y_spring|w_tube|p_board|g_bake)$/, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const LIVE = /^(carousel|balloon|g_ring|y_swing|y_seesaw|y_round|y_ferris|h_rock|y_spring|w_tube|p_board|g_bake)$/, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 // 앉거나 탈 수 있는 것 [높이, 앞으로, 이름, 옆으로 떨어진 자리들]
-const SEAT = { bench: [.5, .05, '앉기', [-.4, .4]], b_lady: [.9, -.05, '앉기', [0]], h_chair: [.56, .02, '앉기', [0]], h_sofa: [.62, .1, '앉기', [-.38, .38]], h_rock: [.68, .02, '앉기', [0]], h_stool: [.44, 0, '앉기', [0]], mushroom: [.8, 0, '앉기', [0]], h_throne: [.62, .05, '앉기', [0]], w_shell: [.56, .1, '앉기', [0]], d_moon: [.42, .1, '앉기', [.2]], s_melon: [1, 0, '앉기', [0]], h_bed: [.72, .2, '눕기', [0]], h_hammock: [.68, 0, '눕기', [0]], w_sunbed: [.42, .3, '눕기', [0]], y_swing: [.64, 0, '타기', [-.45, .45]], y_spring: [1.12, -.1, '타기', [0]], y_bike: [1, -.35, '타기', [0]], y_car: [.95, -.1, '타기', [0]], y_ball: [.72, 0, '올라가기', [0]], y_seesaw: [.8, 0, '타기', [1.05]], y_round: [.42, .75, '타기', [0]], w_tube: [.42, 0, '타기', [0]], tramp: [.5, 0, '뛰기', [0]], carousel: [1.35, 1.3, '타기', [0]], balloon: [.55, 0, '타기', [0]] };
+const SEAT = { bench: [.5, .05, '앉기', [-.4, .4]], b_lady: [.9, -.05, '앉기', [0]], h_chair: [.56, .02, '앉기', [0]], h_sofa: [.62, .1, '앉기', [-.38, .38]], h_rock: [.68, .02, '앉기', [0]], h_stool: [.44, 0, '앉기', [0]], mushroom: [.8, 0, '앉기', [0]], h_throne: [.62, .05, '앉기', [0]], w_shell: [.56, .1, '앉기', [0]], d_moon: [.42, .1, '앉기', [.2]], s_melon: [1.02, .44, '앉기', [0]], h_bed: [.72, .2, '눕기', [0]], h_hammock: [.68, 0, '눕기', [0]], w_sunbed: [.42, .3, '눕기', [0]], y_swing: [.52, 0, '타기', [-.5, .5]], y_spring: [1.12, -.1, '타기', [0]], y_bike: [1, -.35, '타기', [0]], y_car: [.66, -.14, '타기', [0]], y_ball: [.72, 0, '올라가기', [0]], y_seesaw: [.72, 0, '타기', [1.16]], y_round: [.42, .75, '타기', [0]], w_tube: [.04, -.02, '타기', [0]], tramp: [.5, 0, '뛰기', [0]], carousel: [HORSE[0], HORSE[1], '타기', [0]], balloon: [.18, 0, '타기', [0]] };
+// 앉으면 엉덩이가 자리에 닿게 그만큼 내린다. 서서 타는 것은 그대로. 눕는 것: [뒤로 눕는 각, 도는 각, 다리, 높이, 발 자리]
+const HIP = .52, STANDING = /^(tramp|balloon|y_ball|w_tube)$/, LIE = { h_bed: [-1.5, 0, 0, 1.13, .5], h_hammock: [-1.42, Math.PI / 2, 0, 1.12, .82], w_sunbed: [-.72, 0, -.85, .24, -.16] };
 
 export function makeVillage(c) {
   const { S, $, hero, hint, sfx, burst, save, icon, thumb, modal, input } = c;
@@ -29,7 +32,9 @@ export function makeVillage(c) {
   }
 
   /* ---------- 놓인 물건 ---------- */
-  function place(d, i) { const m = DECOS[d.k] ? decoMesh(d.k, colOf(d.k, d.c)) : new THREE.Object3D(); if (d.k === 'p_board') boardPics(m); m.position.set(d.x, 0, d.z); m.rotation.y = d.r; c.world().add(m); M[i] = m; if (d.k === 'g_bake') breadShelf(m, S); }
+  // 그네와 시소는 매달린 부분이 따로 움직인다
+  const limbs = {}; function moving(m, d) { const Q = MOVE[d.k], c = colOf(d.k, d.c), s = sizeOf(d.k), g = limbs[d.k + c] ??= [Q.body, Q.limb].map(f => finely(() => f(c)).build().scale(s, s, s)); m.geometry = g[0]; m.userData.part = Q.at.map(p => { const q = new THREE.Mesh(g[1], MAT.soft); q.castShadow = q.receiveShadow = true; q.position.set(p[0] * s, p[1] * s, p[2] * s); m.add(q); return q; }); }
+  function place(d, i) { const m = DECOS[d.k] ? decoMesh(d.k, colOf(d.k, d.c)) : new THREE.Object3D(); if (MOVE[d.k]) moving(m, d); if (d.k === 'p_board') boardPics(m); m.position.set(d.x, 0, d.z); m.rotation.y = d.r; c.world().add(m); M[i] = m; if (d.k === 'g_bake') breadShelf(m, S); }
   function relay(t) { const w = c.world(); if (surf[t]) { w.remove(surf[t]); surf[t].children.forEach(o => o.dispose()); } surf[t] = lay(S[t]); w.add(surf[t]); if (t === 'path') weed(); }
   // 길이나 물건이 놓인 자리의 들꽃과 풀은 숨긴다 (치우면 다시 보인다)
   function weed() {
@@ -60,7 +65,7 @@ export function makeVillage(c) {
   function step(dt, T, solo) {
     if (dirty) { relay(dirty); dirty = ''; } for (const g of [surf.path, surf.fence, baked]) if (g) g.visible = !solo;
     S.deco.forEach((d, i) => { const m = M[i]; if (!m) return; m.visible = !solo && (!baked || LIVE.test(d.k) || poked.has(i)); if (!m.visible) return; if (d.ghost) { m.position.y = .12 + Math.sin(T * 5) * .1; return; }
-      if (d.k === 'carousel' || d.k === 'y_round') m.rotation.y = d.r + T * .5; else if (d.k === 'balloon') m.position.y = 1.1 + Math.sin(T * .9 + i) * .45; else if (d.k === 'g_bake') breadHop(m, T); else if (d.k === 'g_ring') m.rotation.y = d.r + Math.sin(T * .8) * .5; else if (seat?.i === i) { if (d.k === 'h_rock') m.rotation.x = Math.sin(T * 2.4) * .14; if (d.k === 'y_spring') m.rotation.x = Math.sin(T * 5) * .16; } else m.rotation.x = 0; });
+      if (d.k === 'carousel' || d.k === 'y_round') m.rotation.y = d.r + T * .5; else if (d.k === 'balloon') m.position.y = 1.1 + Math.sin(T * .9 + i) * .45; else if (d.k === 'g_bake') breadHop(m, T); else if (m.userData.part) { const on = seat?.i === i, L = m.userData.part; if (d.k === 'y_swing') L.forEach((q, j) => q.rotation.x = on && (j ? 1 : -1) === Math.sign(seat.side) ? seat.tilt || 0 : on && seat.tilt2 !== undefined ? seat.tilt2 : Math.sin(T * 1.3 + j * 2 + i) * .05); else L[0].rotation.z = on ? seat.roll || 0 : .16; } else if (d.k === 'g_ring') m.rotation.y = d.r + Math.sin(T * .8) * .5; else if (seat?.i === i) { if (d.k === 'h_rock') m.rotation.x = Math.sin(T * 2.4) * .14; if (d.k === 'y_spring') m.rotation.x = Math.sin(T * 5) * .16; } else m.rotation.x = 0; });
     wobble(dt); if (c.sheet() !== null) return; if (news && $('modal').hidden && $('fade').classList.contains('off')) tell();
     if (seat) return sit(dt, T);
     let y = 0; if (hero.hop > 0) { hero.hop = Math.max(0, hero.hop - dt * 2.4); y = Math.sin(hero.hop * Math.PI) * .95; } else if (hero.sp > 1.5 && fenceNear()) { hero.hop = 1; sfx.pop(); }
@@ -68,13 +73,34 @@ export function makeVillage(c) {
     hero.y = y; const B = $('sit'); B.hidden = near === null; if (near !== null) { const d = S.deco[near], p = c.project(d.x, 2.1, d.z); B.textContent = tr(SEAT[d.k][2]); B.style.left = p[0] + 'px'; B.style.top = p[1] + 'px'; }
   }
   function fenceNear() { const x = Math.round(hero.x), z = Math.round(hero.z), F = S.fence; for (let a = x - 1; a <= x + 1; a++) for (let b = z - 1; b <= z + 1; b++) if (F[a + ',' + b]) { if (Math.hypot(hero.x - a, hero.z - b) < .5) return true; if (F[(a + 1) + ',' + b] && hero.x > a && hero.x < a + 1 && Math.abs(hero.z - b) < .45) return true; if (F[a + ',' + (b + 1)] && hero.z > b && hero.z < b + 1 && Math.abs(hero.x - a) < .45) return true; } return false; }
-  $('sit').onclick = () => { if (near === null) return; const d = S.deco[near], Q = SEAT[d.k], k = Math.cos(d.r), s = Math.sin(d.r), side = Q[3].map(x => [x, Math.hypot(d.x + x * k - hero.x, d.z - x * s - hero.z)]).sort((a, b) => a[1] - b[1])[0][0]; seat = { i: near, side, t: 0, x: hero.x, z: hero.z }; $('sit').hidden = true; sfx.pop(); hero.sp = 0; };
+  $('sit').onclick = () => { if (near === null) return; const d = S.deco[near], Q = SEAT[d.k], k = Math.cos(d.r), s = Math.sin(d.r), side = Q[3].map(x => [x, Math.hypot(d.x + x * k - hero.x, d.z - x * s - hero.z)]).sort((a, b) => a[1] - b[1])[0][0]; seat = { i: near, side, t: 0, T: 0, x: hero.x, z: hero.z }; $('sit').hidden = true; sfx.pop(); hero.sp = 0; };
   function sit(dt, T) {
     const d = S.deco[seat.i]; if (!d || (seat.t += dt) > .4 && Math.hypot(input.x, input.y) > .3) { const a = d ? Math.atan2(input.x, input.y) : 0, r = d ? (META[d.k].r || .5) + .5 : 0; if (d) { hero.x = d.x + Math.sin(a) * r; hero.z = d.z + Math.cos(a) * r; } hero.y = 0; seat = null; sfx.pop(); return; }
-    const Q = SEAT[d.k], m = M[seat.i]; let a = d.r, y = Q[0], f = Q[1], x = seat.side; if (d.k === 'carousel' || d.k === 'y_round') a = m.rotation.y; if (d.k === 'y_swing') { const w = Math.sin(T * 2.2) * .75; f = w; y += w * w * .3; } if (d.k === 'tramp') y += Math.abs(Math.sin(T * 3.4)) * 1.7; if (d.k === 'balloon') y += m.position.y; if (d.k === 'y_seesaw') y += Math.sin(T * 2) * .12; if (d.k === 'y_spring') f += Math.sin(T * 5) * .12; if (d.k === 'w_tube') y += Math.sin(T * 2) * .04;
-    const k = Math.cos(a), s = Math.sin(a), e = Math.min(1, dt * 14); hero.x += (d.x + x * k + f * s - hero.x) * e; hero.z += (d.z - x * s + f * k - hero.z) * e; hero.y += (y - hero.y) * e; hero.a = a; hero.sp = 0;
+    const Q = SEAT[d.k], m = M[seat.i], g = sizeOf(d.k), lie = LIE[d.k]; let a = d.r, y = Q[0] * g - (STANDING.test(d.k) ? 0 : HIP), f = Q[1] * g, x = seat.side * g, face = 0; seat.tilt = 0; seat.T = T;
+    if (d.k === 'carousel' || d.k === 'y_round') a = m.rotation.y; if (d.k === 'carousel') face = Math.PI / 2;
+    if (d.k === 'y_swing') { const w = seat.tilt = Math.sin(T * 2.2) * .5 * Math.min(1, seat.t / 2), L = 1.68 * g + HIP; f = -Math.sin(w) * L; y = 2.2 * g - Math.cos(w) * L; }
+    if (d.k === 'y_seesaw') { const w = seat.roll = Math.sin(T * 1.7) * .17, X = x; face = -Math.sign(x) * Math.PI / 2; x = X * Math.cos(w); y = .68 * g + X * Math.sin(w) - HIP; }
+    if (d.k === 'tramp') y += Math.abs(Math.sin(T * 3.4)) * 1.7; if (d.k === 'balloon') y += m.position.y; if (d.k === 'y_spring') { seat.tilt = Math.sin(T * 5) * .16; f += seat.tilt * (y + HIP); } if (d.k === 'h_rock') seat.tilt = Math.sin(T * 2.4) * .14; if (d.k === 'w_tube') { y += .05 + Math.sin(T * 2) * .05; seat.tilt = Math.sin(T * 1.6) * .05; m.position.y = y - .04; }
+    if (lie) { seat.tilt = lie[0]; face = lie[1]; y = lie[3]; const p = lie[4]; x = Math.sin(face) * p; f = Math.cos(face) * p; }
+    const k = Math.cos(a), s = Math.sin(a), e = Math.min(1, dt * 14); hero.x += (d.x + x * k + f * s - hero.x) * e; hero.z += (d.z - x * s + f * k - hero.z) * e; hero.y += (y - hero.y) * e; hero.a = a + face; hero.sp = 0;
   }
-  const pose = m => { if (!seat) return; const k = S.deco[seat.i]?.k; if (k && k !== 'tramp' && k !== 'balloon' && k !== 'y_ball') ride(m, /spring|bike|car$|carousel|tube/.test(k) ? .3 : 0); };
+  // 침대에 누우면 폭신한 이불을 덮어 준다
+  let quilt = null; const cover = on => { if (!on) { if (quilt?.parent) { quilt.parent.remove(quilt); quilt.geometry.dispose(); } return; } if (quilt?.parent) return; const d = S.deco[seat.i], q = colOf(d.k, d.c) || '#ff8fb0', b = new Clay(); b.add('ball', q, [0, .86, .62], [.92, .72, .88]).add('ball', '#fff6ec', [0, 1.02, .02], [.74, .42, .24]); for (const [x, z] of [[-.4, .42], [.42, .55], [0, .72], [-.38, .98], [.34, 1.04]]) b.add(SHAPES.heart, '#fff', [x, .87 + .72 * Math.sqrt(1 - (x / .92) ** 2 - ((z - .62) / .88) ** 2), z], .1, [-1.57 + (z - .62) * .8, 0, -x * .5]); quilt = new THREE.Mesh(b.build(), MAT.soft); quilt.castShadow = quilt.receiveShadow = true; quilt.position.set(d.x, 0, d.z); quilt.rotation.y = d.r; c.world().add(quilt); };
+  // 짝꿍도 같이 탄다: 물건마다 친구가 앉을 자리 [옆, 높이, 앞, 도는 각]
+  const PAL2 = { bench: [.4, .5], h_sofa: [.38, .62], y_round: [0, .33, -.78, Math.PI] };
+  function lead(q, dt) {
+    if (!seat || q.kind !== S.mate || seat.t < .1) { if (seat) return false; if (q.sat) { q.sat = 0; q.y = 0; q.tilt = 0; } return false; } const d = S.deco[seat.i], g = sizeOf(d?.k), m = M[seat.i]; if (!d || !m) return false; let x, y, f = 0, face = 0, a = d.r, tilt = 0;
+    if (d.k === 'y_seesaw') { const X = -seat.side * g, w = seat.roll || 0; x = X * Math.cos(w); y = .68 * g + X * Math.sin(w); face = -Math.sign(X) * Math.PI / 2; }
+    else if (d.k === 'y_swing') { const w = tilt = Math.sin(seat.T * 2.2 + 1.1) * .42 * Math.min(1, seat.t / 2), L = 1.66 * g; seat.tilt2 = w; x = -seat.side * g; f = -Math.sin(w) * L; y = 2.2 * g - Math.cos(w) * L; }
+    else if (d.k === 'carousel') { const b = m.rotation.y + Math.PI / 3; x = Math.sin(b) * HORSE[1]; f = Math.cos(b) * HORSE[1]; y = .52; a = 0; face = b + Math.PI / 2; }
+    else if (PAL2[d.k]) { const Q = PAL2[d.k]; if (d.k === 'y_round') a = m.rotation.y; x = Q[2] ? 0 : -Math.sign(seat.side) * Q[0] * g; y = Q[1] * g; f = (Q[2] ?? .08) * g; face = Q[3] || 0; } else return false;
+    const k = Math.cos(a), s = Math.sin(a), wx = d.x + x * k + f * s, wz = d.z - x * s + f * k, e = q.sat ? Math.min(1, dt * 16) : 1; if (!q.sat) { q.from = [q.x, q.z]; q.sat = .001; } q.sat = Math.min(1, q.sat + dt / .55); const u = q.sat * q.sat * (3 - 2 * q.sat); q.moving = false; q.x = q.from[0] + (wx - q.from[0]) * u; q.z = q.from[1] + (wz - q.from[1]) * u; q.y = y * u + Math.sin(u * Math.PI) * .9 * (u < 1 ? 1 : 0); q.a = a + face; q.tilt = tilt * u; return true;
+  }
+  let bent = false;
+  const pose = m => {
+    if (!seat) { if (bent) { bent = false; m.g.rotation.x = 0; cover(false); } return; } const k = S.deco[seat.i]?.k; if (!k) return; bent = true; if (k === 'h_bed') cover(seat.t > .35); m.g.rotation.order = 'YXZ'; m.g.rotation.x += ((seat.tilt || 0) - m.g.rotation.x) * (LIE[k] ? .25 : 1);
+    if (!STANDING.test(k)) ride(m, /spring|bike|car$|carousel/.test(k) ? .3 : 0); const L = LIE[k]; if (L) { m.b.legL.rotation.x = m.b.legR.rotation.x = L[2]; m.b.armL.rotation.set(0, 0, .22); m.b.armR.rotation.set(0, 0, -.22); } if (k === 'y_swing') { m.b.legL.rotation.x = m.b.legR.rotation.x = -1.25 - (seat.tilt || 0) * .7; m.b.armL.rotation.set(-1.25, 0, .5); m.b.armR.rotation.set(-1.25, 0, -.5); }
+  };
 
   /* ---------- 고르는 창 ---------- */
   function tabs() { const F = {}; for (const k in S.fresh) if (META[k]) F[META[k].t] = 1; $('sTabs').innerHTML = [['house', '집 모양'], ...Object.entries(KINDS).filter(q => q[0] !== 'pack' || c.shopping() || byKind('pack').some(k => S.pack[packOf(k)]))].map(([k, n]) => `<button data-t="${k}" class="${k === kind ? 'on' : ''} ${F[k] ? 'dot' : ''}">${tr(n)}</button>`).join(''); }
@@ -158,5 +184,5 @@ export function makeVillage(c) {
     if (pan.on) { const k = .034, R = radius() - 8; pan.x = clamp(pan.x - (e.clientX - pan.px) * k, -R, R); pan.z = clamp(pan.z - (e.clientY - pan.py) * k * 1.25, -R + 2, R); pan.px = e.clientX; pan.py = e.clientY; return true; }
   }
   function up() { pan.on = false; if (drag || painting) save(); if (drag) weed(); drag = false; stop(); }
-  return { poke, mesh: i => M[i], points, radius, rankUp, start, step, pose, tabs, html, lazy, foot, footClick, choose, down, move, up, solidList, pan, get seat() { return seat; }, get zoom() { return ghost() ? .62 : 1; }, get picked() { return S.deco[picked]; }, get kind() { return kind; }, set kind(k) { if (k !== kind) { dropTrial(); if (k === 'house') { dropGhost(); brush = null; select(-1); } } kind = k; }, get spin() { return spin; }, ownHouse, open() { seat = null; hero.y = 0; $('sit').hidden = true; bake(false); document.body.classList.add('side'); }, close() { dropGhost(); dropTrial(); brush = null; select(-1); if (dirty) { relay(dirty); dirty = ''; } bake(true); document.body.classList.remove('side'); }, hide() { $('sit').hidden = true; }, get busy() { return Math.min(26, S.deco.length); } };
+  return { poke, mesh: i => M[i], points, radius, rankUp, start, step, pose, tabs, html, lazy, foot, footClick, choose, down, move, up, solidList, pan, lead, get seat() { return seat; }, get zoom() { return ghost() ? .62 : 1; }, get picked() { return S.deco[picked]; }, get kind() { return kind; }, set kind(k) { if (k !== kind) { dropTrial(); if (k === 'house') { dropGhost(); brush = null; select(-1); } } kind = k; }, get spin() { return spin; }, ownHouse, open() { seat = null; hero.y = 0; $('sit').hidden = true; bake(false); document.body.classList.add('side'); }, close() { dropGhost(); dropTrial(); brush = null; select(-1); if (dirty) { relay(dirty); dirty = ''; } bake(true); document.body.classList.remove('side'); }, hide() { $('sit').hidden = true; }, get busy() { return Math.min(26, S.deco.length); } };
 }
