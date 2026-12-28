@@ -1,6 +1,6 @@
 // 동물 친구 꾸미기: 머리에 쓰는 것(h)과 목에 두르는 것(n)
 import * as THREE from './vendor/three.module.min.js';
-import { Clay, SHAPES, MAT } from './models.js';
+import { Clay, SHAPES, MAT, finely } from './models.js';
 import { worn } from './coat.js';
 import { PAL } from './shop/index.js';
 const TAU = 6.28319, C = Math.cos, S = Math.sin, _c = new THREE.Color();
@@ -36,7 +36,7 @@ export const PETS = {
   scarf: ['목도리', 'n', 60, '', RED, (b, c, h, r, low) => { b.add(torus(r * .98, .065, 30), c, [0, .02 + r * .2, -r * .95], 1, [1.78, 0, 0]).add('mid', c, [.1, -.02, .02], [.075, .06, .05]); for (let k = 0; k < (low ? 2 : 4); k++) b.add('box', k % 2 ? up(c, .55) : c, [.13, -.07 - k * .055, .045 - k * .004], [.1, .058, .04], [-.1, 0, .12]); return b; }],
 };
 export const spotOf = id => PETS[id][1] === 'n' ? 'n' : 'h', petIds = s => Object.keys(PETS).filter(k => spotOf(k) === s);
-const geos = {}, geo = (id, i, r, low) => { const P = PETS[id], c = P[4]?.[(i || 0) % P[4].length] || '#fff'; return geos[id + c + (P[1] === 'n' ? r + '' + low : '')] ??= P[5](new Clay(), c, up(c), r, low).build(); };
+const geos = {}, geo = (id, i, r, low) => { const P = PETS[id], c = P[4]?.[(i || 0) % P[4].length] || '#fff'; return geos[id + c + (P[1] === 'n' ? r + '' + low : '')] ??= finely(() => P[5](new Clay(), c, up(c), r, low), 2.5).build(); };
 export const petItem = (id, i) => { const m = new THREE.Mesh(geo(id, i, .3), MAT.soft); return m; };
 export const hasPet = (V, id) => !PETS[id][2] && !PETS[id][3] || !!V.hats?.[id];
 // 친구에게 씌운다. L = { h, hc, n, nc }. 이미 쓴 것은 벗기고 다시 씌운다

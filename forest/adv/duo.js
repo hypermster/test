@@ -36,7 +36,7 @@ export function pads(c) {
 
 // 두 사람에게 저마다 바로 보이게 외치기. b가 없으면 같은 말
 export function call(c, a, b = a) {
-  if (!c.two || !tallNow()) return shout(c, a); c.ui.querySelectorAll('.half').forEach(e => e.remove());
+  if (!c.two || !tallNow()) return a && shout(c, a); c.ui.querySelectorAll('.half').forEach(e => e.remove());
   [a, b].forEach((t, i) => { if (!t) return; const w = document.createElement('div'); w.className = 'half h' + i; const d = document.createElement('div'); d.className = 'cnt small pop'; d.textContent = t; bigFit(d, t); w.append(d); c.ui.append(w); setTimeout(() => w.remove(), 950); });
 }
 // 셋 둘 하나: 마주 앉았을 때는 두 사람에게 저마다 바로 보이게

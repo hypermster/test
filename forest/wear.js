@@ -1,6 +1,6 @@
 // 악세사리: 얼굴·머리핀·목·손. 주인공의 뼈에 달아서 몸과 함께 움직인다
 import * as THREE from './vendor/three.module.min.js';
-import { Clay, SHAPES, MAT } from './models.js';
+import { Clay, SHAPES, MAT, finely } from './models.js';
 import { worn, turning, eyeAt } from './coat.js';
 import { heroParts, mixOf } from './rig.js';
 import { PAL, up, dn, INK, GOLD, TAU } from './shop/base.js';
@@ -89,7 +89,7 @@ it('hand', 15, 'rain', '무지개 지팡이', 100, (b, c) => { stick(b, c, .55, 
 const EYES = { h_bob: [.17, 1.035], h_pony: [.155, 1.04], h_long: [.17, 1.025], h_bun: [.175, 1.04], h_curl: [.175, 1.02], h_overall: [.17, 1.045], h_rain: [.16, 1.015], h_hanbok: [.15, 1.04], h_fairy: [.165, 1.03], h_gown: [.165, 1.03], h_ribbon: [.175, 1.015], h_straw: [.185, 1.07], h_beret: [.175, 1.04], h_bunny: [.155, 1.04], h_wreath: [.17, 1.04], h_wizard: [.18, 1.09], h_crown: [.17, 1.055], h_bag: [.165, 1.02], h_cape: [.165, 1.03], h_bee: [.17, 1.055], h_butterfly: [.16, 1.035] };
 const cache = {}, _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _e = new THREE.Euler();
 const color = (w, i) => w.cols[(i || 0) % w.cols.length];
-export const wearMesh = (slot, id, i) => { const w = WEAR[slot][id], c = color(w, i); const m = new THREE.Mesh(cache[slot + id + c] ??= (() => { const b = new Clay(); w.fn(b, c, up(c, .35), dn(c)); return b.build(); })(), MAT.soft); m.castShadow = true; return m; };
+export const wearMesh = (slot, id, i) => { const w = WEAR[slot][id], c = color(w, i); const m = new THREE.Mesh(cache[slot + id + c] ??= (() => { const b = new Clay(); finely(() => w.fn(b, c, up(c, .35), dn(c)), 4); return b.build(); })(), MAT.soft); m.castShadow = true; return m; };
 export function adorn(h, L) {
   const B = h.b, fit = h.m.userData.coat?.fit, at = (m, bone) => { const a = B[bone].userData.at; m.position.set(-a.x, -a.y, -a.z); B[bone].add(m); return m; }, on = s => { if (!WEAR[s][L[s]]) return; const m = wearMesh(s, L[s], L[s + 'C']); if (fit) { const M = m.material = worn(fit, s === 'hand' ? .03 : .06); m.userData.worn = true; m.frustumCulled = false; m.onBeforeRender = (r, sc, cam) => M.userData.aim(cam); } return m; };
   let m = on('face'); if (m) { at(m, 'head'); const P = heroParts(L), X = !P.look && !P.plain && mixOf(L), lk = X ? X.src.every(turning) && X.main : P.look, [ex, ey, ez = 0] = turning(lk) && eyeAt(lk) || EYES[lk] || [.145, 1.09], kx = ex / .145, ky = Math.sqrt(kx); m.scale.set(kx, ky, 1); m.position.y += ey - 1.09 * ky; m.position.z += ez; } if (m = on('neck')) at(m, 'chest');
@@ -100,6 +100,6 @@ export function adorn(h, L) {
 }
 // 손에 든 것은 팔이 움직여도 똑바로 선다. 걸을 때는 살짝 흔들린다
 export function holdPose(h, t, throwT, cheer) {
-  const H = h.hold; if (!H) return; const B = h.b, w = h.s.w || 0; if (!cheer) { B.armR.rotation.set(-.55 + S(t * 11) * .16 * w, 0, .12); B.foreR.rotation.set(-1.05, 0, .1); }
-  _q.identity(); for (const n of ['body', 'chest', 'armR', 'foreR']) _q.multiply(B[n].quaternion); _q.invert(); _p.setFromEuler(_e.set(.1 + S(t * 11 + .6) * .08 * w, H.k === 'flag' ? .5 : 0, S(t * 1.7) * .04 + S(t * 11) * .05 * w + (H.k === 'umb' ? -.12 : .06))); H.g.quaternion.copy(_q.multiply(_p));
+  const H = h.hold; if (!H) return; const B = h.b, w = h.s.w || 0, ph = h.s.ph || 0; if (!cheer) { B.armR.rotation.set(-.55 + S(ph) * .16 * w, 0, .12); B.foreR.rotation.set(-1.05, 0, .1); }
+  _q.identity(); for (const n of ['body', 'chest', 'armR', 'foreR']) _q.multiply(B[n].quaternion); _q.invert(); _p.setFromEuler(_e.set(.1 + S(ph + .6) * .08 * w, H.k === 'flag' ? .5 : 0, S(t * 1.7) * .04 + S(ph) * .05 * w + (H.k === 'umb' ? -.12 : .06))); H.g.quaternion.copy(_q.multiply(_p));
 }

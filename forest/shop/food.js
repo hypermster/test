@@ -1,6 +1,6 @@
 // 부엌: 재료 열여덟 가지, 섞으면 나오는 요리, 먹으면 벌어지는 일. 모두 이 게임을 위해 만든 모양
 import { THREE, SHAPES, TAU, C, S, INK, GOLD, up, dn, spin, face } from './base.js';
-import { Clay } from '../models.js';
+import { Clay, finely } from '../models.js';
 import { soft } from './indoor.js';
 const X = 1.5708, G1 = '#6fbf5c', G2 = '#8ad672', MILK = '#fffaf4', RB = ['#ff8f8a', '#ffbf66', '#ffe58a', '#9adf92', '#8fcdf5', '#c3a8f5'], B = (b, c, x, y, z, w, h, d, r = .05, rot, n = 2) => b.add(soft(w, h, d, r, n), c, [x, y, z], 1, rot), tor = (r, t, a = TAU, n = 24) => new THREE.TorusGeometry(r, t, 8, n, a);
 // 휘어진 통: f(0~1)에 따라 굵기가 달라진다
@@ -92,4 +92,4 @@ export const brew = L => KEY[[...L].sort().join()] || (L.every(k => SWEET.test(k
 export const soupCol = L => { const c = new THREE.Color('#fff6e0'); if (L.length) { c.set(0); for (const k of L) c.add(new THREE.Color(ITEMS[k][1])); c.multiplyScalar(1 / L.length); } return c; };
 // 친구마다 제일 좋아하는 재료
 export const LOVES = { rabbit: 'carrot', deer: 'berry', fox: 'egg', cat: 'fish', turtle: 'tomato', duck: 'rice', squirrel: 'choco', hedgehog: 'shroom', bear: 'honey', penguin: 'ice', puppy: 'potato', seal: 'fish', sheep: 'milk', unicorn: 'star', hamster: 'cheese' };
-const geos = {}; export const foodGeo = (t, k) => geos[t + k] ??= (() => { const b = new Clay(); (t === 'i' ? ITEMS[k][2] : DISHES[k][3])(b); return b.build(); })();
+const geos = {}; export const foodGeo = (t, k) => geos[t + k] ??= (() => { const b = new Clay(); finely(() => (t === 'i' ? ITEMS[k][2] : DISHES[k][3])(b), 2.5); return b.build(); })();
