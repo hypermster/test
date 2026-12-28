@@ -50,7 +50,7 @@ export default function start(c) {
   const to = (n, s = 0) => { ph = n; t = s; if (w) w.ph = n; fire = false; };
   function again() { if (site.cut) return; setup(); touched = 1; c.sfx.boing(); w.sq = 1; }
   function flavour() { taste = (taste + 1) % TASTE.length; paint(); w.mat.userData.uTint.value.set(TASTE[taste][1]); c.sfx.pop(); w.sq = .6; const m = w.D.mid(); c.burst(w.X + m.x, m.y, .8, 12, 'puff', [TASTE[taste][1], '#ffffff'], 3, .2); }
-  function paint() { const [a, b] = tools.children; a.firstChild.style.background = TASTE[taste][1]; a.lastChild.textContent = tr(TASTE[taste][0]); } paint();
+  function paint() { const [a, b] = tools.children; a.firstChild.style.background = TASTE[taste][1]; a.lastChild.textContent = tr(TASTE[taste][0]); for (const e of [a, b]) e.lastChild.classList.toggle('long', e.lastChild.textContent.length > 7); } paint();
 
   /* ---------- 손가락 ---------- */
   const _v = new THREE.Vector3(), under = (x, y) => { _v.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(c.cam).sub(c.cam.position); const s = -c.cam.position.z / _v.z; return [c.cam.position.x + _v.x * s - (w?.X || 0), c.cam.position.y + _v.y * s]; };

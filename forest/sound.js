@@ -1,7 +1,7 @@
 // 소리는 모두 코드로 만든다: 노래는 music/ 의 악단이 연주하고, 여기서는 효과음을 낸다
 import { makeBand, SONGS } from './music/band.js'; import { NUM } from './music/songs.js';
 let ac, out, mus, band, on = true, fast = 1, list = ['home'], turn = 0, key = 'home', now = null, timer; const been = {}, ears = new Set();
-export function wakeSound() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); out = ac.createGain(); out.gain.value = on ? .5 : 0; out.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .5; mus.connect(out); band = makeBand(ac, mus); timer = setInterval(tick, 90); } if (ac.state === 'suspended') ac.resume(); }
+export function wakeSound() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); out = ac.createGain(); out.gain.value = on ? .5 : 0; out.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .5; mus.connect(out); band = makeBand(ac, mus); timer = setInterval(tick, 90); } if (ac.state !== 'running') ac.resume(); }
 export function setSound(v) { on = v; if (ac) out.gain.setTargetAtTime(v ? .5 : 0, ac.currentTime, .05); }
 export const pace = v => { fast = v; };      // 노래 빠르기 (끝없는 도전에서 점점 빨라진다)
 // 노래 바꾸기: 이름, 이름 여럿(한 바퀴씩 돌아가며), 예전 숫자. 같은 노래면 끊지 않고 이어 간다. -1 은 조용히

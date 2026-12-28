@@ -2677,9 +2677,9 @@ export default {
   "{0}% 딱 맞아요!": "Passt zu {0} %!",
   "둘이 똑같이 나눠 먹고 싶어! 손가락으로 쓱 잘라 줘.": "Wir wollen gerecht teilen! Schneide mit dem Finger durch.",
   "한쪽이 더 커! 똑같은 크기로 다시 잘라 줘.": "Eine Seite ist größer! Schneide es in gleiche Hälften.",
-  "구름 위 빵집": "Wolkenbäckerei",
+  "구름 위 빵집": "Wolken­bäckerei",
   "구름 반죽을 손가락으로 쭉 늘려 봐요!": "Zieh den Wolkenteig mit dem Finger lang!",
   "내가 빚은 모양 그대로 살아나는 빵 굽기": "Back Brote, die in deiner Form lebendig werden",
   "손가락으로 끌면 반죽이 늘어나고, 톡 찌르면 구멍이 나요. 다 빚었으면 굽기! 노릇노릇할 때 꺼내면 황금빵이 돼요. 빵이 살아나서 하늘 손님을 도와줘요.": "Zieh den Teig mit dem Finger lang, tippe für ein Loch. Dann ab in den Ofen! Goldbraun herausgeholt wird es ein Goldbrot. Dein Brot wird lebendig und hilft den Himmelsgästen.",
-  "구름 빵집": "Wolkenbäckerei",
+  "구름 빵집": "Wolken­bäckerei",
 };

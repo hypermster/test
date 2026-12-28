@@ -624,11 +624,12 @@ function snapCam() { stepCam(1); stepCam(1); }
 /* ---------- 조작 ---------- */
 const input = { x: 0, y: 0, fire: false }, keys = {}; let stick = null;
 const KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ShiftLeft: 'slow', ShiftRight: 'slow' };
+for (const n of ['pointerdown', 'pointerup', 'click']) addEventListener(n, wakeSound, true);       /* 어디를 눌러도 노래가 시작된다. 아이폰은 손을 뗄 때 소리를 켤 수 있다 */
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; wakeSound(); if (mode === 'adv' && A?.key && !paused && !e.repeat) A.key(e.code); if (KEYS[e.code]) { keys[KEYS[e.code]] = 1; if (sheet === null) e.preventDefault(); } if (e.code === 'Space' && !inHome() && !paused) { keys.fire = 1; e.preventDefault(); } if ((e.code === 'Space' || e.code === 'Enter') && mode === 'home' && sheet === null && $('modal').hidden && !e.repeat && (TW.busy() || !$('act').hidden)) { e.preventDefault(); TW.busy() ? TW.press() : $('act').click(); } if (e.code === 'Escape') back(); });
 addEventListener('keyup', e => { if (KEYS[e.code]) keys[KEYS[e.code]] = 0; if (e.code === 'Space') keys.fire = 0; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; dropStick(); btnFire = false; });
-let btnFire = false; const bt = $('throw');
-bt.addEventListener('pointerdown', e => { e.preventDefault(); wakeSound(); bt.setPointerCapture(e.pointerId); btnFire = true; bt.classList.add('down'); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) bt.addEventListener(n, () => { btnFire = false; bt.classList.remove('down'); }); bt.addEventListener('contextmenu', e => e.preventDefault());
+let btnFire = false, btnTap = false; const bt = $('throw');       // btnTap = 아주 짧게 톡 눌러도 한 번은 꼭 알아챈다
+bt.addEventListener('pointerdown', e => { e.preventDefault(); wakeSound(); bt.setPointerCapture(e.pointerId); btnFire = btnTap = true; bt.classList.add('down'); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) bt.addEventListener(n, () => { btnFire = false; bt.classList.remove('down'); }); bt.addEventListener('contextmenu', e => e.preventDefault());
 const cv = $('c'), ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function groundAt(e) { ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); return ray.ray.intersectPlane(floor, new THREE.Vector3()); }
 cv.addEventListener('pointerdown', e => {
@@ -646,7 +647,7 @@ cv.addEventListener('pointermove', e => {
 });
 function dropStick() { stick = null; $('stick').hidden = true; } for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (sheet === 'deco') V.up(); if (mode === 'room') { HS.dUp(); HS.stirUp(); HS.up1(e, n === 'pointerup' && sheet === null); } if (spinner.on === e.pointerId) spinner.on = -1; if (mode === 'adv' && A?.down) A.up?.(e.pointerId); if (stick?.id === e.pointerId) { if (G?.dream && n === 'pointerup' && stick.mx < 12) dreamTap(e.clientX, e.clientY); else if (inHome() && n === 'pointerup' && stick.mx < 12 && $('modal').hidden && sheet === null) mode === 'room' ? HS.tap(e) : homeTap(e); dropStick(); } });
 const homeTap = e => { if (TW.busy()) return; if (DY.near(e)) return DY.card(); if (pal.near(e)) return pal.poke(); if (TW.far < .5 && X.aim(e)) return X.tap(e); if (TW.tap(e)) return; if (X.aim(e) || TW.far < .5) X.tap(e); if (!X.aim(e)) TW.walkTo(e); };
-function readInput() { input.x = (keys.r || 0) - (keys.l || 0) + (stick?.dx || 0); input.y = (keys.d || 0) - (keys.u || 0) + (stick?.dy || 0); input.fire = !!(keys.fire || btnFire); input.slow = !!keys.slow; }
+function readInput() { input.x = (keys.r || 0) - (keys.l || 0) + (stick?.dx || 0); input.y = (keys.d || 0) - (keys.u || 0) + (stick?.dy || 0); input.fire = !!(keys.fire || btnFire || btnTap); btnTap = false; input.slow = !!keys.slow; }
 
 /* ---------- 작은 그림 (도감·가게) ---------- */
 const INK2 = '#4a3238', thumbs = {}; let TR;
