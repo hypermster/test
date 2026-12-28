@@ -27,7 +27,7 @@ export function festKit(c, o) {
     note(html, cls = '') { box?.querySelector('.dn')?.remove(); if (!html || !box) return; const d = document.createElement('div'); d.className = 'dn ' + cls; d.innerHTML = html; box.append(d); },
     // 말풍선
     tag() { const d = c.bubble(''); d.classList.add('talk', 'dtag'); return d; }, talk(q, s, l = 1.4) { q.tag.textContent = s; q.say = l; },
-    say(q, x, y, z, dt, top = 60) { q.say = max(0, (q.say || 0) - dt); c.putTag(q.tag, x, y, z, q.say > 0); if (q.tag.hidden) return; const k = q.tag.offsetWidth / 2 + 6, p = project(x, y, z); q.tag.style.transform = `translate(${clamp(p[0], k, innerWidth - k).toFixed(1)}px,${max(q.tag.offsetHeight + top, p[1]).toFixed(1)}px) translate(-50%,-100%)`; },
+    say(q, x, y, z, dt, top = 60, right = innerWidth) { q.say = max(0, (q.say || 0) - dt); c.putTag(q.tag, x, y, z, q.say > 0); if (q.tag.hidden) return; const k = q.tag.offsetWidth / 2 + 6, p = project(x, y, z); q.tag.style.transform = `translate(${max(k, min(p[0], right - k)).toFixed(1)}px,${max(q.tag.offsetHeight + top, p[1]).toFixed(1)}px) translate(-50%,-100%)`; },
     // 마당 친구들이 놀이터를 가리지 않게 잠깐 비켜 준다
     away(kinds, x, z, r) { for (const q of c.homeA()) if (q.x < 400 && (kinds.includes(q.kind) || hypot(q.x - x, q.z - z) < r)) { sent.push([q, q.x, q.z]); q.x = q.tx = 900; q.z = q.tz = 900; } }, recall() { for (const [q, x, z] of sent) { q.x = q.tx = x; q.z = q.tz = z; q.said = true; } sent = []; }, forget() { sent = []; },
     // 찰칵: 화면의 (x, y) 를 가운데로 폭 w 만큼 4:3 사진으로
