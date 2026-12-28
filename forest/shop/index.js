@@ -1,6 +1,6 @@
 // 꾸미기 물건 모두와 마을 등급
 import { DECOS, META, PAL, PALN, old, up, dn } from './base.js';
-import '../decos.js'; import './plants.js'; import './things.js'; import './town.js';
+import '../decos.js'; import '../lost.js'; import './plants.js'; import './things.js'; import './town.js';
 export { SURF, lay } from './ground.js'; export { META, PAL, PALN };
 old('flower', 1, .6, ['flowers']); old('deco', 1, .3, ['lamp']); old('home', 1, .7, ['bench']); old('home', 2, .6, ['mushroom']); old('home', 2, 0, ['picnic']); old('build', 2, 1.1, ['tent']); old('play', 2, 1.1, ['tramp']);
 old('food', 3, .8, ['cake']); old('water', 3, 1.1, ['fountain']); old('build', 4, 1.1, ['mill']); old('build', 5, 1.1, ['house']); old('deco', 5, 0, ['rainbow']); old('water', 6, 1.1, ['swanboat']); old('play', 6, 1.1, ['snail']); old('play', 8, .8, ['balloon']); old('play', 10, 1.8, ['carousel']); old('build', 12, 1.8, ['castle']);
