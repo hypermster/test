@@ -69,7 +69,7 @@ export function makeVillage(c) {
     S.deco.forEach((d, i) => { const m = M[i]; if (!m) return; m.visible = !solo && (!baked || LIVE.test(d.k) || poked.has(i)); if (!m.visible) return; if (d.ghost) { m.position.y = .12 + Math.sin(T * 5) * .1; return; }
       if (d.k === 'carousel' || d.k === 'y_round') m.rotation.y = d.r + T * .5; else if (d.k === 'balloon') m.position.y = 1.1 + Math.sin(T * .9 + i) * .45; else if (d.k === 'g_bake') breadHop(m, T); else if (m.userData.part) { const on = seat?.i === i, L = m.userData.part; if (d.k === 'y_swing') L.forEach((q, j) => q.rotation.x = on && (j ? 1 : -1) === Math.sign(seat.side) ? seat.tilt || 0 : on && seat.tilt2 !== undefined ? seat.tilt2 : Math.sin(T * 1.3 + j * 2 + i) * .05); else L[0].rotation.z = on ? seat.roll || 0 : .16; } else if (d.k === 'g_ring') m.rotation.y = d.r + Math.sin(T * .8) * .5; else if (seat?.i === i) { if (d.k === 'h_rock') m.rotation.x = Math.sin(T * 2.4) * .14; if (d.k === 'y_spring') m.rotation.x = Math.sin(T * 5) * .16; } else m.rotation.x = 0; });
     wobble(dt); if (c.sheet() !== null) return; if (news && $('modal').hidden && $('fade').classList.contains('off')) tell();
-    if (seat) return sit(dt, T);
+    if (seat) return sit(dt, T); if (c.flying()) { near = null; hero.hop = 0; $('sit').hidden = true; return; }
     let y = 0; if (hero.hop > 0) { hero.hop = Math.max(0, hero.hop - dt * 2.4); y = Math.sin(hero.hop * Math.PI) * .95; } else if (hero.sp > 1.5 && fenceNear()) { hero.hop = 1; sfx.pop(); }
     near = null; let bd = 9; S.deco.forEach((d, i) => { const dx = hero.x - d.x, dz = hero.z - d.z, q = Math.hypot(dx, dz); if (d.k === 'w_bridge') { const k = Math.cos(d.r), s = Math.sin(d.r), lx = dx * k - dz * s, lz = dx * s + dz * k; if (Math.abs(lx) < 1.6 && Math.abs(lz) < .75) y = Math.max(y, .1 + Math.max(0, 1 - (lx / 1.5) ** 2) * .42); } if (SEAT[d.k] && q < (META[d.k].r || .5) + 1.25 && q < bd) { bd = q; near = i; } });
     hero.y = y; const B = $('sit'); B.hidden = near === null; if (near !== null) { const d = S.deco[near], p = c.project(d.x, 2.1, d.z); B.textContent = tr(SEAT[d.k][2]); B.style.left = p[0] + 'px'; B.style.top = p[1] + 'px'; }
@@ -127,6 +127,7 @@ export function makeVillage(c) {
     song: [n => tr('노래 도감 {0}/{1}', size(S.songs), n), n => tr('노래를 {0}곡 들으면 드려요.', n)], fish: [n => tr('물고기 도감 {0}/{1}', size(S.fish), n), n => tr('물고기를 {0}가지 낚으면 드려요.', n)],
     dig: [n => tr('보물 도감 {0}', `${size(S.dig?.n)}/${n}`), n => tr('보물을 {0}가지 찾으면 드려요.', n)],
     fires: [n => tr('불꽃놀이 성공 {0}/{1}', S.fires?.w || 0, n), n => tr('불꽃놀이에 {0}번 성공하면 드려요.', n)],
+    sky: [n => tr('하늘 별 다 모으기 {0}/{1}', S.sky?.n || 0, n), n => n > 1 ? tr('날개를 달고 하늘 별 열두 개를 {0}번 다 모으면 드려요.', n) : tr('날개를 달고 하늘 별 열두 개를 다 모으면 드려요.')],
     walk: [n => tr('패션쇼 {0}/{1}', S.runway?.n || 0, n), n => tr('숲속 패션쇼를 {0}번 하면 드려요.', n)],
     muse: [n => tr('박물관 손님 {0}/{1}', S.muse?.g || 0, n), n => tr('박물관 손님 {0}명을 기쁘게 하면 드려요.', n)], bones: [n => tr('공룡 뼈 {0}/{1}', S.muse?.b || 0, n), () => tr('박물관의 공룡 뼈를 모두 맞추면 드려요.')],
     leafy: [n => tr('낙엽 산 놀이 성공 {0}/{1}', S.leafy?.w || 0, n), n => tr('낙엽 산 놀이에 {0}번 성공하면 드려요.', n)],

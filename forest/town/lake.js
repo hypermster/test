@@ -12,7 +12,7 @@ const rim = a => 7.1 * (1 + .07 * sin(a * 3 + .6) + .045 * sin(a * 5 + 2));
 export function makeLake(c) {
   const { S, hero, sfx, burst, input, turn, hint } = c; S.fish ??= {};
   let X = 0, Z = 0, st = 'off', t = 0, pond = [], F = null, bx = 0, bz = 0, by = 0, fx = 0, fz = 0, rod, cord, bob, wave, wt = 1, got = null, pull = 0, dip = 0, ang = 0, quiet = false, mats, card = null, wait = 0, tries = 0, boat, bang = null; const tip = new THREE.Vector3(), dv = new THREE.Vector3(), time = { value: 0 };
-  const inDock = (x, z) => Math.abs(x - X - 2.4) < 1.05 && z > Z + 2.2 && z < Z + 8.4, stand = () => [X + 2.4, Z + 3.1];
+  const inDock = (x, z) => Math.abs(x - X - 2.4) < 1.05 && z > Z + 2.2 && z < Z + 8.4, stand = () => [X + 2.4, Z + 4];
   const edge = (x, z) => { const dx = x - X, dz = z - Z; return hypot(dx, dz) - rim(atan2(dx, dz)); };
   function start() {
     [X, Z] = c.at.lake; st = 'off'; quiet = false; pond = []; F = null; got = null; const W = c.add(lakeMesh(rim, time)); W.position.set(X, .045, Z); W.renderOrder = 1;
@@ -77,7 +77,7 @@ export function makeLake(c) {
     tap() { if (st === 'off') return false; press(); return true; },
     pose(m) { if (st === 'off' || st === 'got' || hero.throwT > 0) return; m.b.armR.rotation.set(-1.15, 0, .2); m.b.armL.rotation.set(-1.15, 0, -.2); },
     // 물에는 들어가지 못한다. 나루 위로는 걸어갈 수 있다
-    fix() { const d = inDock(hero.x, hero.z); hero.y = d && hero.z < Z + 8.3 ? .26 : 0; if (d) { if (hero.z < Z + 2.95) hero.z = Z + 2.95; if (hero.z < Z + 7) hero.x = clamp(hero.x, X + 1.65, X + 3.15); return; } const e = edge(hero.x, hero.z); if (e < .55) { const a = atan2(hero.x - X, hero.z - Z), r = rim(a) + .55; if (e < -3) return; hero.x = X + sin(a) * r; hero.z = Z + cos(a) * r; } },
+    fix() { const d = inDock(hero.x, hero.z); hero.y = d && hero.z < Z + 8.3 ? .26 : 0; if (d) { if (hero.z < Z + 3.92) hero.z = Z + 3.92; if (hero.z < Z + 7) hero.x = clamp(hero.x, X + 1.65, X + 3.15); return; } const e = edge(hero.x, hero.z); if (e < .55) { const a = atan2(hero.x - X, hero.z - Z), r = rim(a) + .55; if (e < -3) return; hero.x = X + sin(a) * r; hero.z = Z + cos(a) * r; } },
     view(l, e, tall, asp) { if (st === 'off') return false; const g = st === 'got', d = g ? (tall ? 11.4 : 7.6) : tall ? 14 : 10.5, mx = g ? hero.x : mix(hero.x, bx || fx, .45), mz = g ? hero.z : mix(hero.z, bz || fz, .4); l.set(mx + (g && !tall ? .9 : 0), g ? (tall ? .9 : 1.75) : .6, mz); e.set(mx, g ? 3.4 : d * .62, mz + d * .82); return true; },
   };
 }
