@@ -1,6 +1,7 @@
 // 큰 마을의 모양들: 가게, 놀이동산, 호수, 텃밭, 이웃집
 import * as THREE from '../vendor/three.module.min.js';
 import { Clay, SHAPES, MAT, finely, houseGeo } from '../models.js';
+import { tiny } from './museart.js';
 const C = Math.cos, S = Math.sin, TAU = Math.PI * 2, G1 = '#5fb356', G2 = '#7cc668', WOOD = '#c98f5e', WOOD2 = '#a8703f', DARK = '#7a4a2c', CREAM = '#fff6ec', GOLD = '#ffd24a', INK = '#3a2a33';
 const ring = (n, f, off = 0) => { for (let k = 0; k < n; k++) f(k / n * TAU + off, k); };
 const make = (f, k = 1) => finely(() => { const b = new Clay(); f(b); return b.build(); }, k);
@@ -67,7 +68,32 @@ export const SHOP = {
   post: { wall: '#fff6e2', roof: '#f0604f', door: '#b8463a', mark: 'mail', front: b => { board(b, '#ee5a4c'); b.add('disc', '#8a3a30', [-1.05, .05, 1.95], [.24, .1, .24]).add('cyl', '#ee4f43', [-1.05, .55, 1.95], [.2, .95, .2]).add('dome', '#ee4f43', [-1.05, 1.02, 1.95], [.24, .17, .24]).add('box', INK, [-1.05, .82, 2.14], [.2, .05, .04]).add('box', '#fff', [-1.05, .6, 2.14], [.2, .15, .03]).add('disc', '#8a3a30', [-1.05, 1.02, 1.95], [.25, .05, .25]); for (const [x, y, w, h, c, a] of [[1, .2, .56, .4, '#d9ac78', .1], [1.08, .53, .4, .28, '#e3bd8d', -.2], [.98, .77, .28, .2, '#cf9d66', .15]]) b.add('box', c, [x, y, 1.95], [w, h, .42 * w / .56 + .1], [0, a, 0]).add('box', '#fff4df', [x, y, 1.95], [.07, h + .01, .42 * w / .56 + .11], [0, a, 0]); } },
   dex: { wall: '#eef4ff', roof: '#7fa8ea', door: '#4f78bd', mark: 'paw', front: b => { board(b, '#5f8fdc'); let y = 0; for (const [c, w, a] of [['#f0604f', .56, .1], ['#ffd24a', .5, -.12], ['#7cc668', .54, .06], ['#a98bf0', .46, -.05]]) { b.add('box', c, [-1.03, y + .08, 1.95], [w, .15, .4], [0, a, 0]).add('box', '#fffdf6', [-1.03, y + .08, 1.97], [w - .06, .1, .4], [0, a, 0]); y += .16; } b.add('disc', WOOD2, [1.03, .05, 1.95], [.22, .08, .22]).add('tube', WOOD2, [1.03, .22, 1.95], [.04, .3, .04]).add('ball', '#7fc8f0', [1.03, .62, 1.95], .26).add('mid', '#8fd67f', [1.1, .7, 2.13], [.13, .1, .07]).add('mid', '#8fd67f', [.92, .55, 2.12], [.1, .12, .08]).add('ring', GOLD, [1.03, .62, 1.95], [.31, .31, .1], [0, .4, .4]); } },
 };
-const shopGeos = {}; export const shopGeo = k => shopGeos[k] ??= (() => { const q = SHOP[k], g = make(q.front, 1); return fuse([[houseGeo(q.wall, q.roof, q.door), 0, 0], [g, 0, 0], [tilted(mark(q.mark), .78), 0, 1.64, 0, 1, 2.63]]); })();
+// 마을 박물관: 기둥이 늘어선 하얀 건물. 왼쪽은 수족관 창, 가운데 위는 유리 온실, 앞에는 꼬마 공룡 뼈
+const RIB = new THREE.TorusGeometry(1, .03, 6, 28, Math.PI), RIB2 = new THREE.TorusGeometry(1, .035, 6, 36);
+const gable = (w, h, d) => { const s = new THREE.Shape([[-w, 0], [w, 0], [w, .1], [0, h], [-w, .1]].map(p => new THREE.Vector2(...p))); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 2 }); };
+const museum = b => {
+  const W1 = '#fffaf0', W2 = '#efe2cd', SEA = '#4f8fd6';
+  b.add('box', '#d8cbb8', [0, .12, -.1], [4.1, .24, 3.1]).add('box', '#e9dfcf', [0, .07, 1.62], [2.4, .14, .95]).add('box', '#f3ebde', [0, .2, 1.5], [2.2, .14, .72]);
+  b.add('box', '#a9d8cb', [0, 1.42, -.3], [3.5, 2.4, 2.5]).add('box', '#8cc4b5', [0, .46, -.3], [3.56, .46, 2.56]).add('box', W1, [0, .72, -.3], [3.6, .08, 2.6]);
+  // 옆방 두 개: 파란 수족관과 보라 보물 방
+  for (const [s, c, r] of [[-1, SEA, '#3f78bd'], [1, '#a98bf0', '#8468d6']]) { b.add('box', c, [s * 1.86, 1.02, -.35], [.62, 1.62, 2]).add('box', W1, [s * 1.86, 1.86, -.35], [.76, .12, 2.14]).add('box', r, [s * 1.86, 1.97, -.35], [.62, .12, 1.98]).add('box', '#d8cbb8', [s * 1.86, .24, -.35], [.7, .12, 2.08]); }
+  b.add('disc', GOLD, [-1.86, 1.12, .66], [.27, .1, .27], [1.57, 0, 0]).add('disc', '#8fdcf7', [-1.86, 1.12, .7], [.21, .1, .21], [1.57, 0, 0]).add('ball', '#ff8a4c', [-1.84, 1.13, .77], [.1, .065, .03]).add('cone', '#ff8a4c', [-1.97, 1.13, .77], [.06, .08, .03], [0, 0, -1.57]).add('bit', INK, [-1.79, 1.15, .8], .016);
+  b.add('disc', GOLD, [1.86, 1.12, .66], [.27, .1, .27], [1.57, 0, 0]).add('disc', '#5a3f8f', [1.86, 1.12, .7], [.21, .1, .21], [1.57, 0, 0]).add(SHAPES.star, '#ffe27a', [1.86, 1.12, .76], .13);
+  // 문과 창문
+  b.add('box', W1, [0, 1.14, .96], [1.02, 1.76, .1]).pair('box', '#ec6f5c', [.21, 1.04, 1.02], [.4, 1.46, .08]).pair('box', '#d95a49', [.21, .68, 1.07], [.26, .5, .04]).pair('box', '#bfe9ff', [.21, 1.36, 1.07], [.26, .56, .04]).pair('ball', GOLD, [.05, 1, 1.1], .035).add(SHAPES.heart, '#ff9fb3', [0, 1.9, 1.05], .1);
+  b.pair('box', W1, [.98, 1.42, .96], [.5, 1.06, .08]).pair('box', '#bfe9ff', [.98, 1.42, .99], [.38, .92, .06]).pair('box', W1, [.98, 1.42, 1.02], [.03, .92, .04]).pair('box', W1, [.98, 1.48, 1.02], [.38, .03, .04]);
+  // 기둥 넷
+  for (const x of [-1.42, -.66, .66, 1.42]) { b.add('disc', W2, [x, .33, 1.38], [.21, .1, .21]).add('cyl', W1, [x, 1.4, 1.38], [.145, 2.06, .145]).add('disc', GOLD, [x, 2.4, 1.38], [.18, .06, .18]).add('box', W1, [x, 2.48, 1.38], [.42, .1, .42]); ring(8, a => b.add('tube', W2, [x + C(a) * .142, 1.38, 1.38 + S(a) * .142], [.018, 1.9, .018])); }
+  // 지붕: 세모 이마와 발바닥 메달
+  b.add('box', W1, [0, 2.66, .1], [3.86, .26, 3.1]).add('box', GOLD, [0, 2.58, 1.67], [3.86, .05, .04]).add(gable(1.98, .98, .5), '#ff9f6b', [0, 2.8, 1.16]).add(gable(1.62, .74, .1), '#fff3dc', [0, 2.87, 1.64]);
+  b.add('disc', GOLD, [0, 3.2, 1.76], [.35, .1, .35], [1.57, 0, 0]).add('disc', '#fff7e6', [0, 3.2, 1.8], [.28, .1, .28], [1.57, 0, 0]).add('mid', '#ee7f45', [0, 3.13, 1.87], [.12, .095, .04]); for (const [x, y] of [[-.14, 3.23], [-.05, 3.31], [.05, 3.31], [.14, 3.23]]) b.add('mini', '#ee7f45', [x, y, 1.87], [.042, .055, .03]);
+  // 유리 온실 지붕
+  b.add('cyl', W1, [0, 2.94, -.3], [1.3, .34, 1.3]).add('disc', GOLD, [0, 3.12, -.3], [1.33, .06, 1.33]).add('dome', '#a5e3ea', [0, 3.14, -.3], [1.2, 1.12, 1.2]);
+  for (let k = 0; k < 5; k++) b.add(RIB, W1, [0, 3.14, -.3], [1.205, 1.125, 1.205], [0, k * Math.PI / 5, 0]); for (const [y, r] of [[3.6, 1.1], [4, .78]]) b.add(RIB2, W1, [0, y, -.3], [r, r, r], [1.57, 0, 0]); b.add('ball', GOLD, [0, 4.32, -.3], .12).add('tube', W1, [0, 4.62, -.3], [.025, .6, .025]).add('box', '#ff6f91', [.21, 4.78, -.3], [.4, .24, .03]);
+  // 앞마당: 책 탑과 받침 위의 꼬마 공룡
+  let y = 0; for (const [c, w, a] of [['#f0604f', .56, .1], ['#ffd24a', .5, -.12], ['#7cc668', .54, .06], ['#a98bf0', .46, -.05]]) { b.add('box', c, [-1, y + .35, 1.72], [w * .8, .15, .32], [0, a, 0]).add('box', '#fffdf6', [-1, y + .35, 1.74], [w * .8 - .06, .1, .32], [0, a, 0]); y += .16; }
+  return b; };
+const shopGeos = {}; export const shopGeo = k => shopGeos[k] ??= k === 'dex' ? fuse([[make(museum, 1), 0, 0], [make(b => b.add('cyl', '#e9dfcf', [0, .2, 0], [.42, .4, .42]).add('disc', GOLD, [0, .4, 0], [.44, .06, .44]), 1), 1.42, 2.02], [make(b => tiny(b, .3, .42), .4), 1.42, 2.02]]) : (() => { const q = SHOP[k], g = make(q.front, 1); return fuse([[houseGeo(q.wall, q.roof, q.door), 0, 0], [g, 0, 0], [tilted(mark(q.mark), .78), 0, 1.64, 0, 1, 2.63]]); })();
 function tilted(g, s, a = -.2) { const q = g.clone(); q.scale(s, s, s); q.rotateX(a); return q; }
 
 /* ---------- 이웃집: 벽, 지붕, 문 색이 다르고 앞마당 물건이 다르다 ---------- */
