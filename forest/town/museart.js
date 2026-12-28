@@ -20,7 +20,7 @@ export const WALLS = [[-14, -3, 6.4, 1.35], [.55, -2.35, 3.25, 1.35], [5.35, -2.
 
 /* ---------- 바닥과 벽의 무늬: 작은 그림 한 장을 이어 붙인다 ---------- */
 const dot = (g, x, y, r, q = r) => { g.beginPath(); g.ellipse(x, y, r, q, 0, 0, 7); g.fill(); };
-const TILE = {
+export const TILE = {
   wfish: [2.6, (g, n) => { g.fillStyle = '#3a7fc0'; g.fillRect(0, 0, n, n); g.lineWidth = 5; for (let y = -1; y < 6; y++) for (let x = -1; x < 5; x++) { const r = n / 8, u = (x + (y % 2 ? .5 : 0)) * n / 4 + r, v = y * n / 6 + r; g.fillStyle = (x + y) % 2 ? '#4189ca' : '#4791d1'; g.beginPath(); g.arc(u, v, r, 0, PI); g.fill(); g.strokeStyle = '#6fb0e6'; g.stroke(); } }],
   whall: [2.4, (g, n) => { g.fillStyle = '#84cbbd'; g.fillRect(0, 0, n, n); g.fillStyle = '#78c0b2'; for (const x of [0, n / 2]) g.fillRect(x, 0, n / 4, n); g.fillStyle = '#9ddccd'; for (const [x, y] of [[.125, .25], [.625, .75]]) { const u = x * n, v = y * n; dot(g, u, v + 10, 21, 17); for (const [a, b] of [[-23, -8], [-9, -23], [9, -23], [23, -8]]) dot(g, u + a, v + b, 7.5, 9); } g.fillStyle = '#c4f0e4'; for (const x of [.375, .875]) for (const y of [0, .5, 1]) dot(g, x * n, y * n, 6); }],
   wgem: [2, (g, n) => { g.fillStyle = '#7d5bb0'; g.fillRect(0, 0, n, n); const d = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * .72, y); g.lineTo(x, y + r); g.lineTo(x - r * .72, y); g.fill(); }; for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1], [.5, .5]]) { d(x * n, y * n, n * .4, '#8a68bd'); d(x * n, y * n, n * .3, '#7552a8'); d(x * n, y * n, 13, '#ffd97a'); } }],
@@ -31,7 +31,7 @@ const TILE = {
 };
 const tiles = {}, tile = k => tiles[k] ??= (() => { const c = document.createElement('canvas'), n = 512; c.width = c.height = n; TILE[k][1](c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return new THREE.MeshLambertMaterial({ map: t, vertexColors: true }); })();
 // 판 한 장: 무늬는 이어 붙이고, 구석은 살짝 어둡게 칠해 깊어 보인다
-function sheet(k, w, h, wall) {
+export function sheet(k, w, h, wall) {
   const g = new THREE.PlaneGeometry(w, h, 28, 14), P = g.attributes.position, U = g.attributes.uv, K = [], m = TILE[k][0], smooth = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); U.setXY(i, (x + w / 2) / m, (y + h / 2) / m); const e = .8 + .2 * smooth((w / 2 - abs(x)) / 1.3), s = wall ? (.8 + .2 * smooth((y + h / 2) / 1.8)) * (.9 + .1 * smooth((h / 2 - y) / 1)) : .72 + .28 * smooth((h / 2 - y) / 2.4), v = e * s; K.push(v, v * .985, v * .99); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); const q = new THREE.Mesh(g, tile(k)); q.userData.geo = 1; q.receiveShadow = true; if (!wall) q.rotation.x = -X; return q;
