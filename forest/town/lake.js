@@ -11,11 +11,11 @@ const rim = a => 7.1 * (1 + .07 * sin(a * 3 + .6) + .045 * sin(a * 5 + 2));
 
 export function makeLake(c) {
   const { S, hero, sfx, burst, input, turn, hint } = c; S.fish ??= {};
-  let X = 0, Z = 0, st = 'off', t = 0, pond = [], F = null, bx = 0, bz = 0, by = 0, fx = 0, fz = 0, rod, cord, bob, wave, wt = 1, got = null, pull = 0, dip = 0, ang = 0, mats, card = null, wait = 0, tries = 0, boat, bang = null; const tip = new THREE.Vector3(), dv = new THREE.Vector3(), time = { value: 0 };
+  let X = 0, Z = 0, st = 'off', t = 0, pond = [], F = null, bx = 0, bz = 0, by = 0, fx = 0, fz = 0, rod, cord, bob, wave, wt = 1, got = null, pull = 0, dip = 0, ang = 0, quiet = false, mats, card = null, wait = 0, tries = 0, boat, bang = null; const tip = new THREE.Vector3(), dv = new THREE.Vector3(), time = { value: 0 };
   const inDock = (x, z) => Math.abs(x - X - 2.4) < 1.05 && z > Z + 2.2 && z < Z + 8.4, stand = () => [X + 2.4, Z + 3.1];
   const edge = (x, z) => { const dx = x - X, dz = z - Z; return hypot(dx, dz) - rim(atan2(dx, dz)); };
   function start() {
-    [X, Z] = c.at.lake; st = 'off'; pond = []; F = null; got = null; const W = c.add(lakeMesh(rim, time)); W.position.set(X, .045, Z); W.renderOrder = 1;
+    [X, Z] = c.at.lake; st = 'off'; quiet = false; pond = []; F = null; got = null; const W = c.add(lakeMesh(rim, time)); W.position.set(X, .045, Z); W.renderOrder = 1;
     const stones = [], reeds = [], pads = [[], []]; for (let k = 0; k < 46; k++) { const a = k / 46 * TAU, x = X + sin(a) * (rim(a) + .22), z = Z + cos(a) * (rim(a) + .22); if (Math.abs(x - X - 2.4) < 1.5 && z > Z) continue; stones.push({ x, z, a: a * 3, s: rnd(.75, 1.25) }); } for (let k = 0; k < 26; k++) { const a = 1.2 + k / 26 * 3.9 + rnd(.12), d = rim(a) + rnd(-.55, .5); reeds.push({ x: X + sin(a) * d, z: Z + cos(a) * d, a: rnd(6), s: rnd(.75, 1.25) }); }
     for (let k = 0; k < 11; k++) { const a = rnd(1.1, 5.3), d = rim(a) * rnd(.72, .9); pads[k % 2].push({ x: X + sin(a) * d, z: Z + cos(a) * d, y: .07, a: rnd(6), s: rnd(.75, 1.15) }); }
     c.scatter(c.G3('tw_stone', stoneGeo), MAT.soft, stones, true); c.scatter(c.G3('tw_reed', reedGeo), MAT.sway, reeds, true); c.scatter(c.G3('tw_pad0', () => padGeo('#ff9fc4')), MAT.soft, pads[0], false); c.scatter(c.G3('tw_pad1', () => padGeo('')), MAT.soft, pads[1], false);
@@ -52,7 +52,7 @@ export function makeLake(c) {
   function free() { if (!got) return; const m = got, x = hero.x, z = hero.z, a = atan2(fx - x, fz - z); got = null; let q = 0; sfx.pop(); const id = setInterval(() => { q += .05; if (!m.parent || q >= 1) { clearInterval(id); if (m.parent) { m.removeFromParent(); splash(m.position.x, m.position.z, 10); sfx.wet(); } return; } m.position.set(x + sin(a) * q * 2.6, 2.7 + sin(q * PI) * .8 - q * 2.6, z + cos(a) * q * 2.6); m.rotation.x = q * 2; }, 25); }
   function again() { free(); hideCard(); cast(); }
   function step(dt, T, open) {
-    time.value = T; t += dt; wt = min(1, wt + dt * 1.1); if (wave.visible) { wave.scale.setScalar(.25 + wt * 1.4); wave.material.opacity = (1 - wt) * .8; if (wt >= 1) wave.visible = false; } boat.position.y = .03 + sin(T * 1.3) * .03; boat.rotation.z = sin(T * 1.1) * .03; const seen = hypot(hero.x - X, hero.z - Z) < 34;
+    time.value = T; t += dt; wt = min(1, wt + dt * 1.1); if (wave.visible) { wave.scale.setScalar(.25 + wt * 1.4); wave.material.opacity = (1 - wt) * .8; if (wt >= 1) wave.visible = false; } boat.position.y = .03 + sin(T * 1.3) * .03; boat.rotation.z = sin(T * 1.1) * .03; if (quiet) return; const seen = hypot(hero.x - X, hero.z - Z) < 34;
     if (seen) for (const f of pond) { f.scare = max(0, f.scare - dt); let tx = f.tx, tz = f.tz, sp = f.v; if (f.st === 'come') { tx = bx; tz = bz; sp = 1.5; } else if (f.st !== 'swim') sp = 0; else if (f.scare > 0) sp = 2.6; const dx = tx - f.x, dz = tz - f.z, d = hypot(dx, dz); if (sp) { if (d < (f.st === 'come' ? .7 : .4)) { if (f.st === 'come') { f.st = 'nib'; f.n = Math.random() * 3 | 0; f.w = rnd(.5, 1.1); } else [f.tx, f.tz] = spot(); } else { turn(f, atan2(dx, dz), dt * 3); f.x += sin(f.a) * sp * dt; f.z += cos(f.a) * sp * dt; } } f.m.position.set(f.x, .062, f.z); f.m.rotation.y = f.a + sin(T * (4 + sp * 3) + f.w) * .2; }
     if (st === 'off') return; if (!open) return quit(); if (hypot(input.x, input.y) > .3 && t > .4 && st !== 'tug') { free(); return quit(); }
     turn(hero, st === 'got' ? 0 : atan2(fx - hero.x, fz - hero.z), dt * 7); const sx = hero.x + sin(hero.a) * .45, sz = hero.z + cos(hero.a) * .45;
@@ -68,7 +68,10 @@ export function makeLake(c) {
     const to = st === 'tug' ? .3 + sin(T * 22) * .05 : st === 'cast' && t < .2 ? -.6 : st === 'bite' ? .55 : .78; ang += (to - ang) * min(1, dt * 12); const ca = cos(hero.a), sa = sin(hero.a); rod.position.set(hero.x + sa * .42 + ca * .22 * -1, 1.02 + (hero.y || 0), hero.z + ca * .42 + sa * .22); const ya = atan2(bx - rod.position.x, bz - rod.position.z); rod.rotation.set(0, 0, 0); rod.rotateY(ya); rod.rotateX(ang); rod.updateMatrix(); tip.set(0, 2.08, 0).applyMatrix4(rod.matrix); bob.position.set(bx, by, bz); dv.copy(bob.position); dv.y += .3; dv.sub(tip); cord.position.copy(tip).addScaledVector(dv, .5); cord.scale.set(1, dv.length(), 1); cord.quaternion.setFromUnitVectors(UP, dv.normalize());
   }
   return {
-    start, step, stand, stop: () => { if (st !== 'off') quit(); mats?.dispose(); }, get busy() { return st !== 'off'; }, get st() { return st; }, press, begin, quit, get F() { return F; }, pond: () => pond,
+    start, step, stand, stop: () => { if (st !== 'off') quit(); mats?.dispose(); }, get busy() { return st !== 'off'; }, get st() { return st; }, press, begin, quit, splash: (x, z) => { wave.visible = true; wave.position.set(x, .08, z); wt = 0; },
+    // 낚시 대회가 열리는 동안에는 그림자와 배를 치운다
+    hush(on) { if (on && st !== 'off') quit(); quiet = on; boat.visible = !on; for (const f of pond) f.m.visible = !on; },
+    get F() { return F; }, pond: () => pond,
     // 물가 1.7걸음 안이면 낚시할 수 있다
     near() { if (st !== 'off') return null; const e = edge(hero.x, hero.z); return e < 1.7 || inDock(hero.x, hero.z) ? { id: 'lake', label: '낚시하기', icon: 'fish', run: begin } : null; },
     tap() { if (st === 'off') return false; press(); return true; },
