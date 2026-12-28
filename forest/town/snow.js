@@ -4,6 +4,7 @@ import { MAT, ANIMALS, DECOS } from '../models.js';
 import { tr } from '../lang.js';
 import { music, pace } from '../sound.js';
 import { SPOT } from '../pets.js';
+import { worn } from '../coat.js';
 import { rnd, clamp, mix, pick, shuffle, RAIN } from '../adv/kit.js';
 import { layered } from './art.js';
 import { byDate, seasonNow } from './season.js';
@@ -19,7 +20,7 @@ const LAY = [[[-2.5, -1.9], [0, -2.9], [2.5, -1.9]], [[-2.9, -2.7], [-1.02, -1.7
 
 export function makeSnow(c) {
   const { S, $, hero, sfx, burst, hint, modal, icon, jump, turn, project, input } = c; S.snowy ??= { n: 0, w: 0, open: 0, m: {} };
-  let X = 0, Z = 0, W = null, on = false, st = 'off', t = 0, T = 0, lv = 0, round = 0, kx = 1, kz = 1, PZ = 0, F = [], Q = [], N = [], P = null, B = [], life = LIFE, inv = 0, cool = 0, next = null, tx = 0, vx = 0, drag = false, trip = 0, sled = null, sledT = 0, roll = null, rollT = 0, gift = null, sent = [], box = null, shot = '', win = false, tip = 0, idle = 0, me = {}, mats = null, streak = 0, lay = 0, from = [0, 0];
+  let X = 0, Z = 0, W = null, on = false, st = 'off', t = 0, T = 0, lv = 0, round = 0, kx = 1, kz = 1, PZ = 0, F = [], Q = [], N = [], P = null, B = [], life = LIFE, inv = 0, cool = 0, next = null, tx = 0, vx = 0, drag = false, trip = 0, sled = null, sledT = 0, roll = null, rollT = 0, gift = null, sent = [], box = null, shot = '', win = false, tip = 0, idle = 0, me = {}, mats = null, streak = 0, lay = 0, from = [0, 0], own = [];
   const mesh = (g, m = MAT.soft, shade = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shade; return o; }, name = k => c.nameOf(k);
   const flat = () => mats ??= [new THREE.MeshBasicMaterial({ color: '#ff5f86', transparent: true, opacity: .95, depthWrite: false }), new THREE.MeshBasicMaterial({ color: '#ff7f9f', transparent: true, opacity: .42, depthWrite: false })];
 
@@ -50,7 +51,7 @@ export function makeSnow(c) {
   }
   const drop = q => { for (const o of [q.ball, q.suit, q.cap, q.blob, q.pail, q.fake]) o?.removeFromParent(); q.tag?.remove(); if (q.b) { q.b.m.removeFromParent(); c.free(q.b.m); } };
   function clean() {
-    for (const q of Q) drop(q); Q = []; if (P) { P.m.removeFromParent(); drop(P); } P = null; for (const p of B) kill(p); B = []; for (const o of [sled?.m, roll?.m, roll?.lane, gift?.m]) o?.removeFromParent(); sled = roll = gift = null; for (const k in me) me[k].removeFromParent(); me = {}; if (mats) for (const m of mats) m.dispose(); mats = null; box?.remove(); box = null; pace(1); document.body.classList.remove('inderby', 'insnow'); hero.y = 0; hero.throwT = 0; hero.cheer = 0;
+    for (const q of Q) drop(q); Q = []; if (P) { P.m.removeFromParent(); drop(P); } P = null; for (const p of B) kill(p); B = []; for (const o of [sled?.m, roll?.m, roll?.lane, gift?.m]) o?.removeFromParent(); sled = roll = gift = null; for (const k in me) me[k].removeFromParent(); me = {}; if (mats) for (const m of mats) m.dispose(); mats = null; for (const M of own) M.dispose(); own = []; box?.remove(); box = null; pace(1); document.body.classList.remove('inderby', 'insnow'); hero.y = 0; hero.throwT = 0; hero.cheer = 0;
   }
   const recall = () => { for (const [q, x, z] of sent) { q.x = q.tx = x; q.z = q.tz = z; q.said = true; } sent = []; }, away = () => { for (const q of c.homeA()) if (q.x < 400 && (N.includes(q.kind) || q.kind === P?.who || hypot(q.x - X, q.z - Z) < 7)) { sent.push([q, q.x, q.z]); q.x = q.tx = 900; q.z = q.tz = 900; } };
   function leave() { clean(); st = 'off'; recall(); kx = kz = 1; build(0, true); hero.x = X - 3.2; hero.z = Z + 3.7; hero.a = 0; hero.sp = 0; music(-1); c.tune(); }
@@ -78,11 +79,13 @@ export function makeSnow(c) {
   function chip(f, n = 1) { if (f.hp <= 0) return puff(f.x, .3, f.z + .3, 8, 1.8); f.hp -= n; f.wob = 1; puff(f.x + rnd(-.3, .3), .8, f.z + .3, n > 1 ? 34 : 12, n > 1 ? 4.4 : 2.2); n > 1 ? sfx.crash() : sfx.puff(); if (f.hp <= 0) { for (const q of Q) if (q.f === f && q.s === 'hide') q.w = min(q.w, .5); } }
   function hitFoe(q, n) {
     q.hp -= n; streak++; sfx.hit(); puff(q.b.x, 1, q.b.z + .3, 16); burst(q.b.x, 1.5, q.b.z, 5, 'star', ['#ffe27a', '#ffffff'], 2.6, .16); q.ball.visible = false; q.fake?.removeFromParent(); q.fake = null; wear(q); face(q); if (streak === 3 || streak === 6) hint(tr('{0}번 이어서 맞혔어요!', streak), 1.4);
-    if (q.hp <= 0) { q.s = 'man'; q.t = 0; q.b.tilt = 0; sfx.giggle(3); jump(q.b); talk(q, tr(pick(MAN)), 1.8); q.suit = mesh(suitGeo()); W.add(q.suit); q.cap?.removeFromParent(); q.cap = null; q.pail = top(q, bucketGeo()); if (!Q.some(k => k.s !== 'man')) { st = 'gap'; t = 0; } }
+    if (q.hp <= 0) { q.s = 'man'; q.t = 0; q.b.tilt = 0; sfx.giggle(3); jump(q.b); talk(q, tr(pick(MAN)), 1.8); q.suit = mesh(suitGeo()); W.add(q.suit); q.cap?.removeFromParent(); q.cap = null; q.pail = top(q, bucketGeo()); if (!Q.some(k => k.s !== 'man')) { st = 'gap'; t = 0; $('msg').classList.add('off'); } }
     else { q.s = 'hit'; q.t = 0; jump(q.b); talk(q, tr(pick(OUCH)), 1); }
   }
   // 머리 위에 얹기: 친구마다 정수리 자리가 다르다
-  function top(q, g) { const m = mesh(g), P0 = SPOT[q.who].top, h = q.b.m.bones?.head, a = h?.userData.at; m.position.set(0, P0[0] - (a?.y || 0) + (g === bucketGeo() ? q.who === 'fox' ? -.15 : -.06 : .02), P0[1] - (a?.z || 0)); m.scale.setScalar(P0[2] * 1.05); (h || q.b.m).add(m); return m; }
+  // 친구와 주인공은 보는 쪽으로 살짝 눕혀 그리므로, 얹는 것도 똑같이 눕힌다
+  function stick(m, fit, near = .07) { if (!fit) return m; const M = m.material = worn(fit, near); m.frustumCulled = false; m.onBeforeRender = (r, s, cam) => M.userData.aim(cam); own.push(M); return m; }
+  function top(q, g) { const m = stick(mesh(g), q.b.m.userData.coat?.fit), P0 = SPOT[q.who].top, h = q.b.m.bones?.head, a = h?.userData.at; m.position.set(0, P0[0] - (a?.y || 0) + (g === bucketGeo() ? -.03 : .02), P0[1] - (a?.z || 0)); m.scale.setScalar(P0[2] * 1.05); (h || q.b.m).add(m); return m; }
   function wear(q) { if (!q.cap && q.hp > 0) q.cap = top(q, capGeo()); if (!q.blob && q.max - q.hp > 1 && q.hp > 0) { q.blob = mesh(blobGeo()); W.add(q.blob); } }
   function landFoe(p) {
     const d = abs(hero.x - p.tx); if (d < p.r + .12 && inv <= 0) return hurt(); puff(p.tx, .15, PZ, p.r > 1 ? 22 : 10, p.r > 1 ? 3 : 2); sfx.soft(46, .1); if (d < p.r + .6 && inv <= 0) { dodged = (dodged + 1) % 3; if (!dodged) burst(hero.x, 2.4, hero.z, 4, 'star', ['#bfe6ff', '#ffffff'], 2, .13); }
@@ -90,7 +93,7 @@ export function makeSnow(c) {
   let dodged = 0;
   function hurt() {
     life--; inv = 1.5; streak = 0; hearts(); puff(hero.x, 1.3, hero.z, 24, 3.4); sfx.puff(); sfx.no(); hero.vh = 1; box.querySelector('.sh').classList.remove('sk'); void box.offsetWidth; box.querySelector('.sh').classList.add('sk'); const e = box.querySelector('.spl'); e.innerHTML = Array.from({ length: 5 }, () => `<i style="left:${rnd(6, 88).toFixed(0)}%;top:${rnd(16, 78).toFixed(0)}%;--s:${rnd(46, 104).toFixed(0)}px"></i>`).join('');
-    if (life <= LIFE - 2 && !me.cap) { me.cap = mesh(capGeo()); me.cap.scale.set(1.02, 1.5, 1.02); me.cap.position.y = -.02; hero.m.b.hat.add(me.cap); } if (life <= 0) { st = 'lost'; t = 0; for (const p of B) kill(p); B = []; me.suit = mesh(suitGeo()); W.add(me.suit); $('msg').classList.add('off'); note(`<b>${tr('눈사람이 됐어요!')}</b>`, 'win'); music(-1); sfx.giggle(2); for (const q of Q) q.ball.visible = false; }
+    if (life <= LIFE - 2 && !me.cap) { me.cap = stick(mesh(capGeo()), hero.m.m.userData.coat?.fit, .3); me.cap.scale.set(1.08, 1.3, 1.08); me.cap.position.set(0, -.03, -.02); hero.m.b.hat.add(me.cap); } if (life <= 0) { st = 'lost'; t = 0; for (const p of B) kill(p); B = []; me.suit = mesh(suitGeo()); W.add(me.suit); $('msg').classList.add('off'); note(`<b>${tr('눈사람이 됐어요!')}</b>`, 'win'); music(-1); sfx.giggle(2); for (const q of Q) q.ball.visible = false; }
   }
 
   /* ---------- 내가 던지기 ---------- */
@@ -126,7 +129,7 @@ export function makeSnow(c) {
     else if (q.s === 'stay') { b.tilt = mix(.22, 0, min(1, q.t * 4)); if (q.t > .5) after(q); }
     else if (q.s === 'run') { const d = c.goto(b, q.f.x, q.f.z - .62, q.who === 'penguin' ? 5.2 : q.who === 'rabbit' ? 4.2 : 3.3, dt); if (q.who === 'penguin') { b.tilt = d > .5 ? 1.15 : 0; ty = d > .5 ? .22 : 0; if (random() < dt * 20) puff(b.x, .1, b.z, 1, 1); } if (q.who === 'rabbit' && !b.hop && d > .6) jump(b); if (d < .1 || q.t > 4) { b.tilt = 0; home(q); } }
     else if (q.s === 'hit') { b.tilt = sin(q.t * 26) * .12; if (q.t > .85) { b.tilt = 0; after(q); } }
-    else if (q.s === 'man') { const k = min(1, q.t * 2.4), e = 1 + sin(k * PI) * .18; if (q.suit) { const s = max(.01, k * e) * (q.who === 'bear' ? 1.2 : 1.1); q.suit.scale.set(s, s * .84, s); } if (random() < dt * .35 && q.t > 1) jump(b); b.tilt = sin(q.t * 3 + q.i) * .04; }
+    else if (q.s === 'man') { const k = min(1, q.t * 2.4), e = 1 + sin(k * PI) * .18; if (q.suit) { const s = max(.01, k * e) * (/bear|penguin/.test(q.who) ? 1.2 : 1.1); q.suit.scale.set(s, s * (q.who === 'bear' ? .72 : .84), s); } if (random() < dt * .35 && q.t > 1) jump(b); b.tilt = sin(q.t * 3 + q.i) * .04; }
     b.y = (b.y || 0) + (ty - (b.y || 0)) * min(1, dt * 13); if (q.s !== 'run' || !b.moving) turn(b, face0, dt * 8); c.drawAnimal(b, dt); if (q.ball.visible) q.ball.position.set(b.x, b.y + SPOT[q.who].top[0] + .42, b.z - .05);
     if (q.fake) { const u = q.fake.userData; u.t += dt; q.fake.position.y = -.9 + .95 * sin(min(1, u.t / 1.1) * PI); q.fake.rotation.z = sin(u.t * 14) * .1; if (u.t > 1.1) { q.fake.removeFromParent(); q.fake = null; } }
     if (q.suit) { q.suit.position.set(b.x, b.y + b.hop, b.z); q.suit.rotation.set(b.tilt, b.a, 0, 'YXZ'); } if (q.blob) { q.blob.position.set(b.x, b.y + b.hop, b.z); q.blob.rotation.set(b.tilt, b.a, 0, 'YXZ'); q.blob.visible = !q.suit; }
@@ -159,7 +162,7 @@ export function makeSnow(c) {
 
   /* ---------- 판과 판 사이, 기념사진 ---------- */
   function begin() { st = 'play'; t = 0; sledT = rnd(6, 10); rollT = round === 2 || lv && round ? rnd(5, 8) : 0; note(`<b>${tr('시작!')}</b>`, 'dcnt'); sfx.friend(7); setTimeout(() => { if (box && st === 'play') note(''); }, 750); if (!round && tip < 1) { tip = 1; hint(tr('고개를 내민 친구를 눌러서 눈덩이를 던져요!'), 4); } }
-  function photo(w) { st = 'photo'; t = 0; win = w; note(''); trip = 0; for (const p of B) kill(p); B = []; if (roll) endRoll(); if (sled) { sled.m.removeFromParent(); sled = null; } gift?.m.removeFromParent(); gift = null; $('msg').classList.add('off'); for (const f of F) f.hp = max(f.hp, 3); for (const q of Q) { q.b.tilt = 0; q.ball.visible = false; q.fake?.removeFromParent(); q.fake = null; q.say = 0; } P.go = null; P.ready = P.say = 0; music(w ? 'joy' : -1, true); w ? sfx.win() : 0; hero.cheer = 0; }
+  function photo(w) { st = 'photo'; t = 0; win = w; note(''); trip = 0; for (const p of B) kill(p); B = []; if (roll) endRoll(); if (sled) { sled.m.removeFromParent(); sled = null; } gift?.m.removeFromParent(); gift = null; $('msg').classList.add('off'); for (const f of F) f.hp = max(f.hp, 3); for (const q of Q) { q.b.tilt = 0; q.ball.visible = false; q.fake?.removeFromParent(); q.fake = null; q.say = 0; } for (const q of [...Q, P]) q.tag.hidden = true; P.go = null; P.ready = P.say = 0; music(w ? 'joy' : -1, true); w ? sfx.win() : 0; hero.cheer = 0; }
   const PAT = [[-1.42, 1.15], [-2.5, 1.5], [2.5, 1.5]];
   function stepPhoto(dt) {
     const all = [...Q.map((q, i) => [q.b, ...PAT[i], q]), [P.b, 1.42, 1.15, P]]; for (const [b, x, z, q] of all) { b.y = (b.y || 0) * (1 - min(1, dt * 9)); const d = c.goto(b, X + x, Z + z, 4.4, dt); if (d < .1) { b.moving = false; turn(b, 0, dt * 9); if (!b.hop && random() < dt * 1.5) jump(b); } c.drawAnimal(b, dt); if (q.suit) { q.suit.position.set(b.x, b.y + b.hop, b.z); q.suit.rotation.set(0, b.a, 0); } if (q.blob) q.blob.visible = false; }
@@ -190,7 +193,7 @@ export function makeSnow(c) {
     for (const q of Q) stepFoe(q, dt); stepPal(dt); stepBalls(dt); if (!P || st === 'photo') return; stepSled(dt); stepRoll(dt); dressMe(); if (tall0 !== innerWidth < innerHeight) tall0 = innerWidth < innerHeight;
   }
   let tall0 = false;
-  const dressMe = () => { const k = st === 'lost' ? min(1, t * 2.4) : 1; if (me.suit) { me.suit.position.set(hero.x, hero.y || 0, hero.z); me.suit.rotation.y = hero.a; me.suit.scale.setScalar(max(.01, k * (1 + sin(k * PI) * .15)) * 1.28); } };
+  const dressMe = () => { const k = st === 'lost' ? min(1, t * 2.4) : 1; if (me.suit) { me.suit.position.set(hero.x, hero.y || 0, hero.z); me.suit.rotation.y = hero.a; const s = max(.01, k * (1 + sin(k * PI) * .15)) * 1.28; me.suit.scale.set(s, s * .87, s); } };
 
   /* ---------- 카메라 ---------- */
   function view(l, e, tall, asp) {
