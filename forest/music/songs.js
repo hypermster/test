@@ -94,6 +94,8 @@ export const SONGS = {
   minuet: { name: '작은 미뉴에트', by: 'C. Petzold', bpm: 126, k: 'G', m: 6, L: 2, style: 'waltzs', acc: 'harp', lead: ['harp', 'flute', 'pizz'], form: 'AB',
     A: ['G G C G Am G D7 D G G C G Am G D7 G', "d'2 g a b c' | d'2 g2 g2 | e'2 c' d' e' f' | g'2 g2 g2 | c'2 d' c' b a | b2 c' b a g | f2 g a b g | a6 | d'2 g a b c' | d'2 g2 g2 | e'2 c' d' e' f' | g'2 g2 g2 | c'2 d' c' b a | b2 c' b a g | a2 b a g f | g6"],
     B: ['G D Em A A7 A7 A7 D G C G D D Am D7 G', "b'2 g' a' b' g' | a'2 d' e' f' d' | g'2 e' f' g' d' | ^c'2 b ^c' a2 | a b ^c' d' e' f' | g'2 f'2 e'2 | f'2 a2 ^c'2 | d'6 | d'2 g f g2 | e'2 g f g2 | d'2 c'2 b2 | a g f g a2 | d e f g a b | c'2 b2 a2 | b d' g2 f2 | g6"] },
+  birthday: { name: '생일 축하 노래', by: 'M. & P. Hill', bpm: 138, k: 'G', m: 6, L: 2, style: 'waltzs', acc: 'uke', drum: 'bells', lead: ['box', 'brass', 'cel'], form: 'AA',
+    A: ['G G D7 D7 G G C G,D7 G', "z4 d3/ d/ | e2 d2 g2 | f4 d3/ d/ | e2 d2 a2 | g4 d3/ d/ | d'2 b2 g2 | f2 e2 c'3/ c'/ | b2 g2 a2 | g6"] },
   joy: { name: '기쁨의 노래', by: 'L. van Beethoven', bpm: 132, k: 'D', m: 8, L: 2, style: 'strum', acc: 'uke', drum: 'clap', lead: ['brass', 'mar', 'flute'], form: 'ABAB',
     A: ['D D Bm D,A7 D D Bm A7,D', "f2 f2 g2 a2 | a2 g2 f2 e2 | d2 d2 e2 f2 | f3 e e4 | f2 f2 g2 a2 | a2 g2 f2 e2 | d2 d2 e2 f2 | e3 d d4"],
     B: ['A7,D A7,D A7,D Em,A7 D D Bm A7,D', "e2 e2 f2 d2 | e2 f g f2 d2 | e2 f g f2 e2 | d2 e2 A4 | f2 f2 g2 a2 | a2 g2 f2 e2 | d2 d2 e2 f2 | e3 d d4"] },

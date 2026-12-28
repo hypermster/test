@@ -124,6 +124,7 @@ export function makeVillage(c) {
     day: [n => tr('오늘의 사건 도장 {0}/{1}', S.daily?.n || 0, n), n => tr('오늘의 사건 도장을 {0}개 모으면 드려요.', n)], sec: [n => tr('비밀 수첩 {0}/{1}', size(S.sec), n), n => tr('마을의 비밀을 {0}가지 찾으면 드려요.', n)],
     song: [n => tr('노래 도감 {0}/{1}', size(S.songs), n), n => tr('노래를 {0}곡 들으면 드려요.', n)], fish: [n => tr('물고기 도감 {0}/{1}', size(S.fish), n), n => tr('물고기를 {0}가지 낚으면 드려요.', n)],
     dig: [n => tr('보물 도감 {0}', `${size(S.dig?.n)}/${n}`), n => tr('보물을 {0}가지 찾으면 드려요.', n)],
+    bday: [n => tr('생일잔치 {0}/{1}', S.party?.n || 0, n), n => tr('생일잔치를 {0}번 열면 드려요.', n)],
     toy: [() => tr('인형 뽑기에서 뽑기'), () => tr('놀이동산의 인형 뽑기에서 뽑을 수 있어요.')], lost: [() => tr('콩알 대모험에서 찾기'), () => tr('「콩알 대모험」의 숨은 샛길에 있어요.')], tale: [() => tr('이야기책 선물'), n => tr('이야기책에서 「{0}」 결말을 보면 드려요.', ENDS[n].name)],
   }, gift = (adv, i) => { const [p, n] = adv.split(':'), A = c.ADV[adv]; return n && GIFT[p] ? GIFT[p][i](n) : !A ? tr('선물이에요!') : i ? tr('깜짝 모험 「{0}」에서 별 셋을 받으면 드려요.', tr(A.name)) : tr('「{0}」 선물', tr(A.name)); };
   function html() {
