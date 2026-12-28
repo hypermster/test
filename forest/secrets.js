@@ -106,7 +106,7 @@ export function makeSecrets(c) {
   function tree(p, kind) {
     shake(p); sfx.rustle(); burst(p.x, 2.6 * p.s, p.z + .5, 12, 'leaf', LEAF[kind], 2.2, .13); if (lastTree !== p || T - shakeT > 6) { lastTree = p; shakes = 0; } shakeT = T; if (++shakes < 3) return; shakes = 0; burst(p.x, 2.8 * p.s, p.z + .5, 22, 'leaf', LEAF[kind], 3.6, .15);
     // 나무 앞, 걸어갈 수 있는 자리
-    const lim = c.radius() - 6.5, d = hypot(p.x, p.z + 1.2), f = Math.min(1, lim / d), at = { x: p.x * f, z: (p.z + 1.2) * f }; if (at.z < -1.4 && abs(at.x) < 3.8) at.x = (at.x < 0 ? -1 : 1) * 4.4;
+    const lim = c.radius() - 6.5, d = hypot(p.x, p.z + 1.2), f = d > c.radius() + 1 ? 1 : Math.min(1, lim / d), at = { x: p.x * f, z: (p.z + 1.2) * f }; if (at.z < -1.4 && abs(at.x) < 3.8) at.x = (at.x < 0 ? -1 : 1) * 4.4;
     if (kind === 'cherry') birdOut(p, at); else if (kind === 'maple') acorns(p, at); else apples(p, at);
   }
   function birdOut(p, at) {

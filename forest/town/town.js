@@ -1,0 +1,164 @@
+// 큰 마을: 마당 밖으로 이어지는 길, 가게 거리, 호수, 텃밭, 놀이동산, 모험 광장, 친구네 골목. 어디든 걸어가거나 지도를 눌러 간다
+import * as THREE from '../vendor/three.module.min.js';
+import { MAT, decoMesh } from '../models.js';
+import { land } from '../lush.js';
+import { tr } from '../lang.js';
+import { rnd, clamp, mix, pick } from '../adv/kit.js';
+import { hillGeo, fuse, block, half, thinFlower, mark, shopGeo, homeGeo, nameGeo, postGeo, bigSign, padStone } from './art.js';
+import { makeLake } from './lake.js'; import { FISHPRIZE } from './fish.js';
+import { makeFarm } from './farm.js';
+import { makeFair } from './fair.js';
+import { makeTodo } from './todo.js';
+const { sin, cos, hypot, abs, min, max, PI, atan2 } = Math, TAU = PI * 2;
+// 모험 광장에 서 있는 모험들. 기념품 모양이 그대로 커다란 조형물이 된다: [모험, 기념품, 크기]
+const RIDES = [['sled', 'g_sled', 1.5], ['balloon', 'g_balloon', 1.55], ['coaster', 'g_coaster', 1.25], ['kart', 'g_kart', 1.3], ['whale', 'g_whale', 1.5], ['sea', 'g_sea', 1.4], ['bean', 'g_bean', 1.5], ['show', 'g_show', 1.35], ['crayon', 'g_crayon', 1.6]];
+// 가게와 자리를 지키는 친구: [친구, 모자와 목도리, 할 말들]
+const STAFF = {
+  dress: ['cat', { h: 'beret', hc: 0, n: 'tie', nc: 0 }, ['어서 와! 새 옷이 가득 들어왔어.', '거울 앞에서 빙글 돌아 봐!', '오늘 날씨엔 어떤 옷이 어울릴까?', '안 사도 괜찮아. 마음껏 입어 봐!']],
+  deco: ['hamster', { h: 'straw', hc: 3 }, ['마당에 무엇을 놓을까?', '꽃 한 송이만 놓아도 기분이 달라져.', '새 물건은 마을 등급이 오르면 들어와!', '나는 울타리 고르는 게 제일 재밌어.']],
+  post: ['duck', { n: 'scarf', nc: 0 }, ['편지 왔어요, 편지!', '친구들이 네 답장을 기다려.', '부탁을 들어주면 선물이 와!', '오늘도 편지가 한 가방이야.']],
+  dex: ['hedgehog', { n: 'tie', nc: 4 }, ['쉿, 여기는 도감관이야.', '빈칸을 하나씩 채워 보자!', '곤충, 물고기, 비밀까지 다 적어 두었어.', '새로 만난 친구가 있니?']],
+  lake: ['turtle', { h: 'straw', hc: 1 }, ['천천히, 찌만 보고 있으면 돼.', '밤에만 나오는 물고기도 있단다.', '큰 그림자는 큰 물고기야.', '장화가 걸려도 실망하지 마.']],
+  farm: ['squirrel', { h: 'straw', hc: 0 }, ['씨앗을 심고 물을 주면 쑥쑥 자라!', '게임을 꺼도 채소는 계속 자라.', '다 자라면 반짝반짝 빛이 나.', '친구가 좋아하는 채소를 선물해 봐!']],
+  fair: ['puppy', { h: 'party', hc: 2 }, ['놀이동산에 온 걸 환영해!', '관람차에 타면 온 마을이 보여!', '인형 뽑기, 자신 있어?', '오늘은 무슨 놀이부터 할까?']],
+  plaza: ['seal', { h: 'party', hc: 1, n: 'tie', nc: 2 }, ['모험을 떠날 준비 됐니?', '커다란 조형물마다 모험이 숨어 있어!', '별 셋을 다 모으면 최고야!', '모험을 끝내면 기념품을 받을 수 있어.']],
+};
+export const NAMES = { yard: '우리 집', dress: '옷 가게', deco: '꾸미기 가게', post: '우체국', dex: '도감관', lake: '낚시 호수', farm: '텃밭', fair: '놀이동산', plaza: '모험 광장', homes: '친구네 골목', picnic: '소풍 숲', camp: '별빛 야영장' };
+
+export function makeTown(c) {
+  const { S, $, hero, hint, sfx, burst, icon, modal, input, turn, goto, jump, addAnimal, drawAnimal, bubble, putTag, project } = c;
+  let R = 17, L = 44, Q = 25, live = false, roads = [], samp = [], hard = [], spots = [], staff = [], tags = [], walk = null, w = 0, zone = '', act = null, back = null, intro = 0, seen = 0, wide = 0, pic = null, picCam = null, T = 0, own = [], far = [], farT = 0, zoom = 1, lean = [0, 0, 0], moved = 0, stuck = 0, lastTag = 0;
+  const at = {}, parts = {};
+  const ctx = { ...c, at, get R() { return R; }, get time() { return T; }, get hard() { return hard; }, add: o => (c.world().add(o), o), did: (t, n) => todo.did(t, n), walking: () => !!walk, stopWalk: () => { walk = null; }, place: s => { spots.push(s); return s; }, goTo: (...a) => goTo(...a), goFarm: (x, z, f) => goTo(x, z, f, PI / 2), visit: k => visit(k), booths: () => ['claw', 'cans', 'mole'].filter(k => c.END[k]).length, fishGift: n => { const q = FISHPRIZE.find(q => q[1] === n); return q ? `<p>${tr('물고기 {0}가지! 선물 「{1}」, 꾸미기에서 놓아 보세요.', n, tr(c.prize(q[0])))}</p>` : ''; } };
+  const lake = parts.lake = makeLake(ctx), farm = parts.farm = makeFarm(ctx), fair = parts.fair = makeFair(ctx), todo = makeTodo(ctx), mods = [lake, farm, fair];
+
+  /* ---------- 자리 잡기 ---------- */
+  const p8 = (k, d = Q) => [sin(k * PI / 4) * d, -cos(k * PI / 4) * d];
+  function plan(r) {
+    R = r; Q = R + 8; L = R + 27; const curve = k => { const a = p8(k), b = p8(k + 1), m = p8(k + .5, Q / cos(PI / 8)); return [...a, ...m, ...b]; };
+    Object.assign(at, { lake: [-(R + 17.8), 1], farm: [R + 17.6, .5], fair: [0, -(R + 16)], plaza: [0, R + 15], dress: [-(R - 3.2), -4.8], post: [-(R + 2.6), -4.8], deco: [R - 3.2, -4.8], dex: [R + 2.6, -4.8], picnic: p8(5, Q + 5), camp: p8(3, Q + 5), homes: p8(1, Q + 1), yard: [0, 4.5] });
+    roads = [...Array(8).keys()].map(curve); roads.push([0, -2, 0, 4, 0, Q], [-1.5, 3, -R * .55, 3.4, -Q, 0], [1.5, 3, R * .55, 3.4, Q, 0], [1.5, 3.4, 9.6, -6.5, 0, -Q], [0, -Q, 0, -Q - 4, 0, -(R + 15)], [0, Q, 0, Q + 3, 0, R + 15], [Q, 0, Q + 3, 0, R + 17, .5], [-Q, 0, -Q - 2, 1, -(R + 11), 1], [...p8(5), ...p8(5, Q + 2), ...p8(5, Q + 4)], [...p8(3), ...p8(3, Q + 2), ...p8(3, Q + 4)]);
+    samp = roads.map(p => Array.from({ length: 25 }, (_, i) => { const t = i / 24, s = 1 - t; return [s * s * p[0] + 2 * s * t * p[2] + t * t * p[4], s * s * p[1] + 2 * s * t * p[3] + t * t * p[5]]; }));
+    const circles = [[at.lake, 8.8], [at.farm, 6.6], [at.fair, 8.6], [at.plaza, 7.4], [at.picnic, 3.2], [at.camp, 3.2]];
+    const big = [...circles.map(([[x, z], r], i) => ({ x, z, r: r + (i === 2 ? 2.6 : 1) })), ...['dress', 'post', 'deco', 'dex'].map(k => ({ x: at[k][0], z: at[k][1] + .4, r: 3 })), ...homeAt().map(h => ({ x: h[0], z: h[1] + .4, r: 3.4 })), ...ridesAt().map(q => ({ x: q[0], z: q[1], r: 2.4 }))];
+    return { L, paths: roads, spots: [{ x: 0, z: 3, r: 3 }, { x: at.fair[0], z: at.fair[1], r: 8 }, { x: at.plaza[0], z: at.plaza[1], r: 5.6 }, { x: at.lake[0], z: at.lake[1], r: 8.2 }, { x: at.farm[0], z: at.farm[1], r: 5.8 }, { x: at.picnic[0], z: at.picnic[1], r: 2.4 }, { x: at.camp[0], z: at.camp[1], r: 2.6 }],
+      // 나무와 돌이 서도 되는 자리. 길과 놀 곳은 비우고, 그 앞(카메라 쪽)도 나무를 비워 가리지 않게 한다
+      ok(x, z, r) {
+        const tree = r >= 1.7; if (hypot(x, z - 2) < R - 4 + r || hypot(x, z) > L - 1) return false; if (tree && abs(x) < 8.5 && z < 0 && z > -Q - 3) return false; if (z > R * .45 && tree && abs(x) < 7) return false;
+        for (const q of big) { const dx = x - q.x, dz = z - q.z; if (hypot(dx, dz) < q.r + r || (tree && abs(dx) < q.r && dz > 0 && dz < q.r + 5)) return false; }
+        for (const P of samp) for (const [a, b] of P) { const dx = x - a, dz = z - b; if (dx * dx + dz * dz < (1.7 + r) ** 2 || (tree && abs(dx) < 1.9 && dz > 0 && dz < 6)) return false; } return true;
+      },
+      taken: [...samp.flat().filter((_, i) => i % 2 === 0).map(([x, z]) => ({ x, z, r: 1.95 })), ...circles.map(([[x, z], r]) => ({ x, z, r: r + .3, big: 1 })), ...['dress', 'post', 'deco', 'dex'].map(k => ({ x: at[k][0], z: at[k][1], r: 2.6 })), ...homeAt().map(h => ({ x: h[0], z: h[1], r: 2.8 })), ...ridesAt().map(q => ({ x: q[0], z: q[1], r: 2.4 }))],
+      // 집과 가게 아래의 그늘
+      shade: [...['dress', 'post', 'deco', 'dex'].map(k => [at[k][0], at[k][1], 3.6, 1.9, .46]), ...homeAt().map(h => [h[0], h[1], 3.6, 1.9, .46])] };
+  }
+  // 친구네 집 여섯: 북동쪽 셋, 북서쪽 셋
+  function homeAt() { return [-1.5, -1.02, -.55, .55, 1.02, 1.5].map(k => [...p8(k, Q + (abs(k) === 1.02 ? 6.2 : 5.6)), -k * .18]); }
+  function ridesAt() { return RIDES.map((q, i) => { const a = (40 + i * 35) * PI / 180, d = 8.6; return [at.plaza[0] + sin(a) * d, at.plaza[1] - cos(a) * d, ...q, -sin(a) * .5]; }); }
+
+  /* ---------- 시작 ---------- */
+  function start(wood) {
+    live = true; hard = []; spots = []; staff = []; tags = []; own = []; walk = null; zone = ''; act = null; pic = null; w = 0; const W0 = c.world(), S1 = 1.35;
+    hard.push(...wood.trees.flat().map(p => ({ x: p.x, z: p.z, r: .5 * p.s })), ...wood.props[0].map(p => ({ x: p.x, z: p.z, r: .55 })));
+    // 가게 넷
+    for (const [k, [x, z]] of ['dress', 'post', 'deco', 'dex'].map(k => [k, at[k]])) { const m = block([[shopGeo(k), x, z, 0, S1]], .16); W0.add(m); for (const [a, b, r] of [[-1, -.3, 1.35], [1, -.3, 1.35], [0, -.3, 1.5], [-1.35, 2.55, .42], [1.35, 2.55, .42]]) hard.push({ x: x + a, z: z + b, r }); spots.push({ id: k, x, z: z + 3.1, r: 2.1, y: 2.5, m, tx: x, tz: z, h: 3.4, label: { dress: '옷 보기', deco: '꾸미기 물건 보기', post: '편지 보기', dex: '도감 보기' }[k], icon: { dress: 'dress', deco: 'house', post: 'mail', dex: 'paw' }[k], name: NAMES[k], run: () => { sfx.knock(2); c.openSheet({ dress: 'closet', deco: 'deco', post: 'mail', dex: 'dex' }[k]); } }); }
+    // 친구네 집: 만난 친구가 이사 온다
+    const kin = c.kin(), bits = []; homeAt().forEach(([x, z, a], i) => { const k = kin[i], g = homeGeo(i); bits.push([g, x, z, a, S1]); bits.push([nameGeo(), x + cos(a) * 1.9 + sin(a) * 2.6, z + 2.6, a, 1]); for (const q of [-1, 0, 1]) hard.push({ x: x + q * cos(a), z: z - q * sin(a) - .3, r: 1.4 }); spots.push({ id: 'home' + i, x: x + sin(a) * 3, z: z + 3, r: 1.9, y: 2.3, tx: x, tz: z, h: 3.2, label: '문 두드리기', icon: 'door', name: k ? c.nameOf(k) : tr('빈집'), raw: 1, run: () => knock(i, k, x + sin(a) * 2.2, z + 2.3) }); });
+    for (let i = 0; i < bits.length; i += 4) W0.add(block(bits.slice(i, i + 4), .17));
+    // 모험 광장
+    const stone = padStone(); own.push(stone); const P1 = [], P2 = []; ridesAt().forEach(([x, z, id, g, s, a], i) => { const m = decoMesh(g); (i % 2 ? P1 : P2).push([stone, x, z, a, 1.02]); (i % 2 ? P1 : P2).push([m.geometry, x, z, a, s, .14]); hard.push({ x, z, r: 1.55 }); spots.push({ id, x: x - sin(a * 2) * 1.2, z: z < at.plaza[1] - 4 ? z + 2 : z + (at.plaza[1] > z ? 1.4 : -1.6), r: 2, y: 3, tx: x, tz: z, h: 2.6, name: c.ADV[id].name, raw: 1, label: '모험 하기', icon: 'star', run: () => { c.adv(id); } }); });
+    W0.add(block(P1)); W0.add(block(P2)); { const [x, z] = [at.plaza[0] - 3.6, at.plaza[1] - 5]; W0.add(block([[bigSign(), x, z, .25, 1.1]])); hard.push({ x: x - 1, z, r: .5 }, { x: x + 1, z, r: .5 }, { x, z, r: .5 }); spots.push({ id: 'signs', x, z: z + 1.5, r: 1.8, y: 2.8, tx: x, tz: z, h: 1.6, name: tr('모험 안내판'), raw: 1, label: '모든 모험 보기', icon: 'star', run: () => { c.openSheet('map'); } }); }
+    // 갈림길 표지판
+    const arms = { 0: [['star', 1, '#ff9fc0'], ['paw', -1, '#a9c6f5']], 2: [['crop', 1, '#9bdc8f'], ['star', -1, '#ffd98a']], 4: [['star', 1, '#ff9fc0'], ['map', -1, '#ffd98a']], 6: [['fish', -1, '#8fd0f5'], ['map', 1, '#ffd98a']] }; for (const k in arms) { const [x, z] = p8(+k, Q - 2.3), o = k % 4 ? 2.6 : 0; W0.add(block([[postGeo(arms[k]), x + (o ? 0 : 2.6), z - o * 1.1, 0, 1]])); hard.push({ x: x + (o ? 0 : 2.6), z: z - o * 1.1, r: .3 }); }
+    // 길가의 등불과 쉼터
+    const lamps = [], lamp = decoMesh('lamp').geometry; for (let k = 0; k < 16; k++) { const a = k + .5, [x, z] = p8(a / 2, Q + (k % 2 ? 2 : -2)); lamps.push({ x, z, s: 1.1, a: 0 }); hard.push({ x, z, r: .22 }); } c.scatter(lamp, MAT.soft, lamps, true);
+    { const [x, z] = at.picnic, [u, v] = at.camp, d = k => decoMesh(k).geometry; W0.add(block([[d('picnic'), x, z, .3, 1.3], [d('bench'), x - 2.6, z - 1.5, .7, 1.1], [d('mushroom'), x + 2.4, z + .5, 0, 1.1], [d('mushroom'), x + 1.7, z + 1.6, 1, .9]])); W0.add(block([[d('tent'), u - .6, v - 1.4, .25, 1.55], [d('mushroom'), u + 1.9, v + .4, 0, 1], [d('mushroom'), u - 1.9, v + 1.3, 1, .9], [d('lamp'), u + 2.6, v - 1.6, 0, 1.1]])); hard.push({ x: x - 2.6, z: z - 1.5, r: .7 }, { x: u - .6, z: v - 1.4, r: 1.6 }, { x: x + 2.4, z: z + .5, r: .4 }, { x: u + 1.9, z: v + .4, r: .4 }); }
+    for (const m of mods) m.start();
+    // 멀어지면 가볍게 그릴 것들: 덩어리와 나무 묶음
+    far = []; W0.updateMatrixWorld(true); W0.traverse(o => { const add = (lim, f, b = o.boundingSphere) => far.push({ x: b.center.x, z: b.center.z, r: b.radius, lim, f, on: 1 }), swap = lo => { const hi = o.geometry; return v => { o.geometry = v ? hi : lo; }; }; if (o.userData.near) add(28, o.userData.near, o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld)); else if (o.isInstancedMesh && o.material === MAT.flower) add(20, swap(thinFlower(o.geometry))); else if (o.isInstancedMesh && o.geometry.userData.core) add(22, swap(half(o.geometry))); else if (o.isInstancedMesh && o.geometry.index?.count > 1500 && o.count) { o.boundingSphere ?? o.computeBoundingSphere(); add(24, swap(thinFlower(o.geometry, .13))); } }); farT = 0;
+    { const m = new THREE.Mesh(hillGeo(L, R + 2), MAT.soft); own.push(m.geometry); m.receiveShadow = false; W0.add(m); const K = c.treeKinds(); K.forEach((g, i) => c.scatter(half(g), MAT.sway, m.geometry.userData.tree.filter((p, j) => j % K.length === i), false)); }
+    // 자리를 지키는 친구들
+    const here = W0, seat = { dress: [2.3, 3.2], deco: [-2.3, 3.2], post: [2.3, 3.2], dex: [-2.3, 3.2], lake: [6.6, 7.2], farm: [-6.3, 3.2], fair: [-2.9, 9.6], plaza: [3.4, -4.6] }, need = Object.values(STAFF).map(q => q[0]); const come = () => { if (c.world() !== here) return; for (const k in STAFF) { const [kind, , say] = STAFF[k], [x, z] = [at[k][0] + seat[k][0], at[k][1] + seat[k][1]], a = addAnimal(kind, x, z, { look: STAFF[k][1] }); a.a = a.face = atan2(-seat[k][0] * .4, 3); a.tag = bubble(''); a.tag.classList.add('talk'); a.say = 0; a.line = Math.random() * say.length | 0; a.job = k; a.L = say; staff.push(a); hard.push({ x, z, r: .5 }); } }; c.loaded(need) ? come() : c.need(need).then(come);
+    for (const s of spots) { s.tag = bubble(''); s.tag.className = 'tag spot'; s.tag.textContent = s.raw ? s.name : tr(s.name); }
+    if (back) { hero.x = back.x; hero.z = back.z; hero.a = back.a; back = null; wide = 0; settleW(); } else { wide = 1; if (!seen) { seen = 1; intro = 2.9; } }
+    todo.start(); hud();
+  }
+  function stop() { if (!live) return; back = w > .5 ? fair.ride ? { x: fair.ride.back[0], z: fair.ride.back[1], a: 0 } : { x: hero.x, z: hero.z, a: hero.a } : null; live = false; for (const m of mods) m.stop?.(); $('act').hidden = $('mini').hidden = $('bTodo').hidden = true; document.body.classList.remove('stroll', 'fishing', 'title', 'acting', 'town'); own.forEach(g => g.dispose()); own = []; }
+  function knock(i, k, x, z) { sfx.knock(); setTimeout(() => sfx.knock(2), 220); if (!k) return hint(tr('빈집이에요. 모험에서 새 친구를 만나면 이사 와요!'), 4); const a = c.homeA().find(q => q.kind === k); todo.did('talk'); if (a) { a.x = x; a.z = z; a.tx = x; a.tz = z + .6; a.wait = 5; jump(a); a.say = 5; a.tag.textContent = tr(pick(['똑똑! 누구세요? 아, 너구나!', '놀러 와 줘서 고마워!', '마침 심심했는데 잘 왔어!'])); a.tag.classList.add('talk'); burst(x, 1.6, z, 10, 'heart', ['#ff6f91', '#ffb3c6'], 2.8, .18); sfx.friend(4); } else hint(tr('지금은 산책 나갔나 봐요.'), 3); }
+
+  /* ---------- 걸어가기: 길을 따라 가장 짧게 ---------- */
+  function route(x, z) {
+    const N = [], id = []; samp.forEach((P, r) => { id[r] = P.map(p => (N.push({ p, e: [], d: 1e9, from: -1 }), N.length - 1)); id[r].forEach((n, i) => { if (i) { const m = id[r][i - 1], d = hypot(N[n].p[0] - N[m].p[0], N[n].p[1] - N[m].p[1]); N[n].e.push([m, d]); N[m].e.push([n, d]); } }); });
+    const ends = id.flatMap(I => [I[0], I[24]]); for (const a of ends) N.forEach((q, b) => { if (b === a || N[a].e.some(e => e[0] === b)) return; const d = hypot(q.p[0] - N[a].p[0], q.p[1] - N[a].p[1]); if (d < 1.7) { N[a].e.push([b, d]); q.e.push([a, d]); } });
+    const nigh = (x, z) => N.reduce((b, q, i) => { const d = hypot(q.p[0] - x, q.p[1] - z); return d < b[1] ? [i, d] : b; }, [0, 1e9])[0], from = nigh(hero.x, hero.z), to = nigh(x, z), open = new Set([from]); N[from].d = 0;
+    while (open.size) { let u = -1; for (const i of open) if (u < 0 || N[i].d < N[u].d) u = i; open.delete(u); if (u === to) break; for (const [v, d] of N[u].e) if (N[u].d + d < N[v].d) { N[v].d = N[u].d + d; N[v].from = u; open.add(v); } }
+    const out = [[x, z]]; for (let i = to; i >= 0; i = N[i].from) out.unshift(N[i].p); while (out.length > 2 && hypot(out[1][0] - hero.x, out[1][1] - hero.z) < hypot(out[1][0] - out[0][0], out[1][1] - out[0][1]) + .4) out.shift(); return out;
+  }
+  function goTo(x, z, then, face, soft) { if (hypot(x - hero.x, z - hero.z) < .5) return then?.(); const inY = (x, z) => hypot(x, z - 1) < R - 4; walk = { L: hypot(x - hero.x, z - hero.z) < 7 || inY(x, z) && inY(hero.x, hero.z) ? [[x, z]] : route(x, z), then, face, soft, t: 0 }; stuck = 0; moved = 0; }
+  // 지도에서 고른 곳으로 달려간다
+  function visit(k) { const [x, z] = at[k], s = spots.find(q => q.id === k), d = { yard: [0, 4.5], lake: lake.stand(), farm: [x - 4.2, z - 1.5], fair: [x, z + .4], plaza: [x, z - 1], homes: [...p8(1)], picnic: [x + 1, z + 2.2], camp: [x + .8, z + 1.6] }[k] || [s.x, s.z]; sfx.pop(); goTo(...d, null, s ? PI : 0); }
+  // 저절로 걷는 중이면 true
+  function drive(dt) {
+    if (busy()) { hero.sp *= .8; return true; } if (!walk) return false; if (hypot(input.x, input.y) > .15) { walk = null; return false; } const [x, z] = walk.L[0], dx = x - hero.x, dz = z - hero.z, d = hypot(dx, dz), v = min(10.5, 6.5 + walk.t * 6), last = walk.L.length === 1; walk.t += dt;
+    if (d < (last ? .25 : .9)) { walk.L.shift(); if (!walk.L.length) { const q = walk; walk = null; if (q.face !== undefined) hero.a = q.face; q.then?.(); } return true; } turn(hero, atan2(dx, dz), dt * 11); const m = min(d, v * dt); hero.x += dx / d * m; hero.z += dz / d * m; hero.sp += (min(9, v) - hero.sp) * min(1, dt * 10); return true;
+  }
+  const settleW = () => { const d = hypot(hero.x, hero.z - 2); w = clamp((d - (R - 8.5)) / 6, 0, 1); w = w * w * (3 - 2 * w); };
+  const busy = () => mods.some(m => m.busy);
+
+  /* ---------- 매 순간 ---------- */
+  function step(dt, t, open) {
+    if (!live) return; T = t; if (hypot(input.x, input.y) > .2 || walk || c.sheet() !== null) wide = 0; else if (w < .05 && hypot(hero.x, hero.z - 4.5) < .3 && !c.village.seat && wide > 0) wide = 1; if (intro > 0) { intro = max(0, intro - dt); if (hypot(input.x, input.y) > .2) intro = min(intro, .5); } settleW(); const b = busy();
+    if (walk) { const s = hypot(hero.x - (walk.px ?? 1e9), hero.z - (walk.pz ?? 1e9)); stuck = s < .02 ? stuck + dt : 0; walk.px = hero.x; walk.pz = hero.z; if (stuck > .25) { if (walk.soft) { walk = null; stuck = 0; } else walk.ghost = 1; } }
+    if ((farT -= dt) < 0) { farT = .25; const e = c.cam.position; for (const q of far) { const on = hypot(q.x - e.x, q.z - e.z, e.y) - q.r * .7 < q.lim * (innerHeight > innerWidth ? 1.35 : 1); if (on !== q.on) { q.on = on; q.f(on); } } }
+    for (const m of mods) m.step(dt, t, open);
+    for (const a of staff) { const d = hypot(a.x - hero.x, a.z - hero.z); a.m.visible = d < 42 && !c.solo(); if (!a.m.visible) { a.tag.hidden = true; continue; } if (d < 5) turn(a, atan2(hero.x - a.x, hero.z - a.z), dt * 5); else turn(a, a.face, dt * 2); if (d < 3.3 && open && !b && !walk && !a.met) { a.met = 1; a.say = 4.2; a.line = (a.line + 1) % a.L.length; a.tag.textContent = tr(a.L[a.line]); jump(a); sfx.friend(3); todo.did('talk'); } if (d > 9) a.met = 0; a.say = max(0, a.say - dt); a.moving = false; drawAnimal(a, dt); putTag(a.tag, a.x, 1.95, a.z, a.say > 0 && open); if (!a.tag.hidden) keepIn(a.tag, a.x, a.z); }
+    // 가까운 곳의 이름표와 단추
+    let best = null; const L1 = []; if (open && !b) for (const s of spots) { const d = hypot(s.x - hero.x, s.z - hero.z); s.d = d; if (d < s.r && (!best || d < best.d)) best = s; if (d < 9 && s.id !== 'lake' && project(s.tx, s.h * 1.18 + .4, s.tz)[1] > (innerHeight > innerWidth ? 190 : 122)) L1.push(s); } L1.sort((p, q) => p.d - q.d); const show = new Set(w > .2 && !best ? L1.slice(0, 3) : []); for (const s of spots) { if (s.on || show.has(s)) { s.on = show.has(s); putTag(s.tag, s.tx, s.h * 1.18 + .4, s.tz, s.on); } }
+    let q = null; if (open && !b && !walk) q = mods.map(m => m.near?.()).find(Boolean) || best; button(q); const Z = zoneOf(); if (Z !== zone) { zone = Z; if (Z && Z !== 'yard' && open) banner(Z); } document.body.classList.add('town'); document.body.classList.toggle('stroll', w > .5 || b || !!walk); document.body.classList.toggle('title', !!wide); document.body.classList.toggle('acting', !!q); document.body.classList.toggle('fishing', b); todo.step(dt, open && !b);
+    mini();
+  }
+  const keepIn = (d, x, z) => { const W = innerWidth, k = d.offsetWidth / 2 + 8, p = project(x, 1.95, z); d.style.transform = `translate(${clamp(p[0], k, W - k).toFixed(1)}px,${max(104, p[1]).toFixed(1)}px) translate(-50%,-100%)`; };
+  function zoneOf() { if (w < .3) return 'yard'; let b = '', bd = 9.5; for (const k in at) { if (k === 'yard' || k === 'dress' || k === 'deco' || k === 'post' || k === 'dex') continue; const d = hypot(at[k][0] - hero.x, at[k][1] - hero.z) - (k === 'fair' ? 2 : k === 'homes' ? -2 : 0); if (d < bd) { bd = d; b = k; } } return b || zone && 'road'; }
+  function banner(k) { if (!NAMES[k]) return; const e = $('place'); e.textContent = tr(NAMES[k]); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); sfx.soft(76, .3); }
+  function button(q) { const e = $('act'); act = q; if (!q) { e.hidden = true; return; } const h = icon(q.icon || 'star') + `<span>${q.text || tr(q.label)}</span>`; if (e.dataset.h !== h) { e.innerHTML = h; e.dataset.h = h; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } e.hidden = false; }
+  $('act').onclick = () => { if (!act || c.sheet() !== null) return; const f = act.run; f?.(); };
+  // 톡 누르기: 가까우면 바로, 멀면 걸어가서 한다
+  function tap(e) {
+    if (!live) return false; for (const m of mods) if (m.tap?.(e)) return true; const y = c.ray(e), hit = s => { const o = y.origin, d = y.direction, px = s.tx - o.x, py = s.h * .5 - o.y, pz = s.tz - o.z, k = px * d.x + py * d.y + pz * d.z; return hypot(px - d.x * k, py - d.y * k, pz - d.z * k) < (s.hit || s.h * .55) ? k : 1e9; };
+    for (const a of staff) if (a.m.visible && hit({ tx: a.x, tz: a.z, h: 1.7 }) < 1e9) { jump(a); a.say = 4.2; a.line = (a.line + 1) % a.L.length; a.tag.textContent = tr(a.L[a.line]); sfx.friend(3); burst(a.x, 1.6, a.z, 5, 'heart', ['#ff6f91', '#ffb3c6'], 2.4, .17); return true; }
+    let b = null, bk = 1e9; for (const s of spots) { const k = hit(s); if (k < bk) { bk = k; b = s; } } if (b) { sfx.pop(); if (hypot(b.x - hero.x, b.z - hero.z) < b.r + .4) b.run(); else goTo(b.x, b.z, b.run, PI); return true; }
+    return false;
+  }
+  function walkTo(e) { const p = c.groundAt(e); if (!live || !p || hypot(p.x, p.z) > L - 3) return; if (w > .5) burst(p.x, .1, p.z, 5, 'star', undefined, 1.6, .1); goTo(p.x, p.z, null, undefined, true); }
+  function press() { for (const m of mods) if (m.busy) return m.tap?.(); }
+  const open = (x, z) => hypot(x, z + 4.5) > 3.8 && hypot(x - at.lake[0], z - at.lake[1]) > 8.6 && hypot(x, z) < L - 4 && hard.every(q => hypot(q.x - x, q.z - z) > q.r + .5);
+  // 마당에 놀러 오는 친구: 가게를 보는 친구와 같은 동물은 뒤로 미룬다
+  const guests = L => { const job = new Set(Object.values(STAFF).map(q => q[0])), A = L.filter(k => !job.has(k)), B = L.filter(k => job.has(k)); return [...A, ...B.slice(0, max(0, 5 - A.length))].slice(0, 11); };
+
+  /* ---------- 카메라 ---------- */
+  function view(l, e, tall, asp, u) {
+    for (const m of mods) if (m.view?.(l, e, tall, asp)) return true;
+    const d = (tall ? 1.35 : .95) * (wide ? 1.36 : 1), lim = max(1.2, 3.6 * d * asp), x0 = hero.x - clamp(hero.x * .45, -lim, lim), G = zone && at[zone] && zone !== 'yard' ? at[zone] : null, far = (zone === 'fair' ? 1.2 : zone === 'plaza' ? 1.15 : 1) * (tall && G ? 1.12 : 1); lean[2] += ((G ? 1 : 0) - lean[2]) * .03; if (G) { lean[0] += (clamp(G[0] - hero.x, -4, 4) - lean[0]) * .04; lean[1] += (clamp(G[1] - hero.z, -3, 3) - lean[1]) * .04; } zoom += (far - zoom) * .04; const f = d * zoom, hx = hero.x + lean[0] * lean[2] * (tall ? .5 : .55), hz = hero.z + lean[1] * lean[2] * .4;
+    l.set(mix(x0, hx, w), 1.5, mix(hero.z * .5 - 1.2, hz - 2.4, w)); e.set(mix(x0, hx, w), mix((8.6 + u * .16) * d, 10.6 * f, w), mix(hero.z * .5 + (17 - u * .1) * d, hz + 15 * f, w));
+    if (intro > 0) { const k = intro / 2.9, q = k * k * (3 - 2 * k); l.set(mix(l.x, 0, q), mix(l.y, 0, q), mix(l.z, -9, q)); e.set(mix(e.x, tall ? 6 : 16, q), mix(e.y, tall ? 62 : 40, q), mix(e.z, tall ? 74 : 52, q)); } return true;
+  }
+
+  /* ---------- 지도 ---------- */
+  function shoot() {
+    const r = c.renderer, W = innerWidth, H = innerHeight, half = L + 2, asp = W / H, k = asp > 1 ? asp : 1, q = asp > 1 ? 1 : 1 / asp, cam = new THREE.OrthographicCamera(-half * k, half * k, half * q, -half * q, 1, 260); picCam = new THREE.OrthographicCamera(-half, half, half, -half, 1, 260); for (const o of [cam, picCam]) { o.position.set(0, 100, 78); o.lookAt(0, 0, 0); o.updateMatrixWorld(); }
+    const f = c.scene.fog, F = [f.near, f.far], sc = c.sun.shadow.camera, B = [sc.left, sc.right, sc.top, sc.bottom], tp = c.sun.target.position.clone(), sp = c.sun.position.clone(), hid = [land.m, ...c.homeA().map(a => a.m), hero.m.g].filter(o => o?.visible); f.near = 900; f.far = 1000; hid.forEach(o => o.visible = false); Object.assign(sc, { left: -half, right: half, top: half, bottom: -half }); sc.updateProjectionMatrix(); c.sun.target.position.set(0, 0, 0); c.sun.position.set(...c.sunAt()); c.sun.target.updateMatrixWorld(); const bg = c.scene.background; c.scene.background = new THREE.Color('#8cc76c');
+    r.render(c.scene, cam); const cv = document.createElement('canvas'), n = min(900, r.domElement.width, r.domElement.height), g = cv.getContext('2d'), s = min(r.domElement.width, r.domElement.height); cv.width = cv.height = n; g.drawImage(r.domElement, (r.domElement.width - s) / 2, (r.domElement.height - s) / 2, s, s, 0, 0, n, n);
+    f.near = F[0]; f.far = F[1]; hid.forEach(o => o.visible = true); Object.assign(sc, { left: B[0], right: B[1], top: B[2], bottom: B[3] }); sc.updateProjectionMatrix(); c.sun.target.position.copy(tp); c.sun.position.copy(sp); c.sun.target.updateMatrixWorld(); c.scene.background = bg; r.render(c.scene, c.cam); return pic = cv.toDataURL('image/jpeg', .86);
+  }
+  const spotXY = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(picCam); return [(v.x * .5 + .5) * 100, (-v.y * .5 + .5) * 100]; };
+  function map() {
+    if (busy()) return; sfx.pop(); const P = pic || shoot(), [mx, my] = spotXY(hero.x, 0, hero.z), pin = k => { const y = { fair: 3, dress: 2, deco: 2, post: 2, dex: 2, yard: 3 }[k] || 0, [x, q] = spotXY(at[k][0] + (k === 'homes' ? 5 : 0), y, at[k][1] + (k === 'yard' ? -9 : k === 'homes' ? -4 : 0)); const [ox, oy] = { dress: [2, -11], post: [1, 6], lake: [0, -7], deco: [-1, -13], dex: [-1, 6], farm: [2, -4], yard: [0, 8], homes: [5, -5], fair: [0, -4] }[k] || [0, 0]; return `<button data-k="${k}" class="pin p_${k}" style="left:${(x + ox).toFixed(1)}%;top:${(q + oy).toFixed(1)}%"><img alt="" src="${c.thumb('mk', { yard: 'home', dress: 'dress', deco: 'sofa', post: 'mail', dex: 'paw', lake: 'fish', farm: 'crop', fair: 'wheel', plaza: 'star', homes: 'paws' }[k])}"><span>${tr(NAMES[k])}</span></button>`; };
+    modal(`<h2>${tr('우리 마을 지도')}</h2><div class="tmap"><div><img class="big" alt="" src="${P}">${['fair', 'homes', 'dress', 'post', 'deco', 'dex', 'yard', 'lake', 'farm', 'plaza'].map(pin).join('')}<i class="me" style="left:${mx.toFixed(1)}%;top:${my.toFixed(1)}%"></i></div></div><button class="btn soft" data-k="x">${tr('닫기')}</button>`, k => { if (at[k]) visit(k); }); $('modal').classList.add('wide');
+  }
+  function mini() { const e = $('mini'), hide = c.sheet() !== null || busy() || !!wide; if (e.hidden !== hide) e.hidden = hide; if (hide || T - lastTag < .12) return; lastTag = T; if (!pic) { if (T < 1.5 || intro > 0 || !c.calm()) return; shoot(); e.querySelector('img').src = pic; } const [x, y] = spotXY(hero.x, 0, hero.z); e.style.setProperty('--x', x.toFixed(1) + '%'); e.style.setProperty('--y', y.toFixed(1) + '%'); e.style.setProperty('--a', (-hero.a * 180 / PI + 180).toFixed(0) + 'deg'); }
+  $('mini').onclick = map;
+  function hud() { $('mini').querySelector('img').src = pic || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; }
+  // 친구들이 놀러 다니는 자리: 마당에 반, 나머지는 여기저기
+  const HAUNT = ['yard', 'yard', 'lake', 'yard', 'plaza', 'yard', 'fair', 'homes', 'farm', 'picnic', 'camp']; const haunt = i => { const k = HAUNT[i % HAUNT.length]; if (k === 'yard') return null; const [x, z] = at[k]; return k === 'lake' ? [x + 7.5, z + 6.8, 1.6] : k === 'farm' ? [x - 7.6, z - 2, 1.3] : k === 'homes' ? [...p8(-1), 2] : k === 'picnic' || k === 'camp' ? [x + .6, z + 2, 1.6] : [x, z + (k === 'fair' ? 2 : 0), 3.4]; };
+  return { plan, start, stop, step, drive, view, tap, walkTo, press, open, guests, map, pose: m => mods.forEach(q => q.pose?.(m)), get walking() { return !!walk; }, visit, goTo, busy, haunt, did: todo.did, solid: () => walk?.ghost ? [] : hard, fix: () => { if (!walk?.ghost) for (const m of mods) m.fix?.(); }, get far() { return w; }, get edge() { return L - 3; }, get intro() { return intro; }, get at() { return at; }, get spots() { return spots; }, get zone() { return zone; }, lake, farm, fair, todo, wake() { seen = 1; intro = 0; }, set stale(v) { pic = null; } };
+}
