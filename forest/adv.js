@@ -3,6 +3,7 @@
 export const ADV = {
   sled: { name: '씽씽 눈썰매', tip: '옆으로 피하고, 단추로 폴짝!', line: '동물 친구들과 눈길 경주', how: '왼쪽, 오른쪽으로 피하고 단추를 눌러 뛰어넘어요. 화살표 길을 밟으면 더 빨라져요!', card: '#5a8fd6', btn: '점프', gift: 'g_sled', song: ['jingle', 'rush'] },
   jump: { name: '구름 계단', tip: '왼쪽, 오른쪽으로 밀어요', line: '깡충깡충 뛰어서 하늘 성까지', how: '구름을 밟으면 저절로 뛰어올라요. 왼쪽, 오른쪽으로 움직여 다음 구름을 밟으세요. 먹구름은 위에서 밟으면 웃어요!', card: '#5aa6e0', gift: 'g_castle', song: ['float', 'bounce'] },
+  bake: { name: '구름 위 빵집', tip: '구름 반죽을 손가락으로 쭉 늘려 봐요!', line: '내가 빚은 모양 그대로 살아나는 빵 굽기', how: '손가락으로 끌면 반죽이 늘어나고, 톡 찌르면 구멍이 나요. 다 빚었으면 굽기! 노릇노릇할 때 꺼내면 황금빵이 돼요. 빵이 살아나서 하늘 손님을 도와줘요.', card: '#f2a65a', btn: '굽기', gift: 'g_bake', song: ['shop', 'float'] },
   cake: { name: '흔들흔들 케이크 탑', tip: '빵이 탑 위에 왔을 때 톡!', line: '하늘까지 케이크 쌓기', how: '풍선에 매달린 빵이 탑 바로 위에 왔을 때 화면을 눌러요. 딱 맞으면 딸기가 올라가고, 많이 빗나가면 미끄러져요!', card: '#f07fae', gift: 'g_layer', song: ['candy', 'turk'] },
   maze: { name: '사탕 미로', tip: '가고 싶은 쪽으로 밀어요', line: '먹구름을 피해 사탕 모으기', how: '미로의 사탕을 모두 모으면 끝! 큰 별사탕을 먹으면 먹구름을 웃게 할 수 있어요.', card: '#e06a9a', gift: 'g_gate', song: 'king' },
   fly: { name: '무지개 비행', tip: '고리 쪽으로 밀어요', line: '유니콘을 타고 고리 통과하기', how: '유니콘을 위아래, 옆으로 움직여 고리를 지나가요. 먹구름이 막으면 반짝이를 뿌려요!', card: '#a477d8', btn: '반짝이', gift: 'g_ring', song: ['joy', 'float'] },
@@ -48,7 +49,7 @@ export const END = {
   // 놀이동산 노점: 마을에서 걸어가서도 한다
   claw: { file: 'claw', card: '#ffd0e4', name: '말랑 인형 뽑기', short: '인형 뽑기', tip: '손가락으로 밀어 집게를 옮기고, 단추로 내려요!', how: '동그라미가 초록이 되면 딱 맞는 자리! 뽑은 인형은 내 것이 되고, 딱 맞게 잡으면 한 번 더 할 수 있어요.', goal: [2, 5, 9, 15], btn: '내리기', song: ['danube', 'candy'] },
   cans: { file: 'cans', card: '#c4e6fb', name: '와르르 깡통 맞히기', short: '깡통 맞히기', tip: '맞히고 싶은 곳을 톡 눌러요!', how: '아래쪽 깡통을 맞히면 와르르 무너져요. 다 쓰러뜨리면 공을 세 개 더 받아요. 공이 다 떨어지면 끝!', goal: [30, 80, 150, 260], song: ['cancan', 'rag'] },
-  mole: { file: 'mole', card: '#c9ecb8', name: '통통 두더지 잡기', short: '두더지', tip: '두더지가 나오면 콩! 토끼는 때리지 말아요!', how: '연속으로 맞히면 점수가 두 배, 세 배! 전구를 다 켜면 황금 두더지 잔치가 열려요.', goal: [30, 70, 130, 220], song: ['rag', 'susan'] },
+  mole: { file: 'mole', card: '#c9ecb8', name: '통통 두더지 잡기', short: '두더지', tip: '두더지가 나오면 콩! 토끼는 놀라게 하지 말아요!', how: '연속으로 맞히면 점수가 두 배, 세 배! 전구를 다 켜면 황금 두더지 잔치가 열려요.', goal: [30, 70, 130, 220], song: ['rag', 'susan'] },
 };
 export const load = id => import(`./adv/${id}.js`).then(m => m.default);
 // 날마다 하나씩 돌아가는 오늘의 모험 (별 두 배)

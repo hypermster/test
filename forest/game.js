@@ -10,6 +10,7 @@ import { META, KINDS, PALN, defCol } from './shop/index.js';
 import { skin, furnish, litter, prints, near } from './lands.js';
 import { WEAR, adorn, holdPose, wearMesh } from './wear.js';
 import { makeAlbum } from './album.js';
+import { loaves, loafRow } from './bread.js';
 import { BUGS, PLACES, PRIZES, bugMesh, found, makeBugs } from './bugs.js';
 import { land, turf, graze, thin } from './lush.js';
 import { PETS, petIds, petItem, hasPet, dressPet } from './pets.js';
@@ -540,7 +541,7 @@ function duoResults() {
 }
 function advCard(id) {
   const M = ADV[id], R = advOf(id); sfx.pop();
-  modal(`<h2>${M.name}</h2>${id === today() && S.day !== dayKey() ? `<p class="day">${tr('오늘의 모험! 별 두 배')}</p>` : ''}<p>${M.how}</p><div class="lvs">${[1, 2, 3].map(l => `<button class="btn ${l === R.lv ? '' : 'soft'}" data-k="${l}" ${l > R.lv ? 'disabled' : ''}>${tr(['쉬움', '보통', '어려움'][l - 1])}<span>${[1, 2, 3].map(k => icon('star', k <= R.s[l - 1] ? 'on' : '')).join('')}</span></button>`).join('')}</div>${S.gift[id] ? '' : `<p class="gift"><img alt="" src="${thumb('d', M.gift)}">${eul(tt`별 셋을 모으면 「${DECOS[M.gift][0]}」을 드려요`)}</p>`}${id === 'sea' ? PH.teaser() : ''}${M.duo ? `<button class="btn sun" data-k="duo">${tr('한 화면에서 둘이 하기')}</button>` : ''}<button class="btn soft" data-k="x">${tr('다음에 할래요')}</button>`, k => { if (k === 'pho') { dexTab = 'pho'; openSheet('dex'); } else if (k === 'duo') duoCard(id); else if (k !== 'x') go(() => { closeSheet(); $('home').hidden = true; return startAdv(id, +k); }, id); });
+  modal(`<h2>${M.name}</h2>${id === today() && S.day !== dayKey() ? `<p class="day">${tr('오늘의 모험! 별 두 배')}</p>` : ''}<p>${M.how}</p><div class="lvs">${[1, 2, 3].map(l => `<button class="btn ${l === R.lv ? '' : 'soft'}" data-k="${l}" ${l > R.lv ? 'disabled' : ''}>${tr(['쉬움', '보통', '어려움'][l - 1])}<span>${[1, 2, 3].map(k => icon('star', k <= R.s[l - 1] ? 'on' : '')).join('')}</span></button>`).join('')}</div>${S.gift[id] ? '' : `<p class="gift"><img alt="" src="${thumb('d', M.gift)}">${eul(tt`별 셋을 모으면 「${DECOS[M.gift][0]}」을 드려요`)}</p>`}${id === 'sea' ? PH.teaser() : ''}${id === 'bake' ? loafRow(loaves(S)) : ''}${M.duo ? `<button class="btn sun" data-k="duo">${tr('한 화면에서 둘이 하기')}</button>` : ''}<button class="btn soft" data-k="x">${tr('다음에 할래요')}</button>`, k => { if (k === 'pho') { dexTab = 'pho'; openSheet('dex'); } else if (k === 'duo') duoCard(id); else if (k !== 'x') go(() => { closeSheet(); $('home').hidden = true; return startAdv(id, +k); }, id); });
 }
 
 /* ---------- 이야기책 ---------- */
@@ -623,11 +624,12 @@ function snapCam() { stepCam(1); stepCam(1); }
 /* ---------- 조작 ---------- */
 const input = { x: 0, y: 0, fire: false }, keys = {}; let stick = null;
 const KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ShiftLeft: 'slow', ShiftRight: 'slow' };
+for (const n of ['pointerdown', 'pointerup', 'click']) addEventListener(n, wakeSound, true);       /* 어디를 눌러도 노래가 시작된다. 아이폰은 손을 뗄 때 소리를 켤 수 있다 */
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; wakeSound(); if (mode === 'adv' && A?.key && !paused && !e.repeat) A.key(e.code); if (KEYS[e.code]) { keys[KEYS[e.code]] = 1; if (sheet === null) e.preventDefault(); } if (e.code === 'Space' && !inHome() && !paused) { keys.fire = 1; e.preventDefault(); } if ((e.code === 'Space' || e.code === 'Enter') && mode === 'home' && sheet === null && $('modal').hidden && !e.repeat && (TW.busy() || !$('act').hidden)) { e.preventDefault(); TW.busy() ? TW.press() : $('act').click(); } if (e.code === 'Escape') back(); });
 addEventListener('keyup', e => { if (KEYS[e.code]) keys[KEYS[e.code]] = 0; if (e.code === 'Space') keys.fire = 0; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; dropStick(); btnFire = false; });
-let btnFire = false; const bt = $('throw');
-bt.addEventListener('pointerdown', e => { e.preventDefault(); wakeSound(); bt.setPointerCapture(e.pointerId); btnFire = true; bt.classList.add('down'); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) bt.addEventListener(n, () => { btnFire = false; bt.classList.remove('down'); }); bt.addEventListener('contextmenu', e => e.preventDefault());
+let btnFire = false, btnTap = false; const bt = $('throw');       // btnTap = 아주 짧게 톡 눌러도 한 번은 꼭 알아챈다
+bt.addEventListener('pointerdown', e => { e.preventDefault(); wakeSound(); bt.setPointerCapture(e.pointerId); btnFire = btnTap = true; bt.classList.add('down'); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) bt.addEventListener(n, () => { btnFire = false; bt.classList.remove('down'); }); bt.addEventListener('contextmenu', e => e.preventDefault());
 const cv = $('c'), ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function groundAt(e) { ray.setFromCamera({ x: e.clientX / W * 2 - 1, y: 1 - e.clientY / H * 2 }, cam); return ray.ray.intersectPlane(floor, new THREE.Vector3()); }
 cv.addEventListener('pointerdown', e => {
@@ -645,7 +647,7 @@ cv.addEventListener('pointermove', e => {
 });
 function dropStick() { stick = null; $('stick').hidden = true; } for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (sheet === 'deco') V.up(); if (mode === 'room') { HS.dUp(); HS.stirUp(); HS.up1(e, n === 'pointerup' && sheet === null); } if (spinner.on === e.pointerId) spinner.on = -1; if (mode === 'adv' && A?.down) A.up?.(e.pointerId); if (stick?.id === e.pointerId) { if (G?.dream && n === 'pointerup' && stick.mx < 12) dreamTap(e.clientX, e.clientY); else if (inHome() && n === 'pointerup' && stick.mx < 12 && $('modal').hidden && sheet === null) mode === 'room' ? HS.tap(e) : homeTap(e); dropStick(); } });
 const homeTap = e => { if (TW.busy()) return; if (DY.near(e)) return DY.card(); if (pal.near(e)) return pal.poke(); if (TW.far < .5 && X.aim(e)) return X.tap(e); if (TW.tap(e)) return; if (X.aim(e) || TW.far < .5) X.tap(e); if (!X.aim(e)) TW.walkTo(e); };
-function readInput() { input.x = (keys.r || 0) - (keys.l || 0) + (stick?.dx || 0); input.y = (keys.d || 0) - (keys.u || 0) + (stick?.dy || 0); input.fire = !!(keys.fire || btnFire); input.slow = !!keys.slow; }
+function readInput() { input.x = (keys.r || 0) - (keys.l || 0) + (stick?.dx || 0); input.y = (keys.d || 0) - (keys.u || 0) + (stick?.dy || 0); input.fire = !!(keys.fire || btnFire || btnTap); btnTap = false; input.slow = !!keys.slow; }
 
 /* ---------- 작은 그림 (도감·가게) ---------- */
 const INK2 = '#4a3238', thumbs = {}; let TR;

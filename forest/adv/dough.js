@@ -100,8 +100,8 @@ export function breadMat(col = '#fff1d6') {
       ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { float n=vn(vP.xy*2.3)*.6+vn(vP.xy*6.1)*.4, fine=vn(vP.xy*19.), up=clamp(vN2.z,0.,1.), rim=1.-up, top=clamp(vN2.y*.5+.5,0.,1.);
         vec3 raw=uTint*mix(vec3(.93,.9,.96),vec3(1.04),smoothstep(-.4,.9,vN2.y+vN2.z*.5)); raw*=.985+.03*fine;
-        float g=dot(uTint,vec3(.3,.55,.15)); vec3 crust=mix(uTint*vec3(1.,.9,.74),vec3(.96,.62,.22)*(.45+.6*g),.6), pale=mix(uTint,vec3(1.,.88,.62),.4), dark=vec3(.74,.36,.1)*(.5+.55*g);
-        float t=smoothstep(.0,.34,vE+(n-.5)*.07)*(.55+.55*top);
+        float g=dot(uTint,vec3(.3,.55,.15)); vec3 crust=mix(uTint*vec3(1.,.9,.74),vec3(.9,.5,.14)*(.45+.6*g),.68), pale=mix(uTint,vec3(.98,.76,.42),.46), dark=vec3(.74,.36,.1)*(.5+.55*g);
+        float t=smoothstep(.0,.34,vE+(n-.5)*.07)*(.62+.5*top);
         vec3 b=mix(pale,crust,clamp(t*1.15,0.,1.)); b=mix(b,dark,smoothstep(.62,1.1,t+(n-.5)*.22)*.42); b*=.98+.04*fine; b=mix(b,vec3(.33,.19,.12)*(.8+.4*n),smoothstep(1.05,1.75,uBake+(n-.5)*.35)*.86);
         diffuseColor.rgb=mix(raw,b,smoothstep(0.,1.,min(uBake,1.)));
         diffuseColor.rgb+=uHot*vec3(1.,.42,.08)*(.16+.3*rim)+uGold*vec3(1.,.8,.3)*.3*pow(rim,1.5); }`).replace('#include <opaque_fragment>', `outgoingLight+=diffuseColor.rgb*vec3(1.,.72,.5)*pow(1.-clamp(normal.z,0.,1.),2.6)*.3;
