@@ -110,7 +110,7 @@ export function makeHouse(c) {
   function seatAt(o, i, a, q = tmp) {
     const s = o.D.seat[i], M = o.D.mv, m = o.mv[0]; let [x, y, z] = s, t = 0; if (m && /sway|rock/.test(M.k)) { v.set(x - M.p[0], y - M.p[1], z - M.p[2]).applyEuler(m.rotation); x = v.x + M.p[0]; y = v.y + M.p[1]; z = v.z + M.p[2]; t = m.rotation.x; } const r = o.d.r * X, k = cos(r), n = sin(r), me1 = a === me, p = s[4], g = a ? (a.sc || 1) : 1; q.a = r + (s[3] || 0); q.pose = p; q.tilt = t; let f = 0;
     if (p === 'sit' || p === 'play' || p === 'ride') y -= me1 ? .4 * g : .05; if (p === 'lie') { q.tilt = me1 ? -1.02 : -.72; f = me1 ? .42 : .2; y += me1 ? .1 : .08; } if (p === 'jump') y += abs(sin(T * 4.4 + (a?.x0 || 0))) * 1.25; if (p === 'bath') y += sin(T * 2 + i) * .03;
-    if (p === 'lie' && s[5]) { q.sc = s[5]; } else q.sc = 1; z += f; q.x = o.d.x + x * k + z * n; q.y = (o.d.y || 0) + y; q.z = o.d.z - x * n + z * k; return q;
+    q.sc = s[5] || 1; z += f; q.x = o.d.x + x * k + z * n; q.y = (o.d.y || 0) + y; q.z = o.d.z - x * n + z * k; return q;
   }
   const taken = (o, i, not) => all().some(a => a !== not && a.sit?.o === o && a.sit.i === i), free = (o, not) => o.D.seat ? o.D.seat.findIndex((_, i) => !taken(o, i, not)) : -1;
   function down(a, o, i, soft) { a.sit = { o, i, t: 0 }; a.moving = false; a.vy = 0; a.go = null; a.air = false; if (a === me) { walk = null; me.sp = 0; } if (soft) return; settle(a); }
