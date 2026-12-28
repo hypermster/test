@@ -2236,7 +2236,7 @@ export default {
   "아래쪽 깡통을 맞히면 와르르 무너져요. 다 쓰러뜨리면 공을 세 개 더 받아요. 공이 다 떨어지면 끝!": "Hit the bottom cans and the whole stack comes down. Clear them all for three more balls. No balls left means game over!",
   "통통 두더지 잡기": "Bonk-a-Mole",
   "두더지": "Moles",
-  "두더지가 나오면 콩! 토끼는 때리지 말아요!": "Bonk the moles! Not the bunny!",
+  "두더지가 나오면 콩! 토끼는 놀라게 하지 말아요!": "Bonk the moles! Not the bunny!",
   "연속으로 맞히면 점수가 두 배, 세 배! 전구를 다 켜면 황금 두더지 잔치가 열려요.": "Hits in a row give double, then triple points! Light all the bulbs to start the golden mole party.",
   "커다란 어항": "Big Aquarium",
   "물고기 분수": "Fish Fountain",

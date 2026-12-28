@@ -48,7 +48,7 @@ export const END = {
   // 놀이동산 노점: 마을에서 걸어가서도 한다
   claw: { file: 'claw', card: '#ffd0e4', name: '말랑 인형 뽑기', short: '인형 뽑기', tip: '손가락으로 밀어 집게를 옮기고, 단추로 내려요!', how: '동그라미가 초록이 되면 딱 맞는 자리! 뽑은 인형은 내 것이 되고, 딱 맞게 잡으면 한 번 더 할 수 있어요.', goal: [2, 5, 9, 15], btn: '내리기', song: ['danube', 'candy'] },
   cans: { file: 'cans', card: '#c4e6fb', name: '와르르 깡통 맞히기', short: '깡통 맞히기', tip: '맞히고 싶은 곳을 톡 눌러요!', how: '아래쪽 깡통을 맞히면 와르르 무너져요. 다 쓰러뜨리면 공을 세 개 더 받아요. 공이 다 떨어지면 끝!', goal: [30, 80, 150, 260], song: ['cancan', 'rag'] },
-  mole: { file: 'mole', card: '#c9ecb8', name: '통통 두더지 잡기', short: '두더지', tip: '두더지가 나오면 콩! 토끼는 때리지 말아요!', how: '연속으로 맞히면 점수가 두 배, 세 배! 전구를 다 켜면 황금 두더지 잔치가 열려요.', goal: [30, 70, 130, 220], song: ['rag', 'susan'] },
+  mole: { file: 'mole', card: '#c9ecb8', name: '통통 두더지 잡기', short: '두더지', tip: '두더지가 나오면 콩! 토끼는 놀라게 하지 말아요!', how: '연속으로 맞히면 점수가 두 배, 세 배! 전구를 다 켜면 황금 두더지 잔치가 열려요.', goal: [30, 70, 130, 220], song: ['rag', 'susan'] },
 };
 export const load = id => import(`./adv/${id}.js`).then(m => m.default);
 // 날마다 하나씩 돌아가는 오늘의 모험 (별 두 배)

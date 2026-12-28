@@ -2236,7 +2236,7 @@ export default {
   "아래쪽 깡통을 맞히면 와르르 무너져요. 다 쓰러뜨리면 공을 세 개 더 받아요. 공이 다 떨어지면 끝!": "Vise les boîtes du bas et tout s’écroule. Si tu fais tout tomber, tu gagnes trois balles. Plus de balles, c’est fini !",
   "통통 두더지 잡기": "Tape-taupes",
   "두더지": "Taupes",
-  "두더지가 나오면 콩! 토끼는 때리지 말아요!": "Une taupe sort ? Toc ! Mais pas le lapin !",
+  "두더지가 나오면 콩! 토끼는 놀라게 하지 말아요!": "Une taupe sort ? Toc ! Mais pas le lapin !",
   "연속으로 맞히면 점수가 두 배, 세 배! 전구를 다 켜면 황금 두더지 잔치가 열려요.": "Enchaîne les coups : points doublés, puis triplés ! Allume toutes les ampoules pour la fête des taupes dorées.",
   "커다란 어항": "Grand aquarium",
   "물고기 분수": "Fontaine poisson",

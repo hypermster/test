@@ -2236,7 +2236,7 @@ export default {
   "아래쪽 깡통을 맞히면 와르르 무너져요. 다 쓰러뜨리면 공을 세 개 더 받아요. 공이 다 떨어지면 끝!": "Triff die unteren Dosen, dann stürzt alles ein. Räumst du alle ab, gibt es drei Bälle dazu. Keine Bälle mehr? Dann ist Schluss!",
   "통통 두더지 잡기": "Maulwurf-Bumms",
   "두더지": "Maulwürfe",
-  "두더지가 나오면 콩! 토끼는 때리지 말아요!": "Hau die Maulwürfe! Nicht den Hasen!",
+  "두더지가 나오면 콩! 토끼는 놀라게 하지 말아요!": "Hau die Maulwürfe! Nicht den Hasen!",
   "연속으로 맞히면 점수가 두 배, 세 배! 전구를 다 켜면 황금 두더지 잔치가 열려요.": "Treffer in Folge zählen doppelt, dann dreifach! Leuchten alle Lampen, beginnt die Party der goldenen Maulwürfe.",
   "커다란 어항": "Großes Aquarium",
   "물고기 분수": "Fischbrunnen",

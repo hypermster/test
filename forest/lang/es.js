@@ -2236,7 +2236,7 @@ export default {
   "아래쪽 깡통을 맞히면 와르르 무너져요. 다 쓰러뜨리면 공을 세 개 더 받아요. 공이 다 떨어지면 끝!": "Si das a las latas de abajo, se cae todo. Tíralas todas y ganas tres bolas más. ¡Sin bolas, se acaba!",
   "통통 두더지 잡기": "Pum, topos",
   "두더지": "Topos",
-  "두더지가 나오면 콩! 토끼는 때리지 말아요!": "¡Dale al topo cuando salga! ¡Pero al conejito no!",
+  "두더지가 나오면 콩! 토끼는 놀라게 하지 말아요!": "¡Dale al topo cuando salga! ¡Pero al conejito no!",
   "연속으로 맞히면 점수가 두 배, 세 배! 전구를 다 켜면 황금 두더지 잔치가 열려요.": "¡Si aciertas seguido, los puntos se doblan y triplican! Enciende todas las luces y empieza la fiesta de topos dorados.",
   "커다란 어항": "Acuario grande",
   "물고기 분수": "Fuente del pez",
