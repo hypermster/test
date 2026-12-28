@@ -1,4 +1,4 @@
-// 등에 다는 것들: 날개 여덟 가지와 등에 메는 것 네 가지. 날개는 오른쪽 한 장만 만들고 왼쪽은 거울처럼 뒤집는다.
+// 등에 다는 것들: 날개 여덟 가지, 꾸러미 날개 네 가지, 등에 메는 것 네 가지. 날개는 오른쪽 한 장만 만들고 왼쪽은 거울처럼 뒤집는다.
 import * as THREE from './vendor/three.module.min.js';
 import { Clay, SHAPES, finely } from './models.js';
 import { up, dn, GOLD, TAU } from './shop/base.js';
@@ -66,6 +66,42 @@ wing(10, 'rainy', '무지개 날개', 160, b => {
   for (const s of [0]) for (const [x, y, r] of [[.6, .06, .1], [.68, .13, .085], [.52, .02, .085], [.7, .02, .08], [.6, -.03, .08]]) b.add('ball', '#ffffff', [x, y, s], [r, r * .9, .085]);
   b.add(SHAPES.star, GOLD, [.42, -.2, 0], [.1, .1, .06], [0, 0, .2]).add('stem', '#ffffff', [.47, -.09, 0], [.007, .16, .007], [0, 0, -.3]);
 }, ['#ffffff'], { back: .3 });
+
+/* ---------- 꾸러미에만 들어 있는 날개 넷 ---------- */
+const only = (pack, id, name, fn, cols, o) => { wing(1, id, name, 0, fn, cols, o); WEAR.back[id].pack = pack; };
+only('castle', 'royal', '여왕님 날개', (b, c, h, d) => {
+  const W0 = C('#ffffff'), G = C(GOLD), A = mix(C(d), C(c), .55), B = mix(C(c), W0, .5), quill = (x, y, z, a, L, W, g) => petal(b, { x, y, z, a, L, W, p: .68, e: .48, curl: -.16, t: .028, N: 13, M: 6, col: (u, v) => mix(mix(mix(A, B, soft(.05, .7, u)), W0, .5 * soft(.55, 1, abs(v))), G, g * soft(.8, .9, u)) });
+  for (let k = 0; k < 9; k++) { const t = k / 8; quill(.13 + .14 * (1 - t), .17 - .17 * t, 0, 1.12 - t * 2.15, .68 - .34 * t * t, .078, .95); }
+  for (const s of [.026, -.026]) for (let k = 0; k < 6; k++) { const t = k / 5; quill(.1 + .12 * (1 - t), .16 - .14 * t, s, 1.16 - t * 1.9, .4 - .15 * t, .07, 0); }
+  b.limb(GOLD, [[-.01, -.07, 0, .034], [.06, .08, 0, .04], [.17, .22, 0, .038], [.3, .36, 0, .028], [.37, .5, 0, .016], [.33, .57, 0, .012], [.29, .53, 0, .01]], 34, 9);
+  for (const s of [1, -1]) { for (const [x, y, r] of [[.09, .12, .026], [.24, .295, .026], [.31, .385, .021], [.345, .455, .016]]) b.add('mini', '#fffaf2', [x, y, s * .036], r); b.add(SHAPES.heart, GOLD, [.165, .2, s * .03], [.088, .088, .04], [0, 0, -.6]).add(SHAPES.heart, c === '#ffffff' ? '#ff6f91' : d, [.165, .2, s * .044], [.062, .062, .045], [0, 0, -.6]).add('bit', '#ffffff', [.15, .225, s * .07], [.014, .01, .006]); }
+}, ['#ffb3d1', '#ffffff', '#cdb8f5', '#b5dcfa', '#ffe08a'], { back: .34 });
+only('candy', 'floss', '달콤 사탕 날개', (b, c, h, d) => {
+  const W0 = C('#ffffff'), A = C(c), D = C(d), K = C(c === '#8fd3f5' ? '#ffb3d6' : '#a9e0f7'), lobe = (x, y, a, L, W, curl, p, n) => {
+    petal(b, { x, y, a, L, W, p, e: .6, curl, t: .05, N: 40, M: 12, col: (u, v) => { const q = sin(u * n + v * v * 2), w = soft(-.4, .4, q); return mix(mix(mix(D, A, soft(0, .3, u)), K, .75 * soft(.45, 1, u)), W0, w * .86 + (1 - w) * .12); } });
+    const E = (u, f) => { const s = L * u, q = curl * L * u * u + f * W * max(0, sin(PI * u ** (Math.log(.5) / Math.log(p)))) ** .6; return [x + s * cos(a) - q * sin(a), y + s * sin(a) + q * cos(a)]; };
+    for (const f of [1, -1]) for (let u = .16, i = 0; u < .985; u += .056 / L, i++) { const [X, Y] = E(u, f), r = .037 + .011 * sin(u * PI) + (i % 2) * .005; b.add('bit', i % 2 ? '#fffaf4' : '#fff0f4', [X, Y, 0], [r, r, r * 1.35]); } const [X, Y] = E(1, 0); b.add('mini', '#fffaf4', [X, Y, 0], [.04, .04, .05]); return u => E(u, 0); };
+  const U = lobe(.03, .04, .84, .74, .23, -.1, .64, 30), V = lobe(.03, -.05, -.46, .54, .17, .1, .62, 24), Q = ['#ff6f91', '#ffd24a', '#7ccf7a', '#8f97ea'];
+  for (const s of [1, -1]) { [[U(.8), .05], [V(.78), .042]].forEach(([[x, y], r], i) => b.add('mid', i ? '#ffd24a' : '#ff6f91', [x, y, s * .05], [r, r, .03]).add('bit', '#ffffff', [x - r * .3, y + r * .35, s * .078], [r * .3, r * .2, .006]));
+    [[U(.3), .5], [U(.45), 2.1], [U(.6), 1.1], [V(.35), 2.6], [V(.55), .9]].forEach(([[x, y], a], i) => b.add('lo', Q[i % 4], [x, y + (i % 2 - .5) * .09, s * .052], [.028, .011, .011], [0, 0, a]));
+    b.add('cyl', '#ffffff', [.055, .01, s * .066], [.105, .03, .105], [PI / 2, 0, 0]); b.limb('#ff6f91', Array.from({ length: 13 }, (_, k) => { const a = k * 1.05, r = .09 * (1 - k / 13.5); return [.055 + cos(a) * r, .01 + sin(a) * r, s * .082, .013]; }), 40, 5); }
+}, ['#ff9fc8', '#8fd3f5', '#ffc266', '#b99cf2', '#8fdcb4'], { back: .32 });
+only('sea', 'mermaid', '인어 날개', (b, c, h, d) => {
+  const W0 = C('#ffffff'), A = C(d), B = C(c), D = C(c === '#b79af0' ? '#8fe3e0' : '#c9b2f7'), fin = (x, y, a, L, W, curl) => {
+    petal(b, { x, y, a, L, W, p: .74, e: .62, curl, t: .013, N: 24, M: 14, col: (u, v) => { const g = .5 + .5 * cos(v * PI * 4), e = soft(.84, .98, u + .06 * abs(cos(v * PI * 2))); return mix(mix(mix(mix(A, B, soft(0, .42, u)), D, soft(.4, .95, u)), W0, .22 * g), W0, .8 * e); } });
+    for (const k of [-.55, 0, .55]) { const S = u => { const s = L * u, q = curl * L * u * u + k * W * sin(PI * u ** 2.3) ** .62; return [x + s * cos(a) - q * sin(a), y + s * sin(a) + q * cos(a)]; }; vein(b, h, [.04, .25, .5, .72, .88].map(S), .011); } const s = L * 1.0, q = curl * L; b.add('mini', '#fffaf6', [x + s * cos(a) - q * sin(a), y + s * sin(a) + q * cos(a), 0], .03); };
+  fin(.02, .04, 1.06, .78, .15, -.14); fin(.02, .02, .46, .84, .165, -.1); fin(.02, -.02, -.16, .7, .15, .02); fin(.02, -.05, -.8, .5, .115, .12);
+  for (const s of [1, -1]) { for (let k = 0; k < 7; k++) { const a = -.95 + k * .32; b.add('ball', k % 2 ? '#fff3ea' : '#ffd3dc', [.045 + cos(a) * .055, .01 + sin(a) * .06, s * .02], [.075, .024, .034], [0, 0, a]); } b.add('mini', '#ffffff', [-.005, .01, s * .05], .032); }
+}, ['#6fd0dd', '#ff9fc4', '#b79af0', '#7fdcb4', '#7fb0f5'], { back: .32 });
+only('star', 'galaxy', '은하수 날개', (b, c, h, d) => {
+  const W0 = C('#ffffff'), A = C(c), N0 = mix(C('#2c2a66'), A, .22), K = C(c === '#ff9fd0' ? '#8fb8ff' : '#ff9fd0'), lobe = (x, y, a, L, W, curl, p) => {
+    petal(b, { x, y, a, L, W, p, e: .66, curl, t: .016, N: 26, M: 16, col: (u, v) => { const m = .5 + .5 * sin(u * 7 + v * 2.6 + a * 3), q = mix(mix(N0, A, .82 * soft(.1, .85, u) * (.55 + .45 * m)), K, .5 * soft(.55, 1, m) * soft(.15, .6, u) * (1 - soft(.7, 1, abs(v)))); return mix(q, W0, .3 * soft(.75, 1, u)); } });
+    const E = f => [0, .08, .2, .35, .5, .65, .8, .92, 1].map(u => { const s = L * u, q = curl * L * u * u + f * W * max(0, sin(PI * u ** (Math.log(.5) / Math.log(p)))) ** .66; return [x + s * cos(a) - q * sin(a), y + s * sin(a) + q * cos(a), 0, .011]; }); for (const f of [1, -1]) b.limb(GOLD, E(f), 40, 7); return (u, k) => { const s = L * u, q = curl * L * u * u + k * W; return [x + s * cos(a) - q * sin(a), y + s * sin(a) + q * cos(a)]; }; };
+  const U = lobe(.02, .04, .82, .84, .235, -.12, .64), V = lobe(.02, -.04, -.5, .62, .18, .14, .62);
+  for (const s of [1, -1]) { for (const [f, u, k, r] of [[U, .82, .3, .05], [U, .5, -.5, .034], [U, .36, .3, .026], [U, .92, -.12, .026], [V, .82, -.2, .042], [V, .45, .35, .028]]) b.add(SHAPES.star, '#ffe27a', [...f(u, k), s * .017], [r, r, .022], [0, 0, u * 5]); for (const [f, u, k] of [[U, .3, -.2], [U, .62, .55], [U, .7, -.3], [U, .56, .1], [V, .3, -.2], [V, .6, .5], [V, .66, -.55]]) b.add('bit', '#ffffff', [...f(u, k), s * .017], [.012, .012, .008]);
+    const [x, y] = U(.68, .02); b.add('mid', '#ffc98a', [x, y, s * .02], [.062, .062, .03]).add('ring', '#fff0c4', [x, y, s * .034], [.092, .03, .03], [0, 0, .5]); }
+  b.add(SHAPES.star, GOLD, [.05, .01, 0], [.085, .085, .1], [0, 0, .2]);
+}, ['#8f97ea', '#ff9fd0', '#6fc3f0', '#b07fe8', '#6fd0b8'], { back: .34 });
 
 /* ---------- 등에 메는 것: 몸 크기 그대로의 자리에 만든다. 등은 -z 쪽 ---------- */
 export const PACKY = {};

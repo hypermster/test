@@ -14,7 +14,7 @@ const LIVE = /^(carousel|balloon|g_ring|y_swing|y_seesaw|y_round|y_ferris|h_rock
 // 앉거나 탈 수 있는 것 [높이, 앞으로, 이름, 옆으로 떨어진 자리들]
 const SEAT = { bench: [.5, .05, '앉기', [-.4, .4]], b_lady: [.9, -.05, '앉기', [0]], h_chair: [.56, .02, '앉기', [0]], h_sofa: [.62, .1, '앉기', [-.38, .38]], h_rock: [.68, .02, '앉기', [0]], h_stool: [.44, 0, '앉기', [0]], mushroom: [.8, 0, '앉기', [0]], h_throne: [.62, .05, '앉기', [0]], w_shell: [.56, .1, '앉기', [0]], d_moon: [.42, .1, '앉기', [.2]], s_melon: [1.02, .44, '앉기', [0]], h_bed: [.72, .2, '눕기', [0]], h_hammock: [.68, 0, '눕기', [0]], w_sunbed: [.42, .3, '눕기', [0]], y_swing: [.52, 0, '타기', [-.5, .5]], y_spring: [1.12, -.1, '타기', [0]], y_bike: [1, -.35, '타기', [0]], y_car: [.66, -.14, '타기', [0]], y_ball: [.72, 0, '올라가기', [0]], y_seesaw: [.72, 0, '타기', [1.16]], y_round: [.42, .75, '타기', [0]], w_tube: [.04, -.02, '타기', [0]], tramp: [.5, 0, '뛰기', [0]], carousel: [HORSE[0], HORSE[1], '타기', [0]], balloon: [.18, 0, '타기', [0]] };
 // 앉으면 엉덩이가 자리에 닿게 그만큼 내린다. 서서 타는 것은 그대로. 눕는 것: [뒤로 눕는 각, 도는 각, 다리, 높이, 발 자리]
-const HIP = .52, STANDING = /^(tramp|balloon|y_ball|w_tube)$/, LIE = { h_bed: [-1.5, 0, 0, 1.13, .5], h_hammock: [-1.42, Math.PI / 2, 0, 1.12, .82], w_sunbed: [-.72, 0, -.85, .24, -.16] };
+const HIP = .52, STANDING = /^(tramp|balloon|y_ball|w_tube)$/, LIE = { h_bed: [-1.02, 0, -.5, .84, .42], h_hammock: [-1.42, Math.PI / 2, 0, 1.12, .82], w_sunbed: [-.72, 0, -.85, .24, -.16] };
 
 export function makeVillage(c) {
   const { S, $, hero, hint, sfx, burst, save, icon, thumb, modal, input } = c;
@@ -87,7 +87,7 @@ export function makeVillage(c) {
     const k = Math.cos(a), s = Math.sin(a), e = Math.min(1, dt * 14); hero.x += (d.x + x * k + f * s - hero.x) * e; hero.z += (d.z - x * s + f * k - hero.z) * e; hero.y += (y - hero.y) * e; hero.a = a + face; hero.sp = 0;
   }
   // 침대에 누우면 폭신한 이불을 덮어 준다
-  let quilt = null; const cover = on => { if (!on) { if (quilt?.parent) { quilt.parent.remove(quilt); quilt.geometry.dispose(); } return; } if (quilt?.parent) return; const d = S.deco[seat.i], q = colOf(d.k, d.c) || '#ff8fb0', b = new Clay(); b.add('ball', q, [0, .86, .62], [.92, .72, .88]).add('ball', '#fff6ec', [0, 1.02, .02], [.74, .42, .24]); for (const [x, z] of [[-.4, .42], [.42, .55], [0, .72], [-.38, .98], [.34, 1.04]]) b.add(SHAPES.heart, '#fff', [x, .87 + .72 * Math.sqrt(1 - (x / .92) ** 2 - ((z - .62) / .88) ** 2), z], .1, [-1.57 + (z - .62) * .8, 0, -x * .5]); quilt = new THREE.Mesh(b.build(), MAT.soft); quilt.castShadow = quilt.receiveShadow = true; quilt.position.set(d.x, 0, d.z); quilt.rotation.y = d.r; c.world().add(quilt); };
+  let quilt = null; const cover = on => { if (!on) { if (quilt?.parent) { quilt.parent.remove(quilt); quilt.geometry.dispose(); } return; } if (quilt?.parent) return; const d = S.deco[seat.i], q = colOf(d.k, d.c) || '#ff8fb0', b = new Clay(); b.add('ball', q, [0, .86, .62], [.92, .72, .88]).add('ball', '#fff6ec', [0, 1.02, .02], [.74, .42, .24]).add('ball', '#fff', [0, 1.12, -.98], [.8, .44, .3], [-.55, 0, 0]); for (const [x, z] of [[-.4, .42], [.42, .55], [0, .72], [-.38, .98], [.34, 1.04]]) b.add(SHAPES.heart, '#fff', [x, .87 + .72 * Math.sqrt(1 - (x / .92) ** 2 - ((z - .62) / .88) ** 2), z], .1, [-1.57 + (z - .62) * .8, 0, -x * .5]); quilt = new THREE.Mesh(b.build(), MAT.soft); quilt.castShadow = quilt.receiveShadow = true; quilt.position.set(d.x, 0, d.z); quilt.rotation.y = d.r; c.world().add(quilt); };
   // 짝꿍도 같이 탄다: 물건마다 친구가 앉을 자리 [옆, 높이, 앞, 도는 각]
   const PAL2 = { bench: [.4, .5], h_sofa: [.38, .62], y_round: [0, .33, -.78, Math.PI] };
   function lead(q, dt) {
@@ -101,7 +101,7 @@ export function makeVillage(c) {
   let bent = false;
   const pose = m => {
     if (!seat) { if (bent) { bent = false; m.g.rotation.x = 0; cover(false); } return; } const k = S.deco[seat.i]?.k; if (!k) return; bent = true; if (k === 'h_bed') cover(seat.t > .35); m.g.rotation.order = 'YXZ'; m.g.rotation.x += ((seat.tilt || 0) - m.g.rotation.x) * (LIE[k] ? .25 : 1);
-    if (!STANDING.test(k)) ride(m, /spring|bike|car$|carousel/.test(k) ? .3 : 0); const L = LIE[k]; if (L) { m.b.legL.rotation.x = m.b.legR.rotation.x = L[2]; m.b.armL.rotation.set(0, 0, .22); m.b.armR.rotation.set(0, 0, -.22); } if (k === 'y_swing') { m.b.legL.rotation.x = m.b.legR.rotation.x = -1.25 - (seat.tilt || 0) * .7; m.b.armL.rotation.set(-1.25, 0, .5); m.b.armR.rotation.set(-1.25, 0, -.5); }
+    if (!STANDING.test(k)) ride(m, /spring|bike|car$|carousel/.test(k) ? .3 : 0); const L = LIE[k]; if (L) { m.b.legL.rotation.x = m.b.legR.rotation.x = L[2]; m.b.armL.rotation.set(0, 0, .22); m.b.armR.rotation.set(0, 0, -.22); if (k === 'h_bed') m.b.head.rotation.x = .3; } if (k === 'y_swing') { m.b.legL.rotation.x = m.b.legR.rotation.x = -1.25 - (seat.tilt || 0) * .7; m.b.armL.rotation.set(-1.25, 0, .5); m.b.armR.rotation.set(-1.25, 0, -.5); }
   };
 
   /* ---------- 고르는 창 ---------- */

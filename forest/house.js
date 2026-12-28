@@ -2,6 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { MAT, ANIMALS } from './models.js';
 import { land } from './lush.js';
+import { flat } from './coat.js';
 import { INDOOR, ROOMKINDS, shape, itemsOf, PAL } from './shop/indoor.js';
 import { ITEMS, DISHES, LOVES, brew, soupCol, foodGeo } from './shop/food.js';
 import { ROOMS, W, H, B, F, PAPERS, FLOORS, build, sheetOf, skyMats, blob, halo, doorGeo } from './rooms.js';
@@ -109,7 +110,7 @@ export function makeHouse(c) {
   /* ---------- 앉고 눕기 ---------- */
   function seatAt(o, i, a, q = tmp) {
     const s = o.D.seat[i], M = o.D.mv, m = o.mv[0]; let [x, y, z] = s, t = 0; if (m && /sway|rock/.test(M.k)) { v.set(x - M.p[0], y - M.p[1], z - M.p[2]).applyEuler(m.rotation); x = v.x + M.p[0]; y = v.y + M.p[1]; z = v.z + M.p[2]; t = m.rotation.x; } const r = o.d.r * X, k = cos(r), n = sin(r), me1 = a === me, p = s[4], g = a ? (a.sc || 1) : 1; q.a = r + (s[3] || 0); q.pose = p; q.tilt = t; let f = 0;
-    if (p === 'sit' || p === 'play' || p === 'ride') y -= me1 ? .4 * g : .05; if (p === 'lie') { q.tilt = me1 ? -1.02 : -.72; f = me1 ? .42 : .2; y += me1 ? .1 : .08; } if (p === 'jump') y += abs(sin(T * 4.4 + (a?.x0 || 0))) * 1.25; if (p === 'bath') y += sin(T * 2 + i) * .03;
+    if (p === 'sit' || p === 'play' || p === 'ride') y -= me1 ? .4 * g : .05; if (p === 'lie') { q.tilt = me1 ? -1.02 : -.72; f = me1 ? .42 : .2; y += me1 ? o.d.k === 'bunk' && i ? -.25 : o.d.k === 'cradle' ? -.25 : .02 : .08; } if (p === 'jump') y += abs(sin(T * 4.4 + (a?.x0 || 0))) * 1.25; if (p === 'bath') y += sin(T * 2 + i) * .03;
     q.sc = s[5] || 1; z += f; q.x = o.d.x + x * k + z * n; q.y = (o.d.y || 0) + y; q.z = o.d.z - x * n + z * k; return q;
   }
   const taken = (o, i, not) => all().some(a => a !== not && a.sit?.o === o && a.sit.i === i), free = (o, not) => o.D.seat ? o.D.seat.findIndex((_, i) => !taken(o, i, not)) : -1;
@@ -193,7 +194,7 @@ export function makeHouse(c) {
   function apart(dt) { const L = [me, ...Q].filter(a => !a.sit && !a.air && !a.eat && !(grab?.a === a && grab.up)); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], m = (a === me ? .62 : .72) * a.sc + .62 * b.sc; let dx = b.x - a.x, dz = b.z - a.z; const d = hypot(dx, dz); if (d >= m) continue; if (d < .01) { dx = .01; dz = .01; } const k = (m - d) / (d || .014) * min(1, dt * 9); if (a === me) { b.x += dx * k; b.z += dz * k; } else { a.x -= dx * k / 2; a.z -= dz * k / 2; b.x += dx * k / 2; b.z += dz * k / 2; push(a, .4); } push(b, .4); } }
   const seatScale = a => a.sit ? (a.fitS = (a.fitS ?? 1) + ((a.sit.o.D.seat[a.sit.i][5] || 1) - (a.fitS ?? 1)) * .2) : (a.fitS = 1);
   function pose(m) {
-    const g = m.g, a = me; g.rotation.order = 'YXZ'; g.rotation.x = a.tilt || 0; g.rotation.z = grab?.a === a && grab.up ? sin(T * 9) * .1 + clamp(grab.vx * .03, -.5, .5) : 0; g.position.y += a.dy || 0; g.position.x += a.dx || 0; g.scale.setScalar(1.2 * a.sc * seatScale(a)); if (a.sour) g.scale.y *= a.sour; if (a.nap) m.s.blink = .08; const p = a.sit && a.sit.o.D.seat[a.sit.i][4]; if (p === 'sit' || p === 'play' || p === 'ride') ride(m, p === 'ride' ? .4 : 0); if (p === 'lie') { m.b.armL.rotation.set(0, 0, .25); m.b.armR.rotation.set(0, 0, -.25); } if (p === 'play') { const k = sin(T * 9) * .18; m.b.armL.rotation.x = -1.1 + k; m.b.armR.rotation.x = -1.1 - k; }
+    const g = m.g, a = me; g.rotation.order = 'YXZ'; g.rotation.x = a.tilt || 0; g.rotation.z = grab?.a === a && grab.up ? sin(T * 9) * .1 + clamp(grab.vx * .03, -.5, .5) : 0; g.position.y += a.dy || 0; g.position.x += a.dx || 0; g.scale.setScalar(1.2 * a.sc * seatScale(a)); if (a.sour) g.scale.y *= a.sour; if (a.nap) m.s.blink = .08; const p = a.sit && a.sit.o.D.seat[a.sit.i][4]; if (p === 'sit' || p === 'play' || p === 'ride') ride(m, p === 'ride' ? .4 : 0); if (p === 'lie') { m.b.armL.rotation.set(0, 0, .25); m.b.armR.rotation.set(0, 0, -.25); m.b.legL.rotation.x = m.b.legR.rotation.x = -.45; m.b.head.rotation.x = .3; } const lift = p === 'lie' || p === 'bath' || p && /tent|egg/.test(a.sit.o.d.k) ? 0 : 1; if ((m.lift ?? 1) !== lift) flat(m.g, m.lift = lift); if (p === 'play') { const k = sin(T * 9) * .18; m.b.armL.rotation.x = -1.1 + k; m.b.armR.rotation.x = -1.1 - k; }
   }
   function anim(o, dt) {      // 가구의 움직임
     o.t += dt; o.w += dt; o.e = max(0, o.e - dt * .32); const M = o.D.mv, g = o.g, m = o.mv[0] || g; if (o.w < .8) { const k = o.w / .75, q = k < 1 ? sin(k * 17) * (1 - k) ** 2 * (o.D.wall ? .1 : .13) : 0; g.scale.set(1 + q, 1 - q, 1 + q); } else if (g.scale.x !== 1) g.scale.setScalar(1);
@@ -246,7 +247,7 @@ export function makeHouse(c) {
     c.jump(a); sfx.friend(2); burst(a.x, a.y + 1.5, a.z, 5, 'heart', ['#ff6f91', '#ffb3c6'], 2.4, .17); c.turn(a, 0, 1); a.wait = 2.5; if (a.want) say(a, tr({ sleep: '졸려요… 침대에 눕혀 주세요.', wash: '씻고 싶어요!', rest: '잠깐 앉고 싶어요.', play: '이거 타고 놀고 싶어요!', music: '노래를 틀어 주세요!', eat: '배고파요. 이거 먹고 싶어요!' }[a.want.t]), 3); else { const n = S.love[a.kind] || 0; say(a, `${nameOf(a.kind)} ♥${n < 14 ? n + '/' + (n < 5 ? 5 : 14) : '♥♥'}`, 2.4); }
   }
   function tap(e) {      // 친구가 아닌 것을 톡 눌렀을 때
-    ray.ray.copy(c.ray(e)); if (ray.intersectObject(door).length) { sfx.knock(); door.scale.setScalar(1.03); return setTimeout(() => live && c.exit(), 160); } const o = thing(e); if (o) { const i = free(o, me), use = o.D.seat && i >= 0 && !(me.sit?.o === o) && !o.D.go; react(o); if (use) go(o.d.x + sin(o.d.r * X) * dims(o.d)[1], o.d.z + cos(o.d.r * X) * dims(o.d)[1], o, i); if (!o.D.rug || use) return; }
+    ray.ray.copy(c.ray(e)); if (ray.intersectObject(door).length) { sfx.knock(); door.scale.setScalar(1.03); return setTimeout(() => live && c.exit(), 160); } const o = thing(e); if (o) { const i = o.d.k === 'bunk' && !taken(o, 1, me) ? 1 : free(o, me), use = o.D.seat && i >= 0 && !(me.sit?.o === o) && !o.D.go; react(o); if (use) go(o.d.x + sin(o.d.r * X) * dims(o.d)[1], o.d.z + cos(o.d.r * X) * dims(o.d)[1], o, i); if (!o.D.rug || use) return; }
     const p = c.groundAt(e); if (!p || p.x < out.lo - .5 || p.x > out.hi + .5 || p.z < B - .5 || p.z > F + 1.5) return; go(clamp(p.x, out.lo + .5, out.hi - .5), clamp(p.z, B + .6, F - .35)); burst(p.x, .08, min(p.z, F), 3, 'puff', ['#ffffff'], 1, .08);
   }
 

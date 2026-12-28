@@ -9,6 +9,8 @@ import { SHAPES } from '../shop/base.js';
 import { hoopGeo, birdGeo, wingGeo } from './kiteart.js'; import { prizesOf } from './festkit.js';
 const { sin, cos, hypot, abs, min, max, floor, PI, atan2 } = Math, TAU = PI * 2;
 const LOW = 3.3, TOP = 12.5, N = 104, H0 = N / 2, STARS = 12, PAY = 2, BONUS = 16;
+/* 꾸러미 날개는 날 때 저마다 다른 반짝이가 뒤따른다 */
+const ZIP = { royal: ['heart', ['#ffd24a', '#ff9fc8', '#ffffff']], floss: ['flower', ['#ff9fc8', '#a9e0f7', '#ffe27a']], mermaid: ['drop', ['#a9e6f7', '#ffffff', '#c9b2f7']], galaxy: ['star', ['#ffe27a', '#c9b2f7', '#ffffff']] };
 export const FLIES = k => k === 'bee' || k === 'butterfly' || !!WINGY[k] || !!PACKY[k]?.fly;
 const SAY = ['우와, 하늘을 날아!', '나도 태워 줘!', '안녕! 거기 높아?', '정말 멋지다!', '구름까지 갈 거야?'];
 let geos = null; const art = () => geos ??= (() => {
@@ -87,7 +89,7 @@ export function makeFly(c) {
     for (const b of birds) { if (near) b.away = 0; const g = b.g; if (!near && !g.visible) continue; if (b.away && b.y > 11) { g.visible = false; continue; } g.visible = !solo; const a = hero.a, side = b.s * 1.75, back = .5, X = b.away ? b.x + 6 : hero.x + cos(a) * side - sin(a) * back, Z = b.away ? b.z - 5 : hero.z - sin(a) * side - cos(a) * back, Y = b.away ? b.y + 4 : h + 1.5 + sin(T * 1.4 + b.p) * .25, e = min(1, dt * (b.away ? .5 : 2.6)), dx = (X - b.x) * e, dz = (Z - b.z) * e; b.x += dx; b.z += dz; b.y += (Y - b.y) * e; const v = hypot(dx, dz) / max(dt, .001), A = v > .8 ? atan2(dx, dz) : hero.a; b.a += atan2(sin(A - b.a), cos(A - b.a)) * min(1, dt * 5); g.position.set(b.x, b.y, b.z); g.rotation.y = b.a - PI / 2; const f = sin(T * 13 + b.p) * .75; b.w1.rotation.x = f; b.w2.rotation.x = -f; }
     if (blob) { blob.visible = near && h > .25; if (blob.visible) { const r = min(roof(hero.x, hero.z, .2), h - .2); blob.position.set(hero.x, .07 + max(0, r > 1 ? r : 0), hero.z); blob.scale.setScalar(.8 + min(.5, h * .05)); blob.material.opacity = clamp(1.1 - h * .07, .45, 1) * min(1, h); } }
     if (near && open) for (const q of [...c.homeA(), ...c.crew()]) if (!said.has(q) && q.m?.visible && !(q.say > 0) && far(q) < 4.2) { said.add(q); q.say = 2.4; q.tag.textContent = tr(pick(SAY)); q.tag.classList.add('talk'); c.jump(q); sfx.friend(3); break; }
-    if (near && k > .6 && hero.sp > 4 && (hop -= dt) < 0) { hop = fast > 0 ? .06 : .2; burst(hero.x - sin(hero.a) * .5, h + .7, hero.z - cos(hero.a) * .5, 1, fast > 0 ? 'star' : 'puff', fast > 0 ? RAIN : ['#ffffff', '#eef6ff'], .5, fast > 0 ? .15 : .12, { g: .5 }); }
+    if (near && k > .6 && hero.sp > 4 && (hop -= dt) < 0) { const z = ZIP[S.look.back]; hop = fast > 0 ? .06 : z ? .09 : .2; burst(hero.x - sin(hero.a) * .5, h + .7, hero.z - cos(hero.a) * .5, 1, z ? z[0] : fast > 0 ? 'star' : 'puff', fast > 0 ? RAIN : z ? z[1] : ['#ffffff', '#eef6ff'], .5, fast > 0 || z ? .15 : .12, { g: .5 }); }
     button(open);
     if (open && !near && can() && !day().tip && !S.flyTip && !c.others() && c.calm() && !c.tour() && (tell -= dt) < 0) { S.flyTip = 1; hint(tr('날 수 있어요! 「날기」 단추를 눌러 봐요.'), 4.5); }
   }

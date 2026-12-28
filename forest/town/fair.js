@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { Clay, MAT, finely } from '../models.js';
 import { tr } from '../lang.js';
+import { flat } from '../coat.js';
 import { rnd, clamp, mix, ride as sitting } from '../adv/kit.js';
 import { plushGeo } from './plush.js';
 import { rideOf } from '../style/rides.js';
@@ -35,7 +36,6 @@ export function makeFair(c) {
   const dayGift = () => { const d = new Date().toDateString(); if (S.rideDay === d) return false; S.rideDay = d; c.save(); return true; };
   let candy = 0; function snack() { candy = 40; sfx.cheer(); hero.cheer = 1.4; burst(hero.x, 2, hero.z, 20, 'heart', ['#ffb3c9', '#bfe6ff', '#fff3b8', '#d9c4f7'], 3.6, .2); hint(tr('달콤해요! 발이 가벼워져서 더 빨리 달려요!'), 3); }
   /* 지붕 있는 칸 안에서는 앞으로 당겨 그리지 않는다: 모자와 귀가 지붕을 뚫고 비쳐 보이지 않게 */
-  const flat = (o, v) => o?.traverse(k => { const f = k.userData.coat?.fit; if (f) f.lift = v; });
   function step(dt, T, open) {
     candy = max(0, candy - dt); if (candy > 0 && hero.sp > 5 && Math.random() < dt * 9) burst(hero.x, .5, hero.z, 1, 'heart', ['#ffb3c9', '#bfe6ff', '#fff3b8'], .8, .14); const d = hypot(hero.x - X, hero.z - Z); if (d > 62) return; if (ride?.k === 'wheel') { const q = min(1, (t + dt) / .8), z = ride.s0 + ride.turn; spin = q < 1 ? ride.s0 + ride.turn * (1 - (1 - q) ** 2) : max(spin, z) + dt * TAU / LAP * soft(.8, 2.6, t); ride.p = (spin - z) / TAU; } else spin += dt * .14; turn.rotation.z = spin; const [wx, wz] = [X + WHEEL[0], Z + WHEEL[1]]; cabs.forEach((m, k) => { const a = spin + k / WN * TAU; m.position.set(wx + cos(a) * WR, WY + sin(a) * WR, wz); m.rotation.z = sin(T * 1.6 + k) * .025; }); caro.rotation.y += dt * (ride?.k === 'caro' ? .18 + .52 * soft(.8, 2.4, t) * (1 - soft(15.5, 17, t)) : .3); horses.forEach((m, k) => { m.position.y = HF + (k % 3 === 1 ? 0 : .14 + sin(T * 2.6 + k * 2.1) * .15); if (k % 3 === 1) m.rotation.y = k / 6 * TAU + PI / 2 + sin(T * .9 + k) * .25; }); zoom += ((ride ? 1 : 0) - zoom) * min(1, dt * 3); if (!ride) return; t += dt;
     if (!open || t > .8 && hypot(input.x, input.y) > .5) return leave(); hero.sp = 0;
