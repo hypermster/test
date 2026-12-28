@@ -1,6 +1,15 @@
 // 씽씽 눈썰매: 구불구불한 눈길을 달리는 경주. 피하고, 뛰어넘고, 화살표 길로 빨라진다.
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, RAIN, stars, many, count, shout, ride, shuffle, TREES, PROPS, tr } from './kit.js';
-export const sledGeo = (col, col2) => { const b = new Clay(); for (const x of [-.42, .42]) { b.add('box', col2, [x, .07, 0], [.1, .1, 1.9]); for (let k = 0; k < 5; k++) { const a = k / 4 * 2.2; b.add('mid', col2, [x, .37 - Math.cos(a) * .3, .95 + Math.sin(a) * .3], .065); } } return b.add('box', col, [0, .3, 0], [1.08, .12, 1.7]).add('ball', col, [0, .42, .78], [.54, .2, .2]).add('box', col, [0, .56, -.8], [1.08, .5, .1], [.2, 0, 0]).add('box', '#ffffff', [0, .37, 0], [.28, .02, 1.6]).build(); };
+export const SEATY = .4;      // 썰매 바닥 높이: 앉은 아이의 엉덩이가 여기 온다
+export const sledGeo = (col, col2) => {
+  const b = new Clay(); for (const x of [-.56, .56]) { b.add('box', col2, [x, .07, .05], [.12, .12, 2.3]); for (let k = 0; k < 6; k++) { const a = k / 5 * 2.5; b.add('mid', col2, [x, .43 - Math.cos(a) * .36, 1.2 + Math.sin(a) * .36], .08); } for (const z of [-.7, .6]) b.add('cyl', col2, [x, .2, z], [.06, .22, .06]); }
+  b.add('box', col, [0, .32, 0], [1.4, .12, 2.1]).add('box', '#ffffff', [0, .39, -.1], [.9, .04, 1.5]);
+  for (const x of [-.7, .7]) { b.add('box', col, [x, .52, -.12], [.12, .42, 1.9]); for (let k = 0; k < 7; k++) b.add('mid', '#ffffff', [x, .75, -.98 + k * .29], [.1, .085, .17]); }
+  b.add('ball', col, [0, .5, .98], [.76, .36, .3]).add('ball', col2, [0, .56, 1.24], [.13, .13, .08]);
+  b.add('box', col, [0, .66, -1.04], [1.46, .72, .14], [-.12, 0, 0]).add('ball', col, [0, 1, -1.08], [.72, .3, .09], [-.12, 0, 0]);
+  for (let k = 0; k < 9; k++) { const a = Math.PI * k / 8; b.add('mid', '#ffffff', [Math.cos(a) * .72, 1.02 + Math.sin(a) * .28, -1.1], .1); }
+  return b.add(SHAPES.heart, '#ffffff', [0, .78, -1.16], [.5, .5, .3], [-.12, Math.PI, 0]).build();
+};
 // 길 위의 것들 (끝없는 눈썰매와 함께 쓴다)
 export const ROAD = c => ({ snowman: c.G3('psnowman', () => PROPS.snowman().build()), rock: c.G3('rockS', () => new Clay().add('lo', '#aab4c9', [0, .35, 0], [.85, .6, .7]).add('lo', '#94a0b8', [.5, .22, .3], [.45, .35, .4]).add('lo', '#ffffff', [0, .72, 0], [.62, .26, .5]).build()), log: c.G3('logS', () => new Clay().add('cyl', '#a5714e', [0, .35, 0], [.35, 3.2, .35], [0, 0, 1.57]).pair('disc', '#eac893', [1.62, .35, 0], [.3, .05, .3], [0, 0, 1.57]).add('ball', '#ffffff', [0, .66, 0], [1.4, .12, .28]).build()), boost: c.G3('boostS', () => { const b = new Clay().add('box', '#ffe07a', [0, .03, 0], [2.3, .05, 3.6]); for (let k = 0; k < 3; k++) for (const x of [1, -1]) b.add('box', '#ff8a5c', [x * .42, .08, 1 - k * 1.05], [1.05, .05, .32], [0, x * .75, 0]); return b.build(); }), ramp: c.G3('rampS', () => { const g = new THREE.CylinderGeometry(1, 1, 1, 3); return new Clay().add('box', '#8fc6f5', [0, .5, 0], [2.7, .14, 3], [.36, 0, 0]).add('box', '#ffffff', [-1.3, .6, 0], [.14, .16, 3], [.36, 0, 0]).add('box', '#ffffff', [1.3, .6, 0], [.14, .16, 3], [.36, 0, 0]).add('box', '#ffd24a', [0, .59, 0], [.6, .1, 2.6], [.36, 0, 0]).add('ball', '#ffffff', [0, .2, -1.2], [1.4, .7, .5]).build(); }) });
 export default function start(c) {
@@ -35,7 +44,7 @@ export default function start(c) {
   const foes = kinds.map((k, i) => { const m = mesh(sledGeo(['#7fc8f0', '#8fd68a', '#b79af0'][i], '#ffffff')); c.g.add(m); const a = c.animal(k, 0, 0); a.y = 0; return { a, m, s: 4 - i * .2, o: [-2.6, 2.6, 0][i], to: [-2.6, 2.6, 0][i], v: 0, k: BASE[i], t: rnd(6), place: 0, hit: 0 }; }); foes[2].s = 7;
   const me = { s: 0, o: 0, v: 0, y: 0, vy: 0, boost: 0, spin: 0, inv: 0, vo: 0 }; let fired = false, done = 0, rank = 4, hits = 0;
   const place = () => 1 + foes.filter(f => f.place || f.s > me.s).length;
-  function draw(dt) { const s = me.s; h.x = cx(s) + me.o; h.z = -s; const gy = el(s); h.y = gy + me.y + .12; h.a = dir(s) - me.vo * .035 + me.spin * 12.566; sled.position.set(h.x, gy + me.y, h.z); sled.rotation.set(0, h.a, 0); }
+  function draw(dt) { const s = me.s; h.x = cx(s) + me.o; h.z = -s; const gy = el(s); h.y = gy + me.y + SEATY - .5; h.a = dir(s) - me.vo * .035 + me.spin * 12.566; sled.position.set(h.x, gy + me.y, h.z); sled.rotation.set(0, h.a, 0); }
   draw(0);
   return {
     tall: 60, wide: 48, camK: 16, outro: 2.6,
@@ -53,7 +62,7 @@ export default function start(c) {
           const near = clamp((me.s - f.s) * .055, -2, 2.6), w = f.place && f.s > LEN + 10 + f.place * 4 ? 0 : TOP * f.k + near + Math.sin(f.t * .7) * .6; f.v = ease(f.v, w, 1, dt); f.s += f.v * dt; const dx = me.o - f.o, dz = me.s - f.s; if (Math.abs(dx) < 1.15 && Math.abs(dz) < 1.7 && me.y < .8 && !done) { const k = Math.sign(dx || 1); me.vo += k * 26 * dt; f.o -= k * 3 * dt; } if (!f.place && f.s >= LEN) f.place = 1 + foes.filter(z => z.place).length + (done ? 1 : 0); }
         if (!done && me.s >= LEN) { done = 1; rank = place(); h.cheer = 9; c.time(null); c.sfx.bloom(); c.burst(h.x, h.y + 3, h.z - 4, 28, 'star', RAIN, 7, .26); shout(c, tr('{0}등!', rank)); c.star([10, 6, 4, 2][rank - 1]); c.finish(rank === 1 ? 3 : rank === 2 ? 2 : 1, rank === 1 ? hits ? tr('동물 친구들을 모두 앞질렀어요!') : tr('한 번도 부딪히지 않고 1등이에요!') : tr('{0}등으로 들어왔어요. 화살표 길을 더 밟아 봐요!', rank)); }
       }
-      for (const f of foes) { const a = f.a, y = el(f.s); a.x = cx(f.s) + f.o; a.z = -f.s; a.y = y + .34; a.a = dir(f.s); f.m.position.set(a.x, y, a.z); f.m.rotation.y = a.a; const on = Math.abs(f.s - me.s) < 120; a.m.visible = f.m.visible = on; c.draw(a, dt); }
+      for (const f of foes) { const a = f.a, y = el(f.s); a.x = cx(f.s) + f.o; a.z = -f.s; a.y = y + SEATY - .06; a.a = dir(f.s); f.m.position.set(a.x, y, a.z); f.m.rotation.y = a.a; const on = Math.abs(f.s - me.s) < 120; a.m.visible = f.m.visible = on; c.draw(a, dt); }
       draw(dt); ST.step(dt, T, { x: h.x, y: h.y + .7, z: h.z }, 1.25, 1.9); if (h.m) h.m.g.visible = !(me.inv > .3 && Math.sin(T * 38) > .35);
       if (!done) { rank = place(); c.num(`<span>${c.icon('crown')}${tr('{0}등', rank)}</span>`); c.time(1 - me.s / LEN); }
     },

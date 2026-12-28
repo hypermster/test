@@ -24,10 +24,10 @@ export function makeStyle(c) {
     if (k) put(k, L.rideC || 0);
     if (want !== on) { on = want; shell.visible = on; if (!solo && m.home) { burst(hero.x, .6, hero.z, 8, 'puff', SHOWN.puff, 1.6, .22); } if (!on && hero.m) { hero.m.g.rotation.x = 0; hero.m.g.rotation.z = 0; } last = hero.a; }
     if (on) {
-      const R = RIDES[k], v = clamp(solo ? .35 : hero.sp / 8, 0, 1.2), a = hero.m?.g.rotation.y ?? hero.a, da = Math.atan2(S(a - last), C(a - last)); last = a; lean += (clamp(-da / Math.max(dt, .001) * .035, -.22, .22) * (solo ? 0 : 1) - lean) * Math.min(1, dt * 7);
+      const R = RIDES[k], z1 = R.big || 1, v = clamp(solo ? .35 : hero.sp / 8, 0, 1.2), a = hero.m?.g.rotation.y ?? hero.a, da = Math.atan2(S(a - last), C(a - last)); last = a; lean += (clamp(-da / Math.max(dt, .001) * .035, -.22, .22) * (solo ? 0 : 1) - lean) * Math.min(1, dt * 7);
       let y = R.h || 0, p = 0; if (R.go === 'roll') { y += Math.abs(S(T * 15)) * .025 * v; p = -v * .03; } else if (R.go === 'hop') { y += Math.abs(S(T * 5.6)) * (.05 + .42 * v); p = S(T * 5.6) * .05 * v; } else if (R.go === 'fly') { y += S(T * 2.1) * .07; p = v * .1; } else if (R.go === 'wave') { y += S(T * 4) * (.03 + .07 * v); p = C(T * 4) * .09 * (.3 + v); } else if (R.go === 'gallop') { y += Math.abs(S(T * 6.4)) * (.02 + .2 * v); p = C(T * 6.4) * .12 * v; }
-      const q = R.go === 'hop' ? 1 - Math.max(0, .3 - Math.abs(S(T * 5.6))) * .5 * v : 1; bob = y; tilt = p; shell.position.set(hero.x, (hero.y || 0) + y, hero.z); shell.rotation.set(0, a, 0); M.rotation.set(p, 0, lean); M.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); if (R.turn) M.rotation.y = T * R.turn;
-      const g = hero.m?.g; if (g) { const up = (R.pose === 'stand' ? R.up : R.up - HIP) * q, z = R.at; g.position.set(hero.x + S(a) * (z * C(p) + up * S(p)), (hero.y || 0) + y + up * C(p) - z * S(p), hero.z + C(a) * (z * C(p) + up * S(p))); g.rotation.order = 'YXZ'; g.rotation.x = p * .8; g.rotation.z = lean * .8; }
+      const q = R.go === 'hop' ? 1 - Math.max(0, .3 - Math.abs(S(T * 5.6))) * .5 * v : 1; bob = y; tilt = p; shell.position.set(hero.x, (hero.y || 0) + y, hero.z); shell.rotation.set(0, a, 0); M.rotation.set(p, 0, lean); M.scale.set(z1 / Math.sqrt(q), z1 * q, z1 / Math.sqrt(q)); if (R.turn) M.rotation.y = T * R.turn;
+      const g = hero.m?.g; if (g) { const up = R.pose === 'stand' ? R.up * q : R.up * z1 * q - HIP, z = R.at * z1; g.position.set(hero.x + S(a) * (z * C(p) + up * S(p)), (hero.y || 0) + y + up * C(p) - z * S(p), hero.z + C(a) * (z * C(p) + up * S(p))); g.rotation.order = 'YXZ'; g.rotation.x = p * .8; g.rotation.z = lean * .8; }
       if (R.tail && !solo && hero.sp > 3 && (tail -= dt) < 0) { tail = .16; burst(hero.x - S(a) * 1.3, .5 + y, hero.z - C(a) * 1.3, 1, R.tail, SHOWN[R.tail], .7, .13, { g: .4 }); }
       drawn = true;
     }
@@ -39,5 +39,5 @@ export function makeStyle(c) {
   /* ---------- 집 모양 ---------- */
   const mine = () => G.home?.k && HOUSES[G.home.k] ? G.home : { k: 'tile', c: 0 };
   function dress(h, k, ci) { const q = k + ':' + ci; if (shown === q && house === h) return; shown = q; house = h; h.geometry = houseOf(k, ci); layered(h, .13, true); setTimeout(() => dropHouse(q), 0); }
-  return { step, pose, get on() { return on; }, get fast() { return on ? RIDES[key.split(':')[0]].fast : 1; }, get bob() { return bob; }, clear() { tr?.clear(); }, mine, homeMesh() { const { k, c: i } = mine(), m = new THREE.Mesh(houseOf(k, i), MAT.soft); m.castShadow = m.receiveShadow = true; layered(m, .13, true); house = m; shown = k + ':' + i; return m; }, dress: (k, i) => house && dress(house, k, i), get house() { return house; } };
+  return { step, pose, get on() { return on; }, get big() { const k = on && pick(); return k ? RIDES[k].big || 1 : 1; }, get fast() { return on ? RIDES[key.split(':')[0]].fast : 1; }, get bob() { return bob; }, clear() { tr?.clear(); }, mine, homeMesh() { const { k, c: i } = mine(), m = new THREE.Mesh(houseOf(k, i), MAT.soft); m.castShadow = m.receiveShadow = true; layered(m, .13, true); house = m; shown = k + ':' + i; return m; }, dress: (k, i) => house && dress(house, k, i), get house() { return house; } };
 }

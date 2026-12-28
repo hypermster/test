@@ -1,6 +1,6 @@
 // 끝없는 눈썰매: 점점 빨라지는 눈길. 별을 모으면 무지개 질주로 다 뚫고 지나가고, 부딪히면 눈덩이가 되어 데굴데굴!
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, clamp, mix, ease, RAIN, stars, many, shout, ride, solid, once, seeded, race, aimTags, TREES, pick, tr } from './kit.js';
-import { sledGeo, ROAD } from './sled.js';
+import { sledGeo, SEATY, ROAD } from './sled.js';
 const ZONE = [      // 400미터마다 바뀌는 길: 하늘, 길 두 가지 색, 길가, 언덕, 나무, 햇빛
   { name: '눈마을 길', sky: '#cfe6fb', a: '#cfe3f8', b: '#d9eafb', edge: '#ffffff', snow: '#f4f9ff', tree: ['pine'], sun: 1.9 },
   { name: '노을 언덕', sky: '#ffcdb8', a: '#ffd9cf', b: '#ffe5dc', edge: '#fff6f0', snow: '#ffeee6', tree: ['pine', 'maple', 'redmaple'], sun: 1.7 },
@@ -58,7 +58,7 @@ export default function start(c) {
   const sled = mesh(sledGeo('#ff6f7a', '#ffd24a')); once(sled); c.g.add(sled); const tail = mesh(c.G3('tailS', () => { const b = new Clay(); RAIN.forEach((q, i) => b.add('box', q, [(i - 2.5) * .27, .2, -.5], [.25, .06, 1])); return b.build(); })); tail.visible = false; c.g.add(tail);
   const safe = new THREE.Mesh(bubG, skin); safe.visible = false; safe.renderOrder = 5; c.g.add(safe); const ball = mesh(rollG); ball.visible = false; c.g.add(ball);
   const me = { s: 0, o: 0, v: 9, y: 0, vy: 0, vo: 0, boost: 0, inv: 0, fev: 0, g: 0, safe: 1, fov: 0 }; let dead = 0, fired = true, up = true, roll = 0, zone = 0, smash = 0; const bg = new THREE.Color(), lights = []; c.scene.traverse(o => { if (o.isDirectionalLight || o.isHemisphereLight) lights.push([o, o.intensity / 1.9]); });
-  function draw() { const s = me.s, gy = el(s); h.x = cx(s) + me.o; h.z = -s; h.y = gy + me.y + .12 + (dead ? ball.scale.x * 1.12 : 0); h.a = dead ? h.a : dir(s) - me.vo * .035; sled.position.set(h.x, gy + me.y, h.z); sled.rotation.set(0, dead ? sled.rotation.y : h.a, 0); }
+  function draw() { const s = me.s, gy = el(s); h.x = cx(s) + me.o; h.z = -s; h.y = gy + me.y + (dead ? .12 + ball.scale.x * 1.12 : SEATY - .5); h.a = dead ? h.a : dir(s) - me.vo * .035; sled.position.set(h.x, gy + me.y, h.z); sled.rotation.set(0, dead ? sled.rotation.y : h.a, 0); }
   function crash(q) {
     if (me.safe) { me.safe = 0; me.inv = 1.6; me.v *= .6; c.sfx.wet(); shout(c, tr('방울이 지켜 줬어요!')); c.burst(h.x, h.y + 1, h.z, 14, 'drop', ['#bfe6ff', '#ffffff'], 4, .18); toss(q); return; }
     dead = .01; me.fev = 0; c.pace(1); c.sfx.crash(); shout(c, tr('콰당!')); c.burst(h.x, h.y + .8, h.z, 26, 'drop', ['#ffffff', '#cfe6fb', '#e8f2ff'], 6, .24); ball.visible = true; sled.visible = false; toss(q); if (q.k === 'cloud') { c.smile(q.m); c.mood(q.m, false); } c.fill(null); c.finish(Math.floor(me.s));

@@ -24,8 +24,8 @@ export default function start(c) {
     tall: 62, wide: 50, camK: 14, outro: 3.4,
     step(dt, T) {
       const go = !wait(dt), X = clamp(c.input.x, -1, 1), Y = clamp(-c.input.y, -1, 1); slow = Math.max(0, slow - dt); cool -= dt; v = ease(v, go ? done ? V * .8 : slow > 0 ? V * .5 : V : 0, 2.6, dt); s += v * dt;
-      vx = ease(vx, done ? 0 : X * 9.4, 8, dt); vy = ease(vy, done ? 1.2 : Y * 8, 8, dt); h.x = clamp(h.x + vx * dt, -BX, BX); uni.y = clamp(uni.y + vy * dt, LO, HI + (done ? 3 : 0)); if (done) h.x = ease(h.x, 0, 1.5, dt); uni.x = h.x; uni.z = h.z = -s; const bob = Math.sin(T * 5) * .08; uni.a = h.a = Math.PI - vx * .05; c.draw(uni, dt); uni.m.position.y += bob; uni.m.rotation.set(0, uni.a, 0); uni.m.scale.multiplyScalar(1.55); h.y = uni.y + bob + 1.02;
-      const o = { x: h.x, y: uni.y + 1.3, z: -s };
+      vx = ease(vx, done ? 0 : X * 9.4, 8, dt); vy = ease(vy, done ? 1.2 : Y * 8, 8, dt); h.x = clamp(h.x + vx * dt, -BX, BX); uni.y = clamp(uni.y + vy * dt, LO, HI + (done ? 3 : 0)); if (done) h.x = ease(h.x, 0, 1.5, dt); uni.x = h.x; uni.z = h.z = -s; const bob = Math.sin(T * 5) * .08; uni.a = h.a = Math.PI - vx * .05; c.draw(uni, dt); uni.m.position.y += bob; uni.m.position.z -= .62; uni.m.rotation.set(0, uni.a, 0); uni.m.scale.multiplyScalar(2.05); h.y = uni.y + bob + 1.02;
+      const o = { x: h.x, y: uni.y + 1.55, z: -s };
       for (const r of rings) { r.m.visible = r.s > s - 10 && r.s < s + 130; if (!r.m.visible) continue; r.t += dt; if (r.st) { r.t2 += dt; r.m.scale.setScalar(r.st > 0 ? 1 + r.t2 * 3 : Math.max(.01, 1 - r.t2 * 2)); if (r.t2 > .45) r.m.position.y = -99; continue; } r.m.rotation.z = r.t * .6;
         if (s >= r.s - .2) { r.t2 = 0; const d = Math.hypot(r.x - o.x, r.y - o.y); if (d < R + .45) { r.st = 1; ok++; combo++; best = Math.max(best, combo); c.star(1); c.sfx.note(64 + SC[Math.min(10, (combo - 1) % 11)], .35); c.burst(r.x, r.y, -r.s - 2, 12, 'star', RAIN, 5, .22); if (combo % 10 === 0) { shout(c, tr('{0}번 연속!', combo)); c.star(5); c.sfx.cheer(); } } else { r.st = -1; combo = 0; miss++; c.sfx.wet(); } } }
       const near = foes.filter(f => f.sad && f.s > s + 2 && f.s < s + 34).sort((a, b) => a.s - b.s)[0]; if (c.input.fire && cool <= 0 && go && !done) { cool = .32; h.throwT = 1; c.sfx.throw(); const m = shotM.clone(); m.scale.setScalar(.34); c.g.add(m); shots.push({ m, x: o.x, y: o.y, s: s + 1, to: near, t: 0 }); }
@@ -37,7 +37,7 @@ export default function start(c) {
       c.num(`<span>${c.icon('flower')}${ok}/${N}</span>`); if (!done) c.time(1 - s / LEN);
       if (!done && s > LEN - 8) { done = 1; const k = ok / N; h.cheer = 9; c.time(null); c.sfx.bloom(); c.star(4); for (let i = 0; i < 3; i++) c.after(i * .5, () => c.burst(rnd(-4, 4), h.y + 2, h.z - 12, 20, 'star', RAIN, 7, .3)); c.finish(k >= .9 ? 3 : k >= .65 ? 2 : k >= .3 ? 1 : 0, k >= .9 ? tr('고리를 {0}번 연속으로 지났어요!', best) : tr('고리 {0}개를 지났어요. {1}개를 넘기면 별 셋!', ok, Math.ceil(N * .9))); }
     },
-    view(l, e, tall) { const d = tall ? 10.6 : 8.8; e.set(h.x * .66, uni.y * .72 + (tall ? 4.4 : 3.3), -s + d); l.set(h.x * .74, uni.y * .74 + 1.2, -s - 9); },
+    view(l, e, tall) { const d = tall ? 11.6 : 9.7; e.set(h.x * .66, uni.y * .72 + (tall ? 4.4 : 3.3), -s + d); l.set(h.x * .74, uni.y * .74 + 1.2, -s - 9); },
     pose(m) { ride(m, 1, done); if (h.throwT > 0) m.b.armL.rotation.set(-2.5 + (1 - h.throwT) * 1.4, 0, 0); m.b.cape.rotation.x += .5; },
     bot() { const r = rings.find(r => !r.st && r.s > s + .5), f = foes.find(f => f.sad && f.s > s + 2 && f.s < s + 30); return r ? { x: clamp((r.x - h.x) * 1.2 - vx * .05, -1, 1), y: -clamp((r.y - uni.y - 1.3) * 1.2 - vy * .05, -1, 1), fire: !!f } : {}; },
   };
