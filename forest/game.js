@@ -95,7 +95,7 @@ function stepFx(dt) {
 // 어두운 극장에서는 알갱이가 잿빛이 되지 않게 색종이처럼 제 색으로 보인다
 function paperFx(on) { for (const f of Object.values(FX)) { f.lit ??= f.m.material; if (on) f.paper ??= new THREE.MeshBasicMaterial({ side: f.lit.side }); f.m.material = on ? f.paper : f.lit; } }
 // 떨어지는 꽃잎·눈
-const FALL = 70, fall = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshLambertMaterial({ emissive: '#fff', emissiveIntensity: .15 }), FALL); fall.frustumCulled = false; scene.add(fall);
+const FALL = 70, fall = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshLambertMaterial({ emissive: '#fff', emissiveIntensity: .15 }), FALL); fall.frustumCulled = false; const leafy = L => { for (let i = 0; i < FALL; i++) fall.setColorAt(i, new THREE.Color(L[i % L.length])); fall.instanceColor.needsUpdate = true; }; leafy(['#ffffff']); scene.add(fall);
 const flakes = Array.from({ length: FALL }, () => ({ x: rnd(36), y: rnd(11), z: rnd(30), s: rnd(.6, 1.4), p: rnd(6) }));
 function stepFall(dt, cx, cz) { flakes.forEach((f, i) => { f.y -= dt * f.s; if (f.y < 0) f.y += 11; const x = f.x + Math.sin(T + f.p) * .8, w = (v, c, s) => c + ((v - c) % s + s * 1.5) % s - s / 2; _o.position.set(w(x, cx, 36), f.y + (mode === 'adv' ? look.y - 4 : 0), w(f.z, cz, 30)); _o.rotation.set(T * f.s, f.p, T); _o.scale.set(.1 * f.s, .035, .075 * f.s); _o.updateMatrix(); fall.setMatrixAt(i, _o.matrix); }); fall.instanceMatrix.needsUpdate = true; }
 
@@ -143,7 +143,7 @@ function lookOf(P) {
   skyOf(P);
   const L = P.light || LIGHT; hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2]; sun.color.set(L.sun[0]); sun.intensity = L.sun[1]; sunAt = L.at;
   scene.background = new THREE.Color(P.sky); scene.fog.color.set(P.sky); life.uWither.value.set(P.wither); life.uSnow.value = P.snow || 0;
-  fall.material.color.set(P.fall); fall.visible = !P.sea; for (const s of life.uSpots.value) s.set(0, 0, 0);
+  leafy(P.fall2 || [P.fall]); fall.visible = !P.sea; for (const s of life.uSpots.value) s.set(0, 0, 0);
 }
 const bubble = html => { const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = html; d.hidden = true; $('tags').append(d); return d; };
 const _v = new THREE.Vector3();
@@ -578,13 +578,14 @@ function talePage() {
 const HOME0 = { name: 'home', ground: '#a6da7c', ground2: '#90cc68', path: '#f7e6bd', out: '#8cc76c', sky: '#cdeefa', trees: ['cherry', 'green', 'maple'], props: ['rock', 'mushroom'], flowers: ['#ff8fb0', '#ffffff', '#ffd24a'], fall: '#ffc0d4', grass: '#7cc668', wither: '#b7a9b8', turf: { w: 36, d: 34, per: 170 }, path2: '#ecd3a2', edge: '#c9b27c', light: SUNNY };
 let homeA = [], HR = 17, HOME = HOME0; const seasonal = () => (HOME = { ...HOME0, ...THEME[seasonNow(S)] });
 let wood = null;
+let snowy = null;
 function startHome() {
   duel = dare = null;   V.rankUp(); HR = V.radius(); leaveAdv(); G = null; clearWorld(); lookOf(seasonal()); life.uSpots.value[0].set(0, 0, 120); mode = 'home'; hero.x = 0; hero.z = 4.5; hero.a = 0; hero.sp = 0; hero.throwT = 0; trail.length = 0; trail.push({ x: 0, z: 0 });
   const h = ST.homeMesh(); h.scale.setScalar(1.55); h.position.set(0, 0, -4.5); world.add(h);
   const PL = TW.plan(HR); ground(HOME, PL.paths, PL.spots, PL.L, 2048, 1024);
   settle([[0, -4.5, 4.2, 0, .5], ...[-1.5, 0, 1.5].map(x => [x, -4.6, 2.6, 1.5, .2]), ...PL.shade]);
   const taken = [{ x: 0, z: 3, r: 4 }, { x: 0, z: -4, r: 3.2 }, ...PL.taken]; /* 모랫길 위에는 꽃이 나지 않는다 */ wood = plant(HOME, PL.ok, taken, PL.L, null, { nt: 150, ring: 116, np: 84, nf: 1500, edge: a => Math.sin(a) < .72 });
-  DY.start(); const here = world, off = DY.open() && !DY.done() ? DY.who() : '', kin = TW.guests(Object.keys(S.dex).filter(k => ANIMALS[k] && k !== off).sort(() => Math.random() - .5)), come = () => { if (world === here) homeA = kin.filter(k => loaded([k])).map((k, i) => { const at = TW.haunt(i), a = addAnimal(k, at ? at[0] + rnd(-1, 1) * at[2] : rnd(-.5, .5) * HR, at ? at[1] + rnd(-1, 1) * at[2] : rnd(0, .55) * HR, { crown: !!S.crown[k] && Math.random() < .5, at }); a.tag = bubble(''); a.tag.textContent = S.names[k] || ANIMALS[k].name; return a; }); }; homeA = []; loaded(kin) ? come() : need(kin).then(come);      // 친구들은 모양이 오는 대로 마당에 나온다
+  snowy = HOME.step ? prints(world, ...HOME.step) : null; DY.start(); const here = world, off = DY.open() && !DY.done() ? DY.who() : '', kin = TW.guests(Object.keys(S.dex).filter(k => ANIMALS[k] && k !== off).sort(() => Math.random() - .5)), come = () => { if (world === here) homeA = kin.filter(k => loaded([k])).map((k, i) => { const at = TW.haunt(i), a = addAnimal(k, at ? at[0] + rnd(-1, 1) * at[2] : rnd(-.5, .5) * HR, at ? at[1] + rnd(-1, 1) * at[2] : rnd(0, .55) * HR, { crown: !!S.crown[k] && Math.random() < .5, at }); a.tag = bubble(''); a.tag.textContent = S.names[k] || ANIMALS[k].name; return a; }); }; homeA = []; loaded(kin) ? come() : need(kin).then(come);      // 친구들은 모양이 오는 대로 마당에 나온다
   X.start({ house: h, ...wood }); V.start(); if (palHome()) pal.start(Math.min(5, S.tale.at), world, palHome()); TW.start(wood); B.start('home', 9, HR + 17, TW.open, 4); hudFor('home'); radio = 0; setTune(); snapCam();
 }
 
@@ -598,6 +599,7 @@ function stepHome(dt) {
   pal.step(dt); if (pal.P) pal.P.g.visible = !(sheet === 'closet' || sheet === 'pet') && (!pal.c || (pal.c.visible = true)); if (pal.c && (sheet === 'closet' || sheet === 'pet')) pal.c.visible = false;
   const near1 = homeA.reduce((b, a) => !b || dist(a, hero) < dist(b, hero) ? a : b, null), solo = sheet === 'closet' || sheet === 'pet'; V.step(dt, T, solo); X.step(dt, T, sheet !== null || TW.party.busy || TW.derby.busy || TW.snow.busy); X.hide(solo); DY.step(dt, sheet === null, solo); for (const a of homeA) a.m.visible = !solo || a === muse;   // 옷장에서는 주인공만, 친구 꾸미기에서는 그 친구만
   B.step(dt, T, sheet !== null || TW.party.busy || TW.derby.busy || TW.snow.busy); const mine = sheet === null && $('modal').hidden; TW.step(dt, T, mine); if (sheet === null) { if (!V.seat) { if (!TW.drive(dt)) moveHero(dt, input.slow ? 2 : (6.5 + TW.far) * TW.fair.fast * TW.mate.fast * ST.fast); if (!TW.busy()) { solids([{ x: 0, z: -5.6, r: 1.9 }, { x: 1.4, z: -4.2, r: 1.5 }, { x: -1.4, z: -4.2, r: 1.5 }, ...(TW.ghost ? [] : V.solidList()), ...X.solid, ...DY.solid(), ...TW.solid()], TW.edge); TW.fix(); } } } else hero.sp *= .8;
+  if (snowy && sheet === null && !V.seat && !TW.solo) snowy(hero, dt);
   for (const a of homeA) { const d = dist(a, hero); if (d > 40 && a !== muse) { a.m.visible = false; a.tag.hidden = true; continue; } if (a === muse) { a.moving = false; a.tilt = 0; a.a = spinner.a + (spinner.t > 0 ? 0 : Math.sin(T * .7) * .35); if (spinner.on < 0 && (spinner.t -= dt) < 0) { spinner.a = Math.atan2(Math.sin(spinner.a), Math.cos(spinner.a)); spinner.a *= 1 - Math.min(1, dt * 4); } } else if (sheet === null && (V.lead(a, dt) || TW.lead(a, dt))) { /* 짝꿍은 졸졸 따라온다 */ } else if (sheet === null && X.lead(a, dt)) { /* 비밀이 이끄는 중 */ } else if (d < 1.9) { a.moving = false; turn(a, Math.atan2(hero.x - a.x, hero.z - a.z), dt * 6); if (!a.said) { a.said = true; if (Math.random() < .4 && (T > tipAt)) { const w = X.whisper(); if (w) { tipAt = T + 25; a.say = 5; a.tag.textContent = w; a.tag.classList.add('talk'); } } jump(a); sfx.friend(2); burst(a.x, 1.6, a.z, 5, 'heart', ['#ff6f91', '#ffb3c6'], 2.4, .17); } } else { if (d > 4) a.said = false; if ((a.wait -= dt) < 0) { a.wait = rnd(2, 6); if (a.at) { a.tx = a.at[0] + rnd(-1, 1) * a.at[2]; a.tz = a.at[1] + rnd(-1, 1) * a.at[2]; } else { a.tx = rnd(-.55, .55) * HR; a.tz = rnd(-.06, .6) * HR; } } else goto(a, a.tx, a.tz, 2.2, dt); } if (a.say > 0 && (a.say -= dt) <= 0) { a.tag.textContent = S.names[a.kind] || ANIMALS[a.kind].name; a.tag.classList.remove('talk'); } putTag(a.tag, a.x, 1.95, a.z, (a === near1 && d < 2.6 && !TW.mate.heat || a.say > 0) && sheet === null && !(TW.mate.busy && !(a.say > 0)) && !TW.fair.busy); if (a.say > 0 && !a.tag.hidden) TW.keepIn(a.tag, a.x, a.z); drawAnimal(a, dt); }
 }
 

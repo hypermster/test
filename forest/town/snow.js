@@ -11,7 +11,7 @@ import { fortGeo, ballGeo, capGeo, blobGeo, bucketGeo, suitGeo, spotGeo, dotGeo,
 const { sin, cos, hypot, atan2, min, max, abs, PI, random } = Math, T17 = Math.tan(17 * PI / 180), WHITE = ['#ffffff', '#e4f0fc', '#cfe2f6'], LIFE = 5, HID = -.74;
 export const FIELDS = ['포근한 눈밭', '꽁꽁 언덕', '눈보라 봉우리'];
 /* 눈밭마다: 판마다 나오는 친구 수, 맞아야 하는 횟수, 던질 준비 시간, 눈덩이가 나는 시간, 숨어 있는 시간, 내가 갈 곳을 미리 아는 정도 */
-const LV = [{ n: [2, 2, 3], hp: 2, wind: 1.15, fly: 1.35, rest: [1.1, 2.4], lead: 0, cap: 1 }, { n: [2, 3, 3], hp: 2, wind: .9, fly: 1.15, rest: [.8, 1.9], lead: .35, cap: 2 }, { n: [3, 3, 3], hp: 3, wind: .7, fly: 1, rest: [.5, 1.4], lead: .65, cap: 2 }];
+const LV = [{ n: [2, 2, 3], hp: [2, 3, 3], wind: 1.15, fly: 1.35, rest: [1.1, 2.4], lead: 0, cap: 1 }, { n: [2, 3, 3], hp: [3, 3, 3], wind: .9, fly: 1.15, rest: [.8, 1.9], lead: .35, cap: 2 }, { n: [3, 3, 3], hp: [3, 4, 4], wind: .7, fly: 1, rest: [.5, 1.4], lead: .65, cap: 2 }];
 /* 친구마다 던지는 버릇이 다르다: [첫인사, 요새를 옮기는 정도, 눈덩이 크기, 나는 시간] */
 const FOES = { bear: ['내 눈덩이는 아주 커다래!', .15, 1.15, 1.25], cat: ['나는 번개처럼 던져! 야옹!', .45, .72, .8], rabbit: ['깡충! 나를 맞힐 수 있을까?', .85, .72, 1], fox: ['히히, 진짜 나를 찾아봐!', .5, .72, 1], penguin: ['배로 쭈르르 미끄러질 거야!', .9, .72, 1], squirrel: ['한 번에 세 개씩 던질 거야!', .35, .55, 1.05], duck: ['꽥! 눈싸움은 내가 최고야!', .4, .8, 1] };
 const OUCH = ['앗, 차가워!', '으아, 눈이다!', '히히, 맞았다!', '에취!'], MAN = ['하하하, 눈사람이 됐어!', '우아, 폭신폭신해!', '으하하, 졌다 졌어!'];
@@ -46,7 +46,7 @@ export function makeSnow(c) {
   }
   const tag = () => { const d = c.bubble(''); d.classList.add('talk', 'dtag'); return d; };
   function foes() {
-    for (const q of Q) drop(q); const n = LV[lv].n[round], at = shuffle(F.map((_, i) => i)).slice(0, n); Q = N.slice(0, n).map((who, i) => { const f = F[at[i]], q = { i, who, f, s: 'hide', t: 0, w: rnd(.4, 1.2) + i * .5, hp: LV[lv].hp, max: LV[lv].hp, say: 0, b: c.addAnimal(who, f.x, f.z - .62) }; q.b.a = 0; q.b.y = HID; q.tag = tag(); q.ball = mesh(ballGeo()); q.ball.visible = false; W.add(q.ball); q.w += 1.2; return q; }); faces();
+    for (const q of Q) drop(q); const n = LV[lv].n[round], at = shuffle(F.map((_, i) => i)).slice(0, n); Q = N.slice(0, n).map((who, i) => { const f = F[at[i]], q = { i, who, f, s: 'hide', t: 0, w: rnd(.4, 1.2) + i * .5, hp: LV[lv].hp[round], max: LV[lv].hp[round], say: 0, b: c.addAnimal(who, f.x, f.z - .62) }; q.b.a = 0; q.b.y = HID; q.tag = tag(); q.ball = mesh(ballGeo()); q.ball.visible = false; W.add(q.ball); q.w += 1.2; return q; }); faces();
   }
   const drop = q => { for (const o of [q.ball, q.suit, q.cap, q.blob, q.pail, q.fake]) o?.removeFromParent(); q.tag?.remove(); if (q.b) { q.b.m.removeFromParent(); c.free(q.b.m); } };
   function clean() {
@@ -90,7 +90,7 @@ export function makeSnow(c) {
   let dodged = 0;
   function hurt() {
     life--; inv = 1.5; streak = 0; hearts(); puff(hero.x, 1.3, hero.z, 24, 3.4); sfx.puff(); sfx.no(); hero.vh = 1; box.querySelector('.sh').classList.remove('sk'); void box.offsetWidth; box.querySelector('.sh').classList.add('sk'); const e = box.querySelector('.spl'); e.innerHTML = Array.from({ length: 5 }, () => `<i style="left:${rnd(6, 88).toFixed(0)}%;top:${rnd(16, 78).toFixed(0)}%;--s:${rnd(46, 104).toFixed(0)}px"></i>`).join('');
-    if (life <= LIFE - 2 && !me.cap) { me.cap = mesh(capGeo()); me.cap.scale.setScalar(1.35); W.add(me.cap); } if (life <= 0) { st = 'lost'; t = 0; for (const p of B) kill(p); B = []; me.suit = mesh(suitGeo()); W.add(me.suit); note(`<b>${tr('눈사람이 됐어요!')}</b>`, 'win'); music(-1); sfx.giggle(2); for (const q of Q) q.ball.visible = false; }
+    if (life <= LIFE - 2 && !me.cap) { me.cap = mesh(capGeo()); me.cap.scale.set(1.02, 1.5, 1.02); me.cap.position.y = -.02; hero.m.b.hat.add(me.cap); } if (life <= 0) { st = 'lost'; t = 0; for (const p of B) kill(p); B = []; me.suit = mesh(suitGeo()); W.add(me.suit); $('msg').classList.add('off'); note(`<b>${tr('눈사람이 됐어요!')}</b>`, 'win'); music(-1); sfx.giggle(2); for (const q of Q) q.ball.visible = false; }
   }
 
   /* ---------- 내가 던지기 ---------- */
@@ -159,7 +159,7 @@ export function makeSnow(c) {
 
   /* ---------- 판과 판 사이, 기념사진 ---------- */
   function begin() { st = 'play'; t = 0; sledT = rnd(6, 10); rollT = round === 2 || lv && round ? rnd(5, 8) : 0; note(`<b>${tr('시작!')}</b>`, 'dcnt'); sfx.friend(7); setTimeout(() => { if (box && st === 'play') note(''); }, 750); if (!round && tip < 1) { tip = 1; hint(tr('고개를 내민 친구를 눌러서 눈덩이를 던져요!'), 4); } }
-  function photo(w) { st = 'photo'; t = 0; win = w; note(''); trip = 0; for (const p of B) kill(p); B = []; if (roll) endRoll(); if (sled) { sled.m.removeFromParent(); sled = null; } gift?.m.removeFromParent(); gift = null; $('msg').classList.add('off'); for (const f of F) f.hp = max(f.hp, 3); for (const q of Q) { q.b.tilt = 0; q.ball.visible = false; q.fake?.removeFromParent(); q.fake = null; q.say = 0; } P.go = null; P.ready = 0; music(w ? 'joy' : -1, true); w ? sfx.win() : 0; hero.cheer = 0; }
+  function photo(w) { st = 'photo'; t = 0; win = w; note(''); trip = 0; for (const p of B) kill(p); B = []; if (roll) endRoll(); if (sled) { sled.m.removeFromParent(); sled = null; } gift?.m.removeFromParent(); gift = null; $('msg').classList.add('off'); for (const f of F) f.hp = max(f.hp, 3); for (const q of Q) { q.b.tilt = 0; q.ball.visible = false; q.fake?.removeFromParent(); q.fake = null; q.say = 0; } P.go = null; P.ready = P.say = 0; music(w ? 'joy' : -1, true); w ? sfx.win() : 0; hero.cheer = 0; }
   const PAT = [[-1.42, 1.15], [-2.5, 1.5], [2.5, 1.5]];
   function stepPhoto(dt) {
     const all = [...Q.map((q, i) => [q.b, ...PAT[i], q]), [P.b, 1.42, 1.15, P]]; for (const [b, x, z, q] of all) { b.y = (b.y || 0) * (1 - min(1, dt * 9)); const d = c.goto(b, X + x, Z + z, 4.4, dt); if (d < .1) { b.moving = false; turn(b, 0, dt * 9); if (!b.hop && random() < dt * 1.5) jump(b); } c.drawAnimal(b, dt); if (q.suit) { q.suit.position.set(b.x, b.y + b.hop, b.z); q.suit.rotation.set(0, b.a, 0); } if (q.blob) q.blob.visible = false; }
@@ -190,7 +190,7 @@ export function makeSnow(c) {
     for (const q of Q) stepFoe(q, dt); stepPal(dt); stepBalls(dt); if (!P || st === 'photo') return; stepSled(dt); stepRoll(dt); dressMe(); if (tall0 !== innerWidth < innerHeight) tall0 = innerWidth < innerHeight;
   }
   let tall0 = false;
-  const dressMe = () => { const k = st === 'lost' ? min(1, t * 2.4) : 1; if (me.cap) { me.cap.position.set(hero.x, 1.86 + (hero.y || 0), hero.z + .02); me.cap.rotation.y = hero.a; } if (me.suit) { me.suit.position.set(hero.x, hero.y || 0, hero.z); me.suit.rotation.y = hero.a; me.suit.scale.setScalar(max(.01, k * (1 + sin(k * PI) * .15)) * 1.28); } };
+  const dressMe = () => { const k = st === 'lost' ? min(1, t * 2.4) : 1; if (me.suit) { me.suit.position.set(hero.x, hero.y || 0, hero.z); me.suit.rotation.y = hero.a; me.suit.scale.setScalar(max(.01, k * (1 + sin(k * PI) * .15)) * 1.28); } };
 
   /* ---------- 카메라 ---------- */
   function view(l, e, tall, asp) {
