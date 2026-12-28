@@ -27,7 +27,7 @@ export function makeFair(c) {
     if (k === 'wheel') {
       const a = k => { const q = (-PI / 2 - spin - k / WN * TAU) % TAU; return q < 0 ? q + TAU : q; }; ride.i = cabs.reduce((b, m, i) => a(i) < a(b) ? i : b, 0); ride.s0 = spin; ride.turn = a(ride.i); for (const q in dolls) dolls[q].visible = +q !== ride.i;
     } else { const a = k => { const q = (caro.rotation.y + k / 6 * TAU) % TAU; return cos(q + .15); }; ride.i = a(0) > a(3) ? 0 : 3; }
-    const H = c.homeA().filter(q => q.m && !q.lost), d = q => hypot(q.x - hero.x, q.z - hero.z), p = H.find(q => q.kind === S.mate) || H.sort((p, q) => d(p) - d(q))[0]; if (p) { ride.pal = p; ride.home = [p.x, p.z, d(p) > 14]; p.x = hero.x + .9; p.z = hero.z - .3; p.a = PI; ride.p0 = [p.x, p.z]; }
+    const H = c.homeA().filter(q => q.m && !q.lost), d = q => hypot(q.x - hero.x, q.z - hero.z), p = k === 'wheel' && c.guide() || H.find(q => q.kind === S.mate) || H.sort((p, q) => d(p) - d(q))[0]; if (p) { ride.pal = p; ride.home = [p.x, p.z, d(p) > 14]; p.x = hero.x + .9; p.z = hero.z - .3; p.a = PI; ride.p0 = [p.x, p.z]; }
     if (!S.tipRide) { S.tipRide = 1; hint(tr('내리고 싶으면 화면을 톡 눌러요.'), 3); }
   }
   const palHome = () => { const p = ride?.pal; if (!p) return; p.y = 0; p.tilt = 0; if (ride.home[2]) [p.x, p.z] = ride.home; else { p.x = ride.back[0] + 1.1; p.z = ride.back[1] + .2; } p.tx = p.x; p.tz = p.z; p.wait = 2; };
@@ -56,7 +56,7 @@ export function makeFair(c) {
     // 관람차에서는 온 마을이 내려다보인다
     view(l, e, tall) { if (!ride) return false; if (ride.k === 'wheel') {
       // 칸 앞에서 시작해 물러나며 큰 바퀴를 보여 주고, 꼭대기에서는 뒤로 돌아가 마을을 내려다보고, 내려올 때 다시 앞으로 온다
-      const m = cabs[ride.i].position, p = ride.p || 0, dd = tall ? 1.6 : 1, wide = soft(.07, .24, p) * (1 - soft(.3, .42, p)), back = soft(.36, .5, p), home = soft(.72, .88, p), aim = tall ? 3.12 : 2.8, a = back * aim + home * (TAU - aim) - (.12 + soft(.02, .12, p) * .42) * (1 - back), v = back * (1 - home), r = mix(mix(6.4, 5.8, v) * dd, tall ? 24 : 16, wide), rise = sin(back * PI) * 3.4 + sin(home * PI) * 3;
+      const m = cabs[ride.i].position, p = ride.p || 0, dd = tall ? 1.6 : 1, wide = soft(.07, .24, p) * (1 - soft(.3, .42, p)), back = soft(.36, .5, p), home = soft(.72, .88, p), aim = tall ? 3.12 : 2.8, a = back * aim + home * (TAU - aim) - (.12 + soft(.02, .12, p) * .42) * (1 - back), v = back * (1 - home), r = mix(mix(6.4, tall ? 6.8 : 5.8, v) * dd, tall ? 24 : 16, wide), rise = sin(back * PI) * 3.4 + sin(home * PI) * 3;
       l.set(mix(m.x, X + WHEEL[0], wide * (tall ? .62 : .8)), mix(m.y + .1, WY + .4, wide * .85) - v * 1.1, m.z + v * 4.2); e.set(mix(m.x, X + WHEEL[0], wide * (tall ? .62 : .8)) + sin(a) * r, max(1.7, m.y + mix(.7, 1.9, v) * dd + wide * 1.5) + rise, m.z + cos(a) * r); return true;
     } const p = caro.position, dd = tall ? 1.55 : 1, a = sin(caro.rotation.y + ride.i / 6 * TAU) * .5 - .26, f = soft(0, 1.4, t); l.set(p.x + sin(a) * .5, mix(1.6, 2.15, f), p.z + cos(a) * .5); e.set(p.x + sin(a) * 9 * dd, 2.8 + (dd - 1) * 1.6, p.z + cos(a) * 9 * dd); return true; },
   };
