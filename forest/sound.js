@@ -1,23 +1,18 @@
-// 소리는 모두 코드로 만든다: 오르골 같은 노래와 효과음
-let ac, out, mus, on = true, fast = 1, song = 0, step = 0, next = 0, timer;
-export function wakeSound() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); out = ac.createGain(); out.gain.value = on ? .5 : 0; out.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .34; mus.connect(out); next = ac.currentTime + .1; timer = setInterval(tick, 60); } if (ac.state === 'suspended') ac.resume(); }
+// 소리는 모두 코드로 만든다: 노래는 music/ 의 악단이 연주하고, 여기서는 효과음을 낸다
+import { makeBand, SONGS } from './music/band.js'; import { NUM } from './music/songs.js';
+let ac, out, mus, band, on = true, fast = 1, list = ['home'], turn = 0, key = 'home', now = null, timer; const been = {}, ears = new Set();
+export function wakeSound() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); out = ac.createGain(); out.gain.value = on ? .5 : 0; out.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .5; mus.connect(out); band = makeBand(ac, mus); timer = setInterval(tick, 90); } if (ac.state === 'suspended') ac.resume(); }
 export function setSound(v) { on = v; if (ac) out.gain.setTargetAtTime(v ? .5 : 0, ac.currentTime, .05); }
 export const pace = v => { fast = v; };      // 노래 빠르기 (끝없는 도전에서 점점 빨라진다)
-export function music(i) { fast = 1; song = i < 0 ? -1 : i % SONGS.length; step = 0; }
+// 노래 바꾸기: 이름, 이름 여럿(한 바퀴씩 돌아가며), 예전 숫자. 같은 노래면 끊지 않고 이어 간다. -1 은 조용히
+const nameOf = i => SONGS[i] ? i : NUM[i % NUM.length] || 'home', shut = d => { if (now) { been[now.id] = now.at(); now.close(ac.currentTime, d); now = null; } };
+export function music(i, again) { fast = 1; const L = i === -1 ? [] : [i].flat().map(nameOf), k = L.join(); if (k === key && !again) return; key = k; list = L; turn = 0; if (again) delete been[L[0]]; shut(.5); }
+export const playing = () => list[turn] || null, onHear = f => ears.add(f); export { SONGS };
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 function note(n, t, len, vol, type = 'triangle', to = out, slide = 0) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(hz(n), t); if (slide) o.frequency.exponentialRampToValueAtTime(hz(n + slide), t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g).connect(to); o.start(t); o.stop(t + len + .02); }
-// 화음(근음, 장3도/단3도)과 가락. 0은 쉼
-const SONGS = [
-  { bpm: 92, root: 60, ch: [[0, 4], [9, 3], [5, 4], [7, 4]], mel: [7, 0, 4, 7, 12, 0, 9, 0, 7, 0, 4, 0, 2, 4, 0, 0, 5, 0, 9, 12, 14, 0, 12, 9, 7, 0, 11, 0, 14, 0, 0, 0] },
-  { bpm: 112, root: 62, ch: [[0, 4], [7, 4], [9, 3], [5, 4]], mel: [4, 0, 7, 0, 9, 7, 4, 0, 2, 0, 7, 0, 11, 0, 7, 0, 12, 0, 9, 7, 4, 0, 7, 0, 5, 9, 0, 12, 9, 0, 7, 0] },
-  { bpm: 104, root: 65, ch: [[0, 4], [5, 4], [2, 3], [7, 4]], mel: [12, 0, 0, 7, 9, 0, 7, 0, 5, 0, 9, 0, 12, 0, 0, 0, 14, 0, 12, 0, 9, 0, 5, 0, 7, 0, 11, 7, 14, 0, 0, 0] },
-  { bpm: 98, root: 57, ch: [[0, 3], [8, 4], [3, 4], [10, 4]], mel: [12, 0, 15, 0, 19, 0, 15, 12, 15, 0, 12, 0, 8, 0, 0, 0, 10, 0, 15, 0, 19, 0, 22, 0, 19, 0, 17, 0, 14, 0, 0, 0] },
-  { bpm: 96, root: 67, ch: [[0, 4], [4, 3], [5, 4], [7, 4]], mel: [12, 7, 4, 7, 12, 0, 16, 0, 11, 7, 4, 7, 11, 0, 0, 0, 12, 9, 5, 9, 14, 0, 12, 0, 11, 0, 7, 0, 14, 0, 0, 0] },
-  { bpm: 124, root: 60, ch: [[0, 4], [5, 4], [9, 3], [7, 4]], mel: [12, 12, 0, 7, 0, 9, 7, 0, 5, 0, 9, 0, 12, 14, 0, 0, 16, 0, 14, 12, 0, 9, 12, 0, 11, 0, 14, 0, 7, 7, 0, 0] },
-];
 function tick() {
-  if (ac.state !== 'running') return; if (next < ac.currentTime - .3) next = ac.currentTime + .05;
-  if (song < 0) { next = ac.currentTime + .1; return; } while (next < ac.currentTime + .2) { const s = SONGS[song], c = s.ch[(step >> 3) % 4], b = step % 8, e = 30 / s.bpm / fast; if (b === 0) note(s.root + c[0] - 24, next, e * 6, .5, 'sine', mus); if (b % 2) note(s.root + c[0] - 12 + [0, c[1], 7, 12][b >> 1], next, e * 2.4, .16, 'triangle', mus); const m = s.mel[step % 32]; if (m && (step >> 5) % 3 !== 2) { note(s.root + m + 12, next, e * 3.2, .3, 'sine', mus); note(s.root + m + 24, next, e * 1.4, .07, 'sine', mus); } next += e; step++; }
+  if (ac.state !== 'running' || !list.length) return; const t = ac.currentTime; if (now?.round() && list.length > 1) { const old = now.id; shut(1.2); delete been[old]; turn = (turn + 1) % list.length; }
+  if (!now) { const id = list[turn]; now = band.open(id, t, been[id]); ears.forEach(f => f(id)); } now.late(t); now.step(t + (document.hidden ? 1.4 : .32), fast, !on);
 }
 const p = f => (...a) => { if (ac && on) f(ac.currentTime, ...a); };
 // 바람 소리 같은 잡음: 바스락, 푸슝, 첨벙

@@ -35,7 +35,7 @@ const TUNE = [[60, 60, 67, 67, 69, 69, 67], [65, 65, 64, 64, 62, 62, 60], [67, 6
 
 export function makeHouse(c) {
   const { S, $, hero, hint, sfx, burst, save, icon, thumb, modal, input, project } = c;
-  let O = [], Q = [], G = null, out = null, veil = null, foods = [], live = false, T = 0, day = 0, dayK = 0, walk = null, grab = null, dance = null, song = 0, door = null, plots = [], poof = 0, seen = 0, tune = 0, snow = 0, picked = null, drag = null, kind = 'rest', brush = null, wasShadow = null, menuT = 0; const pan = { x: 0 }, v = new THREE.Vector3(), tmp = {};
+  let O = [], Q = [], G = null, out = null, veil = null, foods = [], live = false, T = 0, day = 0, dayK = 0, walk = null, grab = null, dance = null, door = null, plots = [], poof = 0, seen = 0, tune = 0, snow = 0, picked = null, drag = null, kind = 'rest', brush = null, wasShadow = null, menuT = 0; const pan = { x: 0 }, v = new THREE.Vector3(), tmp = {};
   const me = hero, R = () => S.room, open = r => !r.price || !!R().has[r.id], roomAt = x => ROOMS.find(r => abs(x - r.x) <= W / 2 + .01) || ROOMS[2], nm = k => k.startsWith('photo:') ? tr('{0} 함께', josa(nameOf(k.slice(6)), '과', '와')) : tr(DEF(k).name), nameOf = k => S.names[k] || ANIMALS[k].name, all = () => [me, ...Q];
   const look = (id, k) => (k === 'w' ? R().wall : R().floor)[id];
   function ensure() { const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, old = obj(S.room);
@@ -70,7 +70,7 @@ export function makeHouse(c) {
     door = new THREE.Mesh(c.G3('hdoor', doorGeo), MAT.soft); door.position.set(3.1, 0, B + .06); door.receiveShadow = true; G.add(door); shell(); R().it.forEach(place); refresh(); veil = darkness({ g: G }, '#3c4388'); veil.mesh.userData.own = true; veil.mesh.visible = false; dayNow();
     Object.assign(hero, { x: 2.6, y: 0, z: 1.2, a: 0, sp: 0, throwT: 0, cheer: 1.2, sit: null, eff: null, sc: 1, tilt: 0, vy: 0 }); me.tag = c.bubble(''); me.tag.classList.add('talk'); const s = c.sun.shadow.camera; wasShadow ??= [s.left, s.right, s.top, s.bottom]; [s.left, s.right, s.top, s.bottom] = [-13, 13, 11, -11]; s.updateProjectionMatrix();
     const here = G, own = Object.keys(S.dex).filter(k => ANIMALS[k]), kin = own.sort(() => Math.random() - .5).slice(0, 4), come = () => { if (c.world() !== here) return; kin.filter(k => c.loaded([k])).forEach((k, i) => guest(k, [-1.6, 1.4, 8.2, -8.4][i] + rnd(-.4, .4), 1.7)); }; if (!kin.length) kin.push('rabbit'); c.loaded(kin) ? come() : c.need(kin).then(come);
-    $('rmenu').hidden = false; music(0); if (!(R().tip & 1)) { R().tip |= 1; save(); hint(tr('우리 집이에요! 무엇이든 눌러 보고, 친구를 끌어서 들어 보세요.'), 6); }
+    $('rmenu').hidden = false; music('cozy'); if (!(R().tip & 1)) { R().tip |= 1; save(); hint(tr('우리 집이에요! 무엇이든 눌러 보고, 친구를 끌어서 들어 보세요.'), 6); }
   }
   function guest(k, x, z) { const a = c.addAnimal(k, x, z, { crown: !!S.crown[k] && Math.random() < .4 }); Object.assign(a, { y: 0, a: 0, sc: 1, tilt: 0, vy: 0, wait: rnd(1, 4), next: rnd(4, 11) + Q.length * 5 }); a.tag = c.bubble(''); a.tag.classList.add('talk'); a.wish = c.bubble(''); a.wish.classList.add('wish'); push(a, .4); a.tx = a.x; a.tz = a.z; Q.push(a); return a; }
   function leave() { if (!live) return; live = false; $('rmenu').hidden = true; $('edit').hidden = true; const s = c.sun.shadow.camera; if (wasShadow) { [s.left, s.right, s.top, s.bottom] = wasShadow; s.updateProjectionMatrix(); } for (const o of O) if (o.halo) o.halo.material.dispose(); if (hero.m) { hero.m.g.rotation.set(0, hero.a, 0); hero.m.g.scale.setScalar(1.2); tintOf(me, '#ffffff'); } hero.sit = hero.eff = null; hero.y = 0; c.fall.visible = false; Q = []; O = []; foods = []; plots = []; G = out = veil = null; save(); }
@@ -101,8 +101,8 @@ export function makeHouse(c) {
   }
   const near = (o, r) => all().filter(a => hypot(a.x - o.d.x, a.z - o.d.z) < r);
   function playTune() { const L = TUNE[tune++ % TUNE.length]; L.forEach((n, i) => setTimeout(() => live && sfx.note(n + 12, .34), i * 230)); }
-  function startDance(o) { if (dance) { dance.o.on = false; } dance = { o, t: 26 }; o.on = true; music([1, 5, 2, 4][song++ % 4]); Q.forEach(a => { if (a.want?.t === 'music') glad(a); }); }
-  function stopDance() { if (!dance) return; dance.o.on = false; dance = null; music(0); }
+  function startDance(o) { if (dance) { dance.o.on = false; } dance = { o, t: 40 }; o.on = true; const id = c.nextSong(); if (c.sheet() === null) hint('♪ ' + c.songName(id), 3); Q.forEach(a => { if (a.want?.t === 'music') glad(a); }); }
+  function stopDance() { if (!dance) return; dance.o.on = false; dance = null; music('cozy'); }
   // 냉장고와 과일 바구니에서는 먹을 것이 하나 나온다
   function snack(o) { const k = pick(o.d.k === 'fruit' ? ['berry', 'banana', 'lemon'] : Object.keys(ITEMS)), f = food('i:' + k, o.d.x + rnd(-.3, .5), o.box.max.y > 1.4 ? 1.5 : o.box.max.y, o.d.z + (o.d.k === 'fruit' ? .1 : 1)); f.vy = 3; f.vx = rnd(-.6, .6); f.vz = o.d.k === 'fruit' ? 1.6 : .8; sfx.pop(); if (!(R().tip & 4)) { R().tip |= 4; hint(tr('먹을 것을 끌어서 친구 입에 넣어 주세요!'), 5); } }
 

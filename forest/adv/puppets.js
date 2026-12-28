@@ -68,8 +68,8 @@ export const view = k => pics['s' + k] ??= shot(144, 120, [-4.1, -3.95, 4.1, 2.9
 /* ---------- 무대 배경 여섯 개. 배경마다 떨어지는 느낌이 다르다 ---------- */
 // g: 떨어지는 힘, up: 튀는 정도, ice: 미끄러짐, drag: 물처럼 느려짐, floor: 바닥, song: 노래
 export const SCENES = [
-  { n: '꽃밭', g: 24, up: .28, ice: 7, drag: .2, floor: -2.95, song: 1 }, { n: '바다', g: 2.6, up: .1, ice: 5, drag: 2.2, floor: -3.05, song: 2 }, { n: '우주', g: 0, up: .8, ice: 0, drag: .25, floor: -3.2, song: 5 },
-  { n: '눈 나라', g: 22, up: .22, ice: .7, drag: .2, floor: -2.95, song: 3 }, { n: '사탕 나라', g: 26, up: .9, ice: 2.5, drag: .1, floor: -2.8, song: 4 }, { n: '무도회', g: 24, up: .25, ice: 6, drag: .2, floor: -3, song: 0 },
+  { n: '꽃밭', g: 24, up: .28, ice: 7, drag: .2, floor: -2.95, song: 'spring' }, { n: '바다', g: 2.6, up: .1, ice: 5, drag: 2.2, floor: -3.05, song: 'sea' }, { n: '우주', g: 0, up: .8, ice: 0, drag: .25, floor: -3.2, song: 'star' },
+  { n: '눈 나라', g: 22, up: .22, ice: .7, drag: .2, floor: -2.95, song: 'snow' }, { n: '사탕 나라', g: 26, up: .9, ice: 2.5, drag: .1, floor: -2.8, song: 'candy' }, { n: '무도회', g: 24, up: .25, ice: 6, drag: .2, floor: -3, song: 'danube' },
 ];
 const cloud = (s, a = '#ffffff') => new Paper().e(-.8 * s, 0, .6 * s, .42 * s, a).e(.75 * s, -.02 * s, .62 * s, .4 * s, a).e(0, .2 * s, .75 * s, .6 * s, a), scenes = {};
 // 그 자리에서 조금씩 움직이는 것들: { p: 색종이, x, y, k: drift(옆으로 흐름) sway(흔들림) spin bob, v: 빠르기 }, 점들: { n, k: up down tw, col, r }
