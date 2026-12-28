@@ -97,7 +97,7 @@ export function makeLeaf(c) {
     music('skip', true); st = 'in'; t = 0; sfx.rustle(); if (sign) sign.visible = false; if (c.flags) c.flags.visible = false; c.save(); kit.note(`<b>${tr(YARDS[lv])}</b><span>${tr('낙엽을 모아 산을 쌓고, 풍덩 뛰어들어요!')}</span>`);
   }
   // 친구들이 서는 자리: 놀이터 가장자리
-  function spot(q) { const a = [2.35, -2.3, .55][q.i] + rnd(-.15, .15); q.hx = X + sin(a) * RX() * 1.02; q.hz = Z + cos(a) * RZ() * 1.02; }
+  function spot(q) { const a = [2.8, -2.3, .55][q.i] + rnd(-.15, .15); q.hx = X + sin(a) * RX() * 1.02; q.hz = Z + cos(a) * RZ() * 1.02; }
   function clean() {
     for (const q of [...A, hog]) if (q) { q.tag?.remove(); q.b.m.removeFromParent(); c.free(q.b.m); } A = []; hog = null; if (G) { for (const m of ims) m?.dispose(); for (const s of streaks) s.material.dispose(); G.removeFromParent(); } G = ims = F = mound = rakeM = stump = whirl = wind = up = rk = null; streaks = []; hid = []; heapL = []; hat = []; kit.shut(); document.body.classList.remove('inderby', 'inleaf', 'lside'); hero.y = 0; hero.cheer = 0; if (hero.m) { hero.m.g.rotation.x = hero.m.g.rotation.z = 0; hero.m.g.scale.setScalar(1.2); hero.m.g.visible = true; } if (sign) sign.visible = true; if (c.flags) c.flags.visible = true;
   }
