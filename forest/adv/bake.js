@@ -4,8 +4,8 @@ import { THREE, Clay, SHAPES, MAT, mesh, rnd, pick, clamp, mix, ease, shuffle, R
 import { Dough, Loaf, breadMat, sized } from './dough.js';
 import { sky, isle, puffG, far, CM, prop, shopShip, sunny, faceOf, sprinkG } from './bakeart.js';
 import { SITES, KINDS } from './bakefolk.js';
+import { TASTE, packLoaf, keepLoaf, loafRow } from '../bread.js';
 const PI = Math.PI, S = Math.sin, C = Math.cos, hyp = Math.hypot, AMOUNT = 8, smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, PETS = ['rabbit', 'fox', 'hedgehog', 'puppy', 'hamster', 'penguin', 'sheep', 'squirrel', 'cat', 'bear'];
-export const TASTE = [['우유', '#fff1d6'], ['딸기', '#ffc2d2'], ['초코', '#bd8761'], ['민트', '#bfeed3'], ['소다', '#bbe0fb']];
 const HAND = '<svg viewBox="0 0 24 24" width="54" height="54"><path d="M9 12.2V4.6a2 2 0 0 1 4 0v5.2l5.2 1.3a2.6 2.6 0 0 1 1.9 2.9l-.7 4.4a3.2 3.2 0 0 1-3.2 2.7h-4.9a3.2 3.2 0 0 1-2.6-1.3L4.9 15.300a1.700 1.700 0 0 1 2.600-2.200z" fill="#fff" stroke="#4a3540" stroke-width="1.500" stroke-linejoin="round"/></svg>';
 
 export default function start(c) {
@@ -80,12 +80,12 @@ export default function start(c) {
   }
   // 다 쓴 빵은 작아져서 빵집 배에 오른다
   function small() { const G = w.loaf.g, v = w.loaf.v, n = G.drawRange.count, q = new THREE.BufferGeometry(), m = w.m0, b = w.D.box(), s = 1.25 / Math.max(b.w, b.h); for (const [a, z] of [['position', 3], ['normal', 3], ['aE', 1]]) q.setAttribute(a, new THREE.BufferAttribute(G.attributes[a].array.slice(0, v * z), z)); q.setIndex(new THREE.BufferAttribute(G.index.array.slice(0, n), 1)); const mat = breadMat(TASTE[taste][1]); mat.userData.uBake.value = Math.min(bv, 1.3); mat.userData.uGold.value = w.gold ? .4 : 0; const me = own(new THREE.Mesh(q, mat)); me.position.set(-m.x, -b.y0, 0); me.castShadow = true; const g = new THREE.Group(), f = faceOf(c); g.add(me, f.g); f.g.visible = true; f.g.position.copy(face.g.position); f.g.position.y += m.y - b.y0; f.g.scale.copy(face.g.scale); g.scale.setScalar(.001); ship.add(g); return { g, f, s, t: 0, i: crew.length }; }
-  function save() { }
+  const mine = []; function save() { const o = packLoaf(w.D, taste, bv, w.gold); mine.push(o); c.keep('loaves', keepLoaf(c.keep('loaves'), o)); }
   const num = () => c.num(`${c.icon('snack')}<b>${done + (ph === 'joy' ? 1 : 0)}</b>/${N}`);
   function next() {
     done++; site.end?.(); old?.g && c.clear([old.g]); old = w; k++; label(''); show(say, false); face.g.visible = false; c.g.add(face.g); w.ride = 0; if (site.glide) { wingUp(); return; } if (k < N) make(k); else w = site = null; to('fly');
   }
-  function fin() { const s = fails <= Math.max(1, N - 3) ? 3 : fails <= N ? 2 : 1; c.finish(s, tr('빵 {0}개를 구웠어요!', N) + (gold ? '<br>' + tr('황금빵은 {0}개!', gold) : '')); }
+  function fin() { const s = fails <= Math.max(1, N - 3) ? 3 : fails <= N ? 2 : 1; c.finish(s, tr('빵 {0}개를 구웠어요!', N) + (gold ? '<br>' + tr('황금빵은 {0}개!', gold) : '') + loafRow(mine)); }
 
   /* ---------- 빵 날개를 타고 날기 ---------- */
   function wingUp() { gl = { x: 0, y: w.b.y, v: 0, want: 3, T: 0, w: old, n: 0 }; const len = XS[k] - XS[k - 1] - 9; for (let i = 0; i < 26; i++) { const u = i / 25, x = 5 + u * (len - 8); ST.add(old.X + x, 3 + S(x * .32 + 1) * 2.7, 0); } gl.puffs = Array.from({ length: 6 }, (_, i) => { const x = 9 + i * (len - 14) / 5, m = mesh(c.G3('bkskiff'), CM); m.position.set(x, 3 + S(x * .32 + 1 + PI) * 2.4, 0); m.scale.setScalar(.8); old.g.add(m); return { m, on: true }; }); w.B.add(face.g); face.g.visible = true; to('glide'); c.hint(tr('위아래로 끌어서 별을 모아요!'), 3); }

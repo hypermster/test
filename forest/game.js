@@ -10,6 +10,7 @@ import { META, KINDS, PALN, defCol } from './shop/index.js';
 import { skin, furnish, litter, prints, near } from './lands.js';
 import { WEAR, adorn, holdPose, wearMesh } from './wear.js';
 import { makeAlbum } from './album.js';
+import { loaves, loafRow } from './bread.js';
 import { BUGS, PLACES, PRIZES, bugMesh, found, makeBugs } from './bugs.js';
 import { land, turf, graze, thin } from './lush.js';
 import { PETS, petIds, petItem, hasPet, dressPet } from './pets.js';
@@ -540,7 +541,7 @@ function duoResults() {
 }
 function advCard(id) {
   const M = ADV[id], R = advOf(id); sfx.pop();
-  modal(`<h2>${M.name}</h2>${id === today() && S.day !== dayKey() ? `<p class="day">${tr('오늘의 모험! 별 두 배')}</p>` : ''}<p>${M.how}</p><div class="lvs">${[1, 2, 3].map(l => `<button class="btn ${l === R.lv ? '' : 'soft'}" data-k="${l}" ${l > R.lv ? 'disabled' : ''}>${tr(['쉬움', '보통', '어려움'][l - 1])}<span>${[1, 2, 3].map(k => icon('star', k <= R.s[l - 1] ? 'on' : '')).join('')}</span></button>`).join('')}</div>${S.gift[id] ? '' : `<p class="gift"><img alt="" src="${thumb('d', M.gift)}">${eul(tt`별 셋을 모으면 「${DECOS[M.gift][0]}」을 드려요`)}</p>`}${id === 'sea' ? PH.teaser() : ''}${M.duo ? `<button class="btn sun" data-k="duo">${tr('한 화면에서 둘이 하기')}</button>` : ''}<button class="btn soft" data-k="x">${tr('다음에 할래요')}</button>`, k => { if (k === 'pho') { dexTab = 'pho'; openSheet('dex'); } else if (k === 'duo') duoCard(id); else if (k !== 'x') go(() => { closeSheet(); $('home').hidden = true; return startAdv(id, +k); }, id); });
+  modal(`<h2>${M.name}</h2>${id === today() && S.day !== dayKey() ? `<p class="day">${tr('오늘의 모험! 별 두 배')}</p>` : ''}<p>${M.how}</p><div class="lvs">${[1, 2, 3].map(l => `<button class="btn ${l === R.lv ? '' : 'soft'}" data-k="${l}" ${l > R.lv ? 'disabled' : ''}>${tr(['쉬움', '보통', '어려움'][l - 1])}<span>${[1, 2, 3].map(k => icon('star', k <= R.s[l - 1] ? 'on' : '')).join('')}</span></button>`).join('')}</div>${S.gift[id] ? '' : `<p class="gift"><img alt="" src="${thumb('d', M.gift)}">${eul(tt`별 셋을 모으면 「${DECOS[M.gift][0]}」을 드려요`)}</p>`}${id === 'sea' ? PH.teaser() : ''}${id === 'bake' ? loafRow(loaves(S)) : ''}${M.duo ? `<button class="btn sun" data-k="duo">${tr('한 화면에서 둘이 하기')}</button>` : ''}<button class="btn soft" data-k="x">${tr('다음에 할래요')}</button>`, k => { if (k === 'pho') { dexTab = 'pho'; openSheet('dex'); } else if (k === 'duo') duoCard(id); else if (k !== 'x') go(() => { closeSheet(); $('home').hidden = true; return startAdv(id, +k); }, id); });
 }
 
 /* ---------- 이야기책 ---------- */
