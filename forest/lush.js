@@ -28,7 +28,7 @@ mat.onBeforeCompile = sh => {
     float room=texture2D(uMask,uvq).r*(1.-smoothstep(.4,.5,max(far.x,far.y)))*step(.0,.5-max(abs(uvq.x-.5),abs(uvq.y-.5)));
     float y=position.y,alive=lifeAt(q+vec2(sin(q.y*.9),cos(q.x*.9))*.5),wave=sin(uTime*1.4-q.x*.38-q.y*.24)*.5+sin(uTime*2.6+q.x*.9-q.y*.7+luck.y*3.)*.3,big=.5+.5*sin(q.x*.83+sin(q.y*.61)*2.)*sin(q.y*.77+1.);
     float hh=blade.z*uTall*(.7+.55*big)*(.35+.65*room)*mix(.5,1.,alive);vec2 lean=vec2(blade.w*.6+.22*wave+.12,.1*wave+.12);
-    for(int i=0;i<${PUSH};i++){vec3 u=uPush[i];if(u.z>0.){vec2 d=q-u.xy;float k=1.-smoothstep(0.,u.z,length(d));lean+=normalize(d+.001)*k*1.5;hh*=1.-.6*k;}}
+    for(int i=0;i<${PUSH};i++){vec3 u=uPush[i];if(u.z>0.){vec2 d=q-u.xy;float k=1.-smoothstep(0.,u.z,length(d));lean+=normalize(d+.001)*k*1.5;hh*=1.-.6*k;if(u.z>1.5)hh*=smoothstep(u.z*.66,u.z,length(d));}}
     vec3 transformed=step(luck.x+.12,room)*vec3(position.x*(1.-y),y*hh,position.z*(1.-y));transformed+=vec3(q.x+lean.x*y*hh,0.,q.y+lean.y*y*hh);
     vTone=texture2D(uMap,uvq).rgb*(mix(.62,1.2,y)+(luck.y-.5)*.2+wave*.05*y);vTone.r*=1.+y*.06;float gray=dot(vTone,vec3(.3,.5,.2));vTone=mix(mix(vec3(gray),uWither*(.35+gray),.6),vTone,alive)+alive*(1.-alive)*1.5*vec3(1.,.8,.4);
     vLW=transformed;`);
