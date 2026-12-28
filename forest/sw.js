@@ -1,12 +1,12 @@
 // Offline support for 숲속 마을 구조대. The page and its scripts are fetched network-first so updates
 // arrive as soon as you are online; everything else is served from the cache.
-const CACHE = 'forest-v43';
+const CACHE = 'forest-v44';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'manifest.en.webmanifest', 'manifest.es.webmanifest', 'manifest.ja.webmanifest', 'manifest.pt.webmanifest', 'manifest.de.webmanifest', 'manifest.fr.webmanifest', 'manifest.zh.webmanifest', 'fonts/jua.woff2', 'fonts/ko.woff2', 'fonts/fredoka.woff2', 'fonts/ja.woff2', 'fonts/zh.woff2', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'game.js', 'dare.js', 'daily.js', 'album.js', 'bread.js', 'models.js', 'lands.js', 'pets.js', 'toys.js', 'secrets.js', 'lush.js', 'rig.js', 'coat.js', 'chars.js', 'puzzles.js', 'sound.js', 'music/band.js', 'music/songs.js', 'music/shelf.js', 'lang.js', 'lang/en.js', 'lang/es.js', 'lang/ja.js', 'lang/pt.js', 'lang/de.js', 'lang/fr.js', 'lang/zh.js', 'decos.js', 'lost.js', 'adv.js', 'adv/kit.js', 'village.js', 'house.js', 'rooms.js', 'tale.js', 'bugs.js', 'wear.js', ...'base plants things town ground index indoor food big'.split(' ').map(n => `shop/${n}.js`), 'vendor/three.module.min.js', 'assets/closet.webp',
   ...'jump sled fly night maze shop song dig bath train golf cake fish snow star kart pop still room splash paint floe whale coaster case show puppet balloon sea crayon bean bake mole cans claw'.split(' ').flatMap(n => [`adv/${n}.js`, `assets/adv_${n}.jpg`]),
   'assets/adv_airmail.jpg', 'assets/adv_doodle.jpg', 'vendor/planck.min.js',
   ...'run climb stack duo tale shadows stage puppets aloft reef seafolk deepfolk doodle pages easel yard yardmap yardfolk booth dough bakeart bakefolk'.split(' ').map(n => `adv/${n}.js`),
-  ...'art town lake fish farm fair todo plush stage gems mate party partyart derby derbyart'.split(' ').map(n => `town/${n}.js`),
+  ...'art town lake fish farm fair todo plush stage gems mate party partyart derby derbyart season seasonart fest snow'.split(' ').map(n => `town/${n}.js`),
   ...'shape houses rides trails gear packs pay stand shop index'.split(' ').map(n => `style/${n}.js`),
   ...['home', 0, 1, 2, 3, 4].map(n => `assets/go_${n}.jpg`), ...[1, 2, 3, 4, 5, 6].map(n => `assets/tale_${n}.jpg`),
   ...'bear cat cloud_bad cloud_good deer duck fox h_bag h_bee h_beret h_bob h_bun h_bunny h_butterfly h_cape h_crown h_curl h_fairy h_gown h_hanbok h_long h_overall h_pony h_rain h_ribbon h_straw h_wizard h_wreath hamster hedgehog penguin puppy rabbit seal sheep squirrel tree turtle unicorn'.split(' ').map(n => `bodies/${n}.js`),

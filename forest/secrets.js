@@ -9,7 +9,7 @@ import { darkness, over } from './adv/kit.js';
 import { land } from './lush.js';
 import { tr } from './lang.js';
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), { sin, cos, PI, hypot, abs } = Math;
-const RAIN = ['#ff7f8f', '#ffb35a', '#ffe06a', '#8fdc7a', '#7fc4f5', '#b998f2'], LEAF = { cherry: ['#ffb0ca', '#ffd0e0', '#ff9dbd'], green: ['#7cc668', '#a4e08a', '#5faf50'], maple: ['#f58a45', '#ffb04d', '#e86a3a'] };
+const RAIN = ['#ff7f8f', '#ffb35a', '#ffe06a', '#8fdc7a', '#7fc4f5', '#b998f2'], LEAF = { cherry: ['#ffb0ca', '#ffd0e0', '#ff9dbd'], green: ['#7cc668', '#a4e08a', '#5faf50'], maple: ['#f58a45', '#ffb04d', '#e86a3a'], bloom: ['#ffffff', '#ffe3ee', '#ffd0e0'], fruit: ['#7cc668', '#a4e08a', '#ffa53c'], redmaple: ['#e55d48', '#f58a45', '#ff8a6a'], gold: ['#ffd24a', '#ffc04a', '#ffe58a'], pine: ['#ffffff', '#e4f0fc', '#7fae8a'] };
 
 /* 이름: [무리, 제목, 귀띔, 찾는 법] */
 export const SECRETS = {
