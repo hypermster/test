@@ -2,7 +2,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import { tex, worn } from './coat.js';
 
-const K = .0011855;      // 그림 한 점이 주인공 몸에서 차지하는 길이
 /* at = 그림판에서의 자리, box = 몸에서의 자리 [안쪽, 바깥쪽, 위, 아래], back = 뒤로 젖힌 정도, twist = 위아래 날개가 벌어진 정도, bow = 볼록한 정도, thick = 도톰한 정도 (fat = 자리마다의 두께), z = 등에서 떨어진 거리 */
 export const WINGS = {
   butterfly: { fat: '000000000000000000000000000000000001356400000000000000468999720000000000157999999610000000025799999998500000000589999999997200000026999999999984000000269999999999961000000699999999999960000004899999999999850000016999999999999730000048999999999998500000059999999999974000000069999999965300000000069999999852000000000048999999998500000000005899999999720000000000589999999610000000000279999998500000000000058999995000000000000037999984000000000000003565447300000000000000000002630000000000000000000000000000000000000000000000000', at: [2, 8, 372, 750], box: [.019, .607, 1.336, .1505], back: .42, bow: .08, twist: .34, thick: .02, z: -.03 },
@@ -21,12 +20,16 @@ function geo(k, s) {
   })();
 }
 const trunk = Clay => geos.trunk ??= new Clay().add('ball', '#b7a7e0', [0, 0, 0], [.036, .125, .034]).add('ball', '#b7a7e0', [0, .115, -.004], [.034, .036, .034]).add('ball', '#cdbff0', [0, .02, -.012], [.024, .1, .028]).add('ball', '#d6caf5', [0, .12, -.014], [.022, .024, .026]).build();
+/* 새로 만든 등 장식은 backs.js가 여기에 넣어 둔다 (서로 부르며 꼬이지 않게) */
+export const MORE = {};
 export function wings(m, L, Clay) {
-  const k = L.back, w = WINGS[k], pull = L.hair === 'long' ? .62 : .42, fit = m.userData.coat?.fit; if (!w || !fit) return; const B = m.bones, all = [], eye = new THREE.Vector3(), inv = new THREE.Matrix4();
-  const M = worn(fit, 0, new THREE.MeshBasicMaterial({ map: tex('wings'), toneMapped: false, side: THREE.DoubleSide, alphaTest: .5, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }));
-  const on = (g, mat, bone) => { const o = new THREE.Mesh(g, mat); o.userData.worn = true; o.frustumCulled = false; o.castShadow = true; o.onBeforeRender = (r, s, cam) => { eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(m.matrixWorld).invert()); mat.userData.near(Math.max(0, -eye.z / Math.hypot(eye.x, eye.z)) * pull); mat.userData.aim(cam); };      // 뒤에서 볼 때는 그림처럼 머리카락과 치마보다 앞에 보인다
-    B[bone].add(o); all.push(o); return o; };
-  on(geo(k, 1), M, 'wingL'); on(geo(k, -1), M, 'wingR');
-  if (k === 'butterfly') { const o = on(trunk(Clay), worn(fit, .01, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })), 'chest'), a = B.chest.userData.at; o.position.set(-a.x, .725 - a.y, -.19 - a.z); }
-  const C = m.userData.coat, t0 = C.tint; C.tint = c => { t0(c); M.color.set(c); }; return all;
+  const k = L.back, fit = m.userData.coat?.fit; if (!(WINGS[k] || MORE[k]) || !fit) return; const pull = L.hair === 'long' ? .62 : .42, B = m.bones, eye = new THREE.Vector3(), inv = new THREE.Matrix4(), mats = [];
+  const paint = (o, near = 0) => { const M = worn(fit, near, new THREE.MeshBasicMaterial({ toneMapped: false, ...o })); mats.push(M); return M; };
+  const on = (g, mat, bone, tick) => { const o = new THREE.Mesh(g, mat); o.userData.worn = true; o.frustumCulled = false; o.castShadow = true; o.onBeforeRender = (r, s, cam) => { eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(m.matrixWorld).invert()); mat.userData.near(Math.max(0, -eye.z / Math.hypot(eye.x, eye.z)) * pull); mat.userData.aim(cam); tick?.(o); };      // 뒤에서 볼 때는 그림처럼 머리카락과 치마보다 앞에 보인다
+    B[bone].add(o); return o; }, off = (o, x, y, z, bone = 'chest') => { const a = B[bone].userData.at; o.position.set(x - a.x, y - a.y, z - a.z); return o; };
+  if (MORE[k]) MORE[k]({ L, on, off, paint, B }); else {
+    const M = paint({ map: tex('wings'), side: THREE.DoubleSide, alphaTest: .5, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }); on(geo(k, 1), M, 'wingL'); on(geo(k, -1), M, 'wingR');
+    if (k === 'butterfly') off(on(trunk(Clay), paint({ vertexColors: true }, .01), 'chest'), 0, .725, -.19);
+  }
+  const C = m.userData.coat, t0 = C.tint; C.tint = c => { t0(c); for (const M of mats) M.color.set(c); };
 }

@@ -112,16 +112,16 @@ export function wear(m, keys, o = {}) {
   const L = C.map(([c, k]) => { const d = o.dye?.(k), cut = o.cut?.(k) || 0, bias = /^hero_back/.test(k) ? [.3, -.1] : /^hero_hat/.test(k) ? [.55, .2] : k === 'hero_hair_long' ? [.42, 0] : 0, own = bias && one(0), set = u => { if (bias) u = { ...u, uBack: own }; const M = mat({ map: tex(c.i), alphaTest: .5, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }, d ? { ...u, uRef: one(d.ref), uTo: one(d.to), uDye: one(d.on) } : u, { dye: d, life: o.life, cut }), s = new THREE.SkinnedMesh(c.V[0].g[crown], M); mats.push(M); s.bind(m.skeleton, m.bindMatrix); s.boundingSphere = m.boundingSphere || m.geometry.boundingSphere; s.castShadow = false; m.add(s); return s; }; const q = { c, bias, own, map: pair(c), a: set(U), b: set(O) }; q.b.visible = false; return q; });
   const put = (q, which, i) => { q[which].geometry = q.c.V[q.map[i]].g[crown]; }, st = { v: 0, next: 0, old: -1, f: 1, t: -1, frame: -1 }, p = new THREE.Vector3(), inv = new THREE.Matrix4(), wrap = x => Math.atan2(Math.sin(x), Math.cos(x));
   const eye = cam => p.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(m.matrixWorld).invert());
-  const aim = (cam, frame) => {
-    if (st.frame === frame && frame !== undefined) return; st.frame = frame; eye(cam); const a = Math.atan2(p.x, p.z), el = Math.atan2(p.y - mid, Math.hypot(p.x, p.z)), turn = v => wrap(a - v.a) * (1 - (o.pull ?? look.pull)); st.v = st.next;
-    const now = performance.now() / 1000, dt = Math.min(.1, Math.max(0, now - (st.t < 0 ? now : st.t))); st.t = now; const v = V0[st.v]; U.uYaw.value = B.uYaw.value = turn(v); U.uTilt.value = O.uTilt.value = B.uTilt.value = Math.max(0, el - v.e); trim(v);
+  const fit = { m, uYaw: U.uYaw, uTilt: U.uTilt, lift: 1, get back() { return LIFT * Z * fit.lift; } }, aim = (cam, frame) => {
+    if (st.frame === frame && frame !== undefined) return; st.frame = frame; eye(cam); U.uBack.value = -fit.back; B.uBack.value = (o.back ?? .15) * Z - fit.back; const a = Math.atan2(p.x, p.z), el = Math.atan2(p.y - mid, Math.hypot(p.x, p.z)), turn = v => wrap(a - v.a) * (1 - (o.pull ?? look.pull)); st.v = st.next;
+    const now = performance.now() / 1000, dt = Math.min(.1, Math.max(0, now - (st.t < 0 ? now : st.t))); st.t = now; const v = V0[st.v]; U.uYaw.value = B.uYaw.value = turn(v); U.uTilt.value = O.uTilt.value = B.uTilt.value = Math.max(0, el - v.e) * fit.lift; trim(v);
     if (st.old >= 0) { st.f = Math.min(1, st.f + dt / .14); U.uFade.value = st.f; O.uFade.value = st.f - 1; O.uYaw.value = turn(V0[st.old]); if (st.f >= 1) { st.old = -1; U.uFade.value = 1; for (const q of L) q.b.visible = false; } }
-    const c = Math.cos(a); for (const q of L) if (q.bias) q.own.value = -(LIFT + (c < 0 ? -c * q.bias[0] : c * q.bias[1])) * Z;       // 등에 멘 것은 뒤에서 볼 때, 모자는 늘 머리보다 앞에 보이게
+    const c = Math.cos(a); for (const q of L) if (q.bias) q.own.value = -(LIFT + (c < 0 ? -c * q.bias[0] : c * q.bias[1])) * Z * fit.lift;       // 등에 멘 것은 뒤에서 볼 때, 모자는 늘 머리보다 앞에 보이게
     const n = near(V0, a, st.v, U.uMove.value); if (n !== st.v) { st.next = n; st.old = st.v; st.f = 0; for (const q of L) { put(q, 'b', st.v); q.b.visible = true; put(q, 'a', n); } }
   };
   const all = [m, ...L.flatMap(q => [q.a, q.b])]; for (const s of all) { const f = s === m ? m.onBeforeRender : null; s.onBeforeRender = (r, sc, cam, ...z) => { aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
   m.userData.coat = {
-    all, z: Z, fit: { m, uYaw: U.uYaw, uTilt: U.uTilt, back: LIFT * Z }, tint: c => tint.value.set(c), move: v => U.uMove.value = v ? 1 : 0, dispose: () => mats.forEach(q => q.dispose()),
+    all, z: Z, fit, tint: c => tint.value.set(c), move: v => U.uMove.value = v ? 1 : 0, dispose: () => mats.forEach(q => q.dispose()),
     snap(cam) { cam.updateMatrixWorld(); m.updateWorldMatrix(true, false); eye(cam); st.v = st.next = near(V0, Math.atan2(p.x, p.z), -1); st.old = -1; st.f = 1; U.uFade.value = 1; for (const q of L) { put(q, 'a', st.v); q.b.visible = false; } aim(cam); },
     swapTo(k) { const c = coat(k), q = L[0], a = V0[st.next].a; if (!c) return; V0 = q.c.V !== c.V ? c.V : V0; q.c = c; q.map = V0.map((_, i) => i); q.a.material.map = q.b.material.map = tex(c.i); st.v = st.next = near(V0, a, -1); st.old = -1; st.f = 1; U.uFade.value = 1; q.b.visible = false; put(q, 'a', st.next); },
   };
@@ -133,15 +133,15 @@ function spin(m, keys, o) {
   const C = keys.map(turn), Z = C[0].z, tint = one(new THREE.Color('#fff')), p = new THREE.Vector3(), inv = new THREE.Matrix4(), st = { frame: -1 }, keep = one(1), limbs = m.skeleton.bones.filter(b => /^(arm|leg)[LR]$/.test(b.name)), mats = [m.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })];       // 받침 몸은 그림자만 드리운다
   const L = C.map((c, j) => { const k = keys[j], d = o.dye?.(k), put = o.put?.[k]?.how, bias = put && o.put[k].near, U = { uYaw: one(0), uTilt: one(0), uBack: one(-LIFT * Z), uMove: one(0), uTint: tint, uMix: one(0), uKeep: o.put?.[k]?.bare ? one(0) : keep, uRow: one(c.l) }; if (d) Object.assign(U, { uRef: one(d.ref), uTo: one(d.to), uDye: one(d.on) }); if (put) Object.assign(U, { uSize: one(new THREE.Vector3(put[0], put[1], put[2])), uPut: one(new THREE.Vector3(0, put[3], put[4])) }); const M = spinMat(tex(c.i), U, !!d, o.cut?.(k) || 0, CLS(k), !!c.thin, !!put, o.low && LOW[k.split(':hair_')[1]], /base$|hat_(ribbon|bunny|tiara|wreath)$|antenna$/.test(k)), s = new THREE.SkinnedMesh(c.G[0], M); mats.push(M); s.bind(m.skeleton, m.bindMatrix); s.boundingSphere = m.boundingSphere || m.geometry.boundingSphere; s.castShadow = false; m.add(s); return { c, s, U, bias, i: 0 }; });
   const eye = cam => p.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(m.matrixWorld).invert()), seg = (V, a) => { let b = V.length - 1; for (let i = 0; i < V.length; i++) if (V[i].a <= a) b = i; return b; };
-  const aim = (cam, frame, now) => {
+  const fit = { m, uYaw: L[0].U.uYaw, uTilt: L[0].U.uTilt, lift: 1, get back() { return LIFT * Z * fit.lift; } }, aim = (cam, frame, now) => {
     if (st.frame === frame && frame !== undefined) return; st.frame = frame; eye(cam); const a = Math.atan2(p.x, p.z), el = Math.atan2(p.y - Z / 2, Math.hypot(p.x, p.z)), c = Math.cos(a); let mv = 0; for (const b of limbs) mv = Math.max(mv, Math.abs(b.rotation.x), Math.abs(b.rotation.y), Math.abs(b.rotation.z)); mv = Math.max(0, Math.min(1, (mv - .06) / .24)); keep.value = 1 - mv * mv * (3 - 2 * mv);
     for (const q of L) {
       const V = q.c.V, n = seg(V, a), i = now ? n : q.i, A = V[i], B = V[(i + 1) % V.length], gap = (B.a - A.a + 6.28319) % 6.28319; let t = wrap(a - A.a - gap / 2) / gap + .5; t = Math.max(0, Math.min(1, t)); t *= t * (3 - 2 * t); if (q.c.thin) t *= t * (3 - 2 * t);      // 옆 칸으로 넘어가는 순간에는 둘 다 같은 그림이라 표가 나지 않는다
-      q.U.uMix.value = t; q.U.uTilt.value = Math.max(0, el - A.e * (1 - t) - B.e * t); if (q.bias) q.U.uBack.value = -(LIFT + q.bias[2] + (c < 0 ? -c * q.bias[0] : c * q.bias[1])) * Z; q.i = n; q.s.geometry = q.c.G[n];
+      q.U.uMix.value = t; q.U.uTilt.value = Math.max(0, el - A.e * (1 - t) - B.e * t) * fit.lift; q.U.uBack.value = q.bias ? -(LIFT + q.bias[2] + (c < 0 ? -c * q.bias[0] : c * q.bias[1])) * Z * fit.lift : -fit.back; q.i = n; q.s.geometry = q.c.G[n];
     }
   };
   const all = [m, ...L.map(q => q.s)]; for (const s of all) { const f = s === m ? m.onBeforeRender : null; s.onBeforeRender = (r, sc, cam, ...z) => { aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
-  m.userData.coat = { all, z: Z, fit: { m, uYaw: L[0].U.uYaw, uTilt: L[0].U.uTilt, back: LIFT * Z }, tint: c => tint.value.set(c), move() { }, dispose: () => mats.forEach(q => q.dispose()), snap(cam) { cam.updateMatrixWorld(); m.updateWorldMatrix(true, false); aim(cam, undefined, true); }, spin: true };
+  m.userData.coat = { all, z: Z, fit, tint: c => tint.value.set(c), move() { }, dispose: () => mats.forEach(q => q.dispose()), snap(cam) { cam.updateMatrixWorld(); m.updateWorldMatrix(true, false); aim(cam, undefined, true); }, spin: true };
   return m;
 }
 // 몸에 다는 물건의 재질: 껍질과 똑같이 눕히고 돌려서 그림 겉면에 딱 붙어 보이게 한다
@@ -152,6 +152,6 @@ export function worn(fit, near = .05, M = new THREE.MeshLambertMaterial({ vertex
   vec4 mvPosition = uHero * h_, cp_ = projectionMatrix * vec4( mvPosition.xy, mvPosition.z - uBack, 1. ), o_ = uHero * vec4( 0., 0., 0., 1. );
   { vec2 d_ = mvPosition.yz - o_.yz; float c_ = cos( uTilt ), s_ = sin( uTilt ); mvPosition.yz = o_.yz + vec2( d_.x * c_ + d_.y * s_, d_.y * c_ - d_.x * s_ ); }
   gl_Position = projectionMatrix * mvPosition; gl_Position.z = cp_.z / cp_.w * gl_Position.w;`); };
-  M.customProgramCacheKey = () => 'worn'; M.userData.aim = cam => { U.uHero.value.multiplyMatrices(cam.matrixWorldInverse, fit.m.matrixWorld); U.uInv.value.copy(U.uHero.value).invert(); }; M.userData.near = v => U.uBack.value = -fit.back - v; return M;
+  M.customProgramCacheKey = () => 'worn'; M.userData.aim = cam => { U.uBack.value = -fit.back - near * fit.lift; U.uHero.value.multiplyMatrices(cam.matrixWorldInverse, fit.m.matrixWorld); U.uInv.value.copy(U.uHero.value).invert(); }; M.userData.near = v => near = v; return M;
 }
 export const snap = (o, cam) => o.traverse(q => q.userData.coat?.snap(cam));

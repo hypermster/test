@@ -82,6 +82,9 @@ export function poseHero(m, t, speed, throwT = 0, cheer = 0) {
   set('skirt', w * .05 + id * .3, s * .05 * w, S(ph + .5) * .035 * w); set('cape', .04 + w * (.42 + S(t * 13) * .08) + Math.max(0, -lift) + id, 0, h * .5); const f = S(t * (w > .3 || cheer ? 14 : 5)) * (w > .3 || cheer ? .35 : .16); set('wingL', 0, .22 + f, 0); set('wingR', 0, -.22 - f, 0);
 }
 
+/* 서 있으면 발바닥이 땅에 닿게 올린다. 앉거나 눕거나 탈 때는 엉덩이 높이로 맞춰 두었으니 그대로 둔다 */
+export function soles(m) { const b = m.b, sit = Math.max(Math.min(1, Math.max(0, Math.min(-b.legL.rotation.x, -b.legR.rotation.x) / .85)), Math.min(1, Math.abs(m.g.rotation.x) / .5)); m.g.position.y += .138 * m.g.scale.y * (1 - sit); }
+
 /* 주인공이 입을 그림 고르기: 그려 준 그림과 똑같이 입었으면 그 그림을 통째로, 섞어 입었으면 그림마다 필요한 조각만 가져온다 */
 export const PIC = { bag: 'h_bag', cape: 'h_cape', bee: 'h_bee', butterfly: 'h_butterfly', long: 'h_long', pony: 'h_pony', bob: 'h_bob', bun: 'h_bun', curl: 'h_curl', ribbon: 'h_ribbon', straw: 'h_straw', beret: 'h_beret', bunny: 'h_bunny', wreath: 'h_wreath', wizard: 'h_wizard', crown: 'h_crown', fairy: 'h_fairy', gown: 'h_gown', overall: 'h_overall', hanbok: 'h_hanbok', rain: 'h_rain' };
 /* 섞어 입기: 몸은 그림 하나(main)를 통째로 쓰고, 머리·모자·등에 멘 것은 다른 그림에서 빌려 와 그 몸에 맞춘다.
@@ -96,9 +99,9 @@ const BAND = { ribbon: { bob: [1.09, 1.013, 1.003, .08, .028], long: [1.065, 1.0
   bee: { bob: [1.005, 1.008, 1.001, .038, .009], long: [.965, 1.005, 1.001, .009, .009], pony: [.967, 1.006, 1.001, .017, .008], bun: [.972, 1.004, 1.001, .019, .008], curl: [.872, 1.011, 1.001, -.023, .005], overall: [1.042, 1.002, 1.001, .028, .005], hanbok: [.991, .997, 1, -.013, .001], gown: [1.012, .993, 1, -.023, -.002], fairy: [.985, .993, 1, -.005, .001], hero: [.909, 1.002, 1, .011, .008] } };
 const BRIM = { straw: [1.293, .25], wizard: [1.31, .218], beret: [1.487, .226] };
 /* 날개는 몸 그림에 넣지 않고 따로 단다 (wings.js). 꿀벌은 더듬이만 그림에서 가져온다 */
-const WING = /^(bee|butterfly)$/;
+const WING = /^(bee|butterfly)$/, OLD = /^(bag|cape|bee|butterfly)$/;      // 그림에 있던 네 가지. 나머지 등 장식은 backs.js가 몸에 따로 단다
 export function mixOf(L) {
-  const hat = L.hat || 'none', back = L.back || 'none', out = L.outfit || 'dress', hair = L.hair || 'twin', fly = WING.test(back), own = out === 'overall' && hair === 'bob', O = out !== 'dress' && PIC[out], H = hair !== 'twin' && !own && PIC[hair], A = hat !== 'none' && PIC[hat], B = back !== 'none' && !fly && PIC[back], main = O || H || A || 'hero';
+  const hat = L.hat || 'none', back = OLD.test(L.back) ? L.back : 'none', out = L.outfit || 'dress', hair = L.hair || 'twin', fly = WING.test(back), own = out === 'overall' && hair === 'bob', O = out !== 'dress' && PIC[out], H = hair !== 'twin' && !own && PIC[hair], A = hat !== 'none' && PIC[hat], B = back !== 'none' && !fly && PIC[back], main = O || H || A || 'hero';
   const hood = out === 'rain' && !A && hair === 'twin', S = H || (own || hood ? O : A || (out === 'overall' ? 'hero' : main)), feel = back === 'bee' && !A && !hood && PIC.bee, src = [...new Set([main, S, A, B, feel].filter(Boolean))];      // S = 머리카락을 가져올 그림
   return { main, base: S === 'hero', src: src.filter(k => k !== 'hero'), parts() {
     const R = [], all = l => Object.keys(TURNS).filter(k => l === 'hero' ? /^hero_/.test(k) : k.startsWith(l + ':')), nm = k => k.replace(/^hero_|^.*:/, ''), seat = l => BAND[l.slice(2)]?.[S.replace('h_', '')] || fitTo(l, S, 1), top = l => l === S ? head : head ? then(seat(l), head) : seat(l), head = S === main ? null : fitTo(S, main, 0), brim = A && S !== A && (hat !== 'beret' || hair === 'bun') && BRIM[hat], q = brim && top(A), hide = brim && [q[1] * (brim[0] - brim[1] * q[4] / q[2]) + q[3], brim[1] * q[1] / q[2]], take = (l, re, how, near, cut, bare) => { for (const k of all(l)) if (re.test(nm(k))) R.push([k, (how || cut || bare) && { how, near, cut, bare }]); };      // near = 깊이를 앞으로 당기는 정도 [뒤에서 볼 때, 앞에서 볼 때, 늘], cut = 모자 챙이 이루는 면 [높이, 기울기]. 그 위의 머리는 모자 속이라 그리지 않는다 ('head'·'body' = 머리만·몸만), bare = 머리핀을 뺐으니 핀이 그려진 겹은 쓰지 않는다
@@ -109,7 +112,7 @@ export function mixOf(L) {
 }
 export const files = L => { const P = heroParts(L); return P.look ? [P.look] : [...new Set(P.base.map(k => COATS[k]).filter(Array.isArray).map(c => c[0].split(':')[0]))]; };      // 이 차림에 필요한 파일
 export function heroParts(L) {
-  const hat = L.hat || 'none', back = L.back || 'none', out = L.outfit || 'dress', hair = L.hair || 'twin', fly = WING.test(back), odd = [hat, back].filter(x => x !== 'none' && x !== 'butterfly'); if (out !== 'dress') odd.push(out); if (hair !== 'twin' && !(out === 'overall' && hair === 'bob')) odd.push(hair);
+  const hat = L.hat || 'none', back = OLD.test(L.back) ? L.back : 'none', out = L.outfit || 'dress', hair = L.hair || 'twin', fly = WING.test(back), odd = [hat, back].filter(x => x !== 'none' && x !== 'butterfly'); if (out !== 'dress') odd.push(out); if (hair !== 'twin' && !(out === 'overall' && hair === 'bob')) odd.push(hair);
   if (!(out === 'overall' && hair === 'twin')) { if (!odd.length) return { plain: true, base: ['hero_base', 'hero_dress', 'hero_shoe_red', 'hero_hair_twin', 'hero_tie_bow'] }; if (odd.length === 1 && !/bee|bag|cape/.test(odd[0])) return { look: PIC[odd[0]] }; }
   const big = /straw|wizard|beret/.test(hat), hood = out === 'rain' && hat === 'none' && /twin|bob|long/.test(hair), K = ['base', out, 'hair_' + hair]; if (out === 'dress') K.push(/long|pony|bob|bun/.test(hair) || /ribbon|crown|wizard|straw/.test(hat) ? 'shoe_brown' : 'shoe_red');
   if (hair === 'twin') K.push(hood ? 'tie_knot' : 'tie_bow'); if (!hood && hat === 'none') { if (hair === 'pony') K.push('tie_pony'); if (hair === 'long') K.push('tie_side'); if (hair === 'bob') K.push('tie_one'); } if (hood) K.push('hood');

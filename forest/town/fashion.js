@@ -29,7 +29,7 @@ const TAG = {
 };
 /* 옷과 장식마다 어떤 갈래인지 */
 export const OF = {
-  outfit: { overall: 'garden trip', rain: 'rain', hanbok: 'party ribbon', fairy: 'flower magic', gown: 'royal party' }, hat: { ribbon: 'ribbon', straw: 'garden sea trip', beret: 'smart', bunny: 'animal', wreath: 'flower', wizard: 'magic star', crown: 'royal shiny' }, back: { bag: 'trip', cape: 'magic trip', bee: 'bug', butterfly: 'bug magic' },
+  outfit: { overall: 'garden trip', rain: 'rain', hanbok: 'party ribbon', fairy: 'flower magic', gown: 'royal party' }, hat: { ribbon: 'ribbon', straw: 'garden sea trip', beret: 'smart', bunny: 'animal', wreath: 'flower', wizard: 'magic star', crown: 'royal shiny' }, back: { bag: 'trip', cape: 'magic trip', bee: 'bug', butterfly: 'bug magic', leafy: 'garden', fairy: 'flower magic', hearty: 'heart', angel: 'royal magic', dfly: 'bug', dragon: 'animal magic', icy: 'winter shiny', rainy: 'rain magic', shell: 'sea animal', teddy: 'animal', loons: 'party', rocket: 'trip star' },
   face: { round: 'smart', blush: 'heart', square: 'smart', stars: 'star', nose: 'winter party', heart: 'heart', sun: 'sea', star: 'star party', whisk: 'animal', gog: 'sea rain', mono: 'smart', mask: 'party royal', snow: 'winter' },
   pin: { flower: 'flower', bow: 'ribbon', star: 'star', heart: 'heart', berry: 'food garden', daisy: 'flower', cherry: 'food', clover: 'garden', moon: 'night', candy: 'food', fly: 'bug', lady: 'bug', snow: 'winter', shell: 'sea', rose: 'flower royal', crown: 'royal', gem: 'shiny' },
   neck: { bead: 'shiny', bow: 'ribbon party', scarf: 'winter', acorn: 'garden', bell: 'sound', pearl: 'sea shiny', heart: 'heart', tie: 'smart', lei: 'flower sea', cam: 'trip', phone: 'sound', key: 'smart', medal: 'shiny', star: 'star night' },

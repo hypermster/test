@@ -5,7 +5,7 @@ import { worn, turning, eyeAt } from './coat.js';
 import { heroParts, mixOf } from './rig.js';
 import { PAL, up, dn, INK, GOLD, TAU } from './shop/base.js';
 const C = Math.cos, S = Math.sin, X = Math.PI / 2, RB = ['#ff7f7a', '#ffb04d', '#ffe27a', '#8fd68a', '#7fc8f0', '#b79af0'];
-export const WEAR = { face: {}, pin: {}, neck: {}, hand: {} };
+export const WEAR = { face: {}, pin: {}, neck: {}, hand: {}, back: {} };
 export const it = (slot, lv, id, name, price, fn, cols = PAL) => { WEAR[slot][id] = { name, price, lv, cols, fn }; };
 const ring = (r, t, n = 22) => new THREE.TorusGeometry(r, t, 6, n), arc = (r, t, a, n = 14) => new THREE.TorusGeometry(r, t, 6, n, a);
 

@@ -4,7 +4,7 @@ import { CHARS, COATS, TURNS } from './chars.js';
 import { geo, rigged, live, pose, heroParts, mixOf, poseHero } from './rig.js';
 import { wear, snap, ready, tex, turning, bring } from './coat.js';
 import { wings } from './wings.js';
-export { poseHero, snap, ready, tex }; export { clock, PIC, loaded, need, files } from './rig.js';
+export { poseHero, snap, ready, tex }; export { clock, PIC, loaded, need, files, soles } from './rig.js';
 
 /* ---------- 모양 합치기 ---------- */
 const prim = {
@@ -29,6 +29,9 @@ const FINE = {
 };
 let fine = 0; export const finely = (f, k = 1) => { const was = fine; fine = k; try { return f(); } finally { fine = was; } };       // k = 이만큼 더 가까이서 보는 물건
 const finer = (g, s) => { const L = FINE[g], z = /^(tube|cyl|disc|cone|taper|bell)$/.test(g) ? Math.max(s[0], s[2]) : Math.max(...s); if (L) for (const [k, q] of L) if (z * fine >= k) return q; return prim[g]; };
+/* 새로 빚은 모양을 적어 두었다가 다른 곳으로 떠날 때 그래픽 메모리에서 내린다. 다시 쓰는 모양은 그릴 때 저절로 다시 올라간다 */
+let born = typeof WeakRef === 'function' ? [] : null;
+export const flush = () => { if (born) for (const r of born.splice(0)) r.deref()?.dispose(); };
 export class Clay {
   constructor() { this.p = []; this.n = []; this.c = []; this.i = []; }
   // add('ball', 색, [위치], [크기] 또는 숫자, [회전])
@@ -89,7 +92,7 @@ export class Clay {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.setIndex(this.i); g.computeBoundingSphere(); if (this.core) g.userData.core = this.core; return g;
+    g.setIndex(this.i); g.computeBoundingSphere(); if (this.core) g.userData.core = this.core; if (born) { if (born.length > 4000) born = born.filter(r => r.deref()); born.push(new WeakRef(g)); } return g;
   }
 }
 // 그림자는 잎을 빼고 속 덩어리로만 만든다 (그리는 양이 절반)
