@@ -18,7 +18,7 @@ function blades(nx, nz, per) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('blade', new THREE.Float32BufferAttribute(B, 4)); g.setAttribute('luck', new THREE.Float32BufferAttribute(C, 2));
   g.setAttribute('cell', new THREE.InstancedBufferAttribute(new Float32Array(cells), 2)); g.setIndex(I); g.instanceCount = nx * nz; return g;
 }
-const mat = new THREE.MeshLambertMaterial();
+const mat = new THREE.MeshLambertMaterial(); mat.defines = { G_BLADE: '' };
 mat.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, life, U);
   sh.vertexShader = LIFE + `attribute vec4 blade;attribute vec2 cell;attribute vec2 luck;uniform sampler2D uMask;uniform sampler2D uMap;uniform float uLand;uniform float uTall;uniform vec2 uAt;uniform vec2 uField;uniform vec3 uPush[${PUSH}];uniform vec3 uWither;varying vec3 vTone;\n` + sh.vertexShader.replace('#include <begin_vertex>', `

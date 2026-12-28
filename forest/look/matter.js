@@ -1,0 +1,99 @@
+// 겉모습: 모든 물건의 재질(Lambert)에 한꺼번에 결, 노멀, 거칠기, 하늘 비침, 살결에 스미는 빛, 부드러운 그림자를 넣는다.
+// 모양을 만드는 곳은 하나도 고치지 않아도 된다: 빛깔을 보고 나무인지 돌인지 잎인지 알아챈다.
+import * as THREE from '../vendor/three.module.min.js';
+const same = v => (v.clone = () => v, v);               // 재질마다 베끼지 않고 하나를 같이 쓴다
+export const G = { gA: { value: same(new THREE.Vector4(1, 1, 0, 0)) }, gGrain: { value: null }, gSky: { value: null } };        // gA = 결의 세기, 하늘 비침, 눈, 때
+const TOP = `precision highp sampler2DArray;
+uniform mat3 normalMatrix;uniform vec4 gA;uniform sampler2DArray gGrain;uniform sampler2D gSky;varying vec3 vGp,vGn;
+float gRo=.6,gSp=.04,gThin=0.,gWax=.4,gCav=1.;vec3 gGloss=vec3(0.),gInk=vec3(.085,.03,.022);
+vec4 gTap(vec3 p,vec3 n,float k,out vec3 b){
+  vec3 w=abs(n)+1e-4;w*=w;w*=w;w/=w.x+w.y+w.z;vec3 dx=dFdx(p),dy=dFdy(p);vec4 s=vec4(0.),t;b=vec3(0.);
+  if(w.x>.04){t=textureGrad(gGrain,vec3(p.zy,k),dx.zy,dy.zy);s+=t*w.x;b+=vec3(0.,t.y-.5,t.x-.5)*w.x;}
+  if(w.y>.04){t=textureGrad(gGrain,vec3(p.zx,k),dx.zx,dy.zx);s+=t*w.y;b+=vec3(t.y-.5,0.,t.x-.5)*w.y;}
+  if(w.z>.04){t=textureGrad(gGrain,vec3(p.xy,k),dx.xy,dy.xy);s+=t*w.z;b+=vec3(t.x-.5,t.y-.5,0.)*w.z;}
+  return s/max(.05,step(.04,w.x)*w.x+step(.04,w.y)*w.y+step(.04,w.z)*w.z);}
+`;
+// 빛깔 → 겉면. k = 결, a = 울퉁불퉁, c = 얼룩, z = 결의 크기
+const FEEL = `if(gA.x>0.){
+  #if defined(G_BLADE)
+  gRo=.6;gThin=.8;gWax=.2;
+  #elif defined(G_WET)
+  gRo=.13;gSp=.05;gWax=0.;
+  #else
+  vec3 q=sqrt(max(diffuseColor.rgb,0.));float mx=max(q.r,max(q.g,q.b)),mn=min(q.r,min(q.g,q.b)),sat=(mx-mn)/(mx+.001),hue=(q.g-q.b)/(q.r-q.b+.001),k=0.,a=.5,c=.1,z=1.1,ro=1.;
+  #ifdef G_GROUND
+    k=5.;a=.55;c=.13;z=.55;gSp=.02;gWax=0.;
+    if(gA.z>.5||(sat<.12&&mx>.86)){k=6.;a=.5;c=.07;z=.24;gSp=.05;gWax=1.1;}
+  #else
+    if(mx<.36){k=7.;a=.1;c=0.;gSp=.05;gWax=0.;}
+    else if(gA.z>.5&&sat<.17&&mx>.84){k=6.;a=.42;c=.05;z=.55;gWax=1.1;}
+    else if(sat<.13){if(mx<.83){k=2.;a=1.;c=.3;z=.8;gWax=.1;}else{a=.35;c=.05;gWax=.7;}}
+    else if(q.g>q.r*1.03&&q.g>q.b*1.12){a=.5;c=.09;gThin=.25;gWax=.5;}
+    else if(q.r>q.g&&q.g>q.b&&hue>.2&&hue<.61&&sat>.24&&sat<(mx<.8?.66:.55)&&mx<.95){k=1.;a=.9;c=.42;z=.85;gWax=.15;}
+    else if(sat>.52){k=7.;a=.6;c=.03;gSp=.05;gWax=.6;}
+    else{gWax=1.;}
+  #endif
+  #ifdef USE_MAP
+    if(k!=1.){k=3.;c=.05;z=1.2;}a=min(a*.5,.3);c*=.4;
+  #endif
+  #ifdef G_CLAY
+    k=0.;a=.4;c=.05;gSp=.045;gWax=1.;
+  #endif
+  #ifdef G_THIN
+    if(k!=1.&&k!=2.&&k!=6.){k=4.;a=.55;c=.14;z=1.5;ro=1.3;gThin=float(G_THIN);gWax=.5;gSp=.028;}
+  #endif
+  if(k==6.)gInk=vec3(.016,.045,.095);
+  vec3 b;vec4 t=gTap(vGp*z,vGn,k,b);float g=(t.a-.5)*2.;
+  normal=normalize(normal+normalMatrix*b*(a*gA.x*1.5/(length(normalMatrix[1])+1e-4)));
+  gRo=clamp(t.b*ro,.16,1.);gCav=1.+min(g,0.)*c;diffuseColor.rgb*=1.+g*c*.55*gA.x;
+  #ifndef G_GROUND
+  {float cv=length(fwidth(vGn))/(length(fwidth(vGp))+1e-4);gRo=mix(max(gRo,.52),gRo,smoothstep(.15,1.6,cv));}
+  gThin*=.5+.5*t.a;
+  #endif
+  if(gA.z>.5&&k==6.){vec3 f=floor(vGp*26.);float h=fract(sin(dot(f,vec3(12.99,78.23,37.72)))*43758.5),e=fract(h*17.+dot(normalize(vViewPosition),vec3(3.1,5.7,1.9))*2.3);gGloss+=vec3(.85,.93,1.)*step(.93,h)*smoothstep(.9,1.,e)*.9*(1.-smoothstep(12.,30.,length(vViewPosition)));}
+  #endif
+}
+`;
+const LIT = `varying vec3 vViewPosition;
+struct LambertMaterial{vec3 diffuseColor;float specularStrength;};
+void RE_Direct_Lambert(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in LambertMaterial material,inout ReflectedLight reflectedLight){
+  float nl=dot(geometryNormal,directLight.direction);vec3 irr=saturate(nl)*directLight.color;reflectedLight.directDiffuse+=irr*BRDF_Lambert(material.diffuseColor);
+  if(gA.x>0.){vec3 h=normalize(directLight.direction+geometryViewDir);float nh=saturate(dot(geometryNormal,h)),lh=saturate(dot(directLight.direction,h)),a=gRo*gRo,q=nh*nh*(a*a-1.)+1.;
+    gGloss+=irr*min(a*a/(max(.1,lh*lh)*(gRo*4.+2.)*q*q),16.)*gSp*RECIPROCAL_PI;
+    float band=smoothstep(-.45,.1,nl)*(1.-smoothstep(.1,.62,nl));reflectedLight.directDiffuse+=directLight.color*band*gWax*material.diffuseColor*gInk;}
+}
+void RE_IndirectDiffuse_Lambert(const in vec3 irradiance,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in LambertMaterial material,inout ReflectedLight reflectedLight){reflectedLight.indirectDiffuse+=irradiance*gCav*BRDF_Lambert(material.diffuseColor);}
+#define RE_Direct RE_Direct_Lambert
+#define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
+`;
+const OUT = `if(gA.x>0.){vec3 v=normalize(vViewPosition),r=inverseTransformDirection(reflect(-v,normal),viewMatrix);float nv=saturate(dot(normal,v)),f=gSp+max(0.,1.-gRo-gSp)*pow(1.-nv,5.)*.75;
+  gGloss+=textureLod(gSky,vec2(atan(r.z,r.x)*.1591549+.5,acos(clamp(r.y,-1.,1.))*.3183099),gRo*5.5).rgb*f*gA.y*gCav;
+  #if NUM_DIR_LIGHTS>0
+  if(gThin>0.){vec3 l=directionalLights[0].direction;float t=saturate(.35-dot(normal,l)*.65)*(.45+.55*pow(saturate(dot(-l,v)),3.));gGloss+=directionalLights[0].color*diffuseColor.rgb*vec3(.95,1.,.55)*t*gThin*.075;}
+  #endif
+}
+vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance + gGloss;`;
+// 부드러운 그림자: 가린 물건이 바닥에서 멀수록 넓게 번진다
+const SOFT = `
+  vec2 gt=1./shadowMapSize;float gr=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),zb=0.,nb=0.;mat2 gm=mat2(cos(gr),sin(gr),-sin(gr),cos(gr));
+  for(int i=0;i<5;i++){float f=float(i),s=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+gm*vec2(cos(f*2.39996),sin(f*2.39996))*sqrt((f+.5)/5.)*gt*9.));if(s<shadowCoord.z){zb+=s;nb+=1.;}}
+  if(nb>0.){float w=clamp((shadowCoord.z-zb/nb)*150.,1.3,9.);shadow=0.;for(int i=0;i<10;i++){float f=float(i);shadow+=texture2DCompare(shadowMap,shadowCoord.xy+gm*vec2(cos(f*2.39996),sin(f*2.39996))*sqrt((f+.5)/10.)*gt*w,shadowCoord.z-w*.00012);}shadow*=.1;}
+`;
+let done = false;
+export function patch(grain, sky) {
+  G.gGrain.value = same(grain); G.gSky.value = same(sky); if (done) return; done = true;
+  const s = THREE.ShaderLib.lambert, C = THREE.ShaderChunk, swap = (a, b, c) => { if (!a.includes(b)) throw Error('재질을 고칠 자리가 없어요: ' + b); return a.replace(b, () => c); };
+  Object.assign(s.uniforms, G);
+  s.vertexShader = swap(swap(s.vertexShader, 'varying vec3 vViewPosition;', 'varying vec3 vViewPosition,vGp,vGn;'), 'vViewPosition = - mvPosition.xyz;', `vViewPosition = - mvPosition.xyz;
+  {mat4 gm=modelMatrix;
+  #ifdef USE_INSTANCING
+  gm=modelMatrix*instanceMatrix;
+  #endif
+  vec3 gs=vec3(length(gm[0].xyz),length(gm[1].xyz),length(gm[2].xyz));vGp=position*gs;vGn=normal/max(gs,vec3(1e-4));
+  #ifdef USE_INSTANCING
+  vGp+=fract(instanceMatrix[3].xyz*.371)*3.;
+  #endif
+  }`);
+  s.fragmentShader = swap(swap(swap(swap(s.fragmentShader, '#include <common>', '#include <common>\n' + TOP), '#include <lights_lambert_pars_fragment>', LIT), '#include <lights_lambert_fragment>', FEEL + '#include <lights_lambert_fragment>'), 'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', OUT);
+  const p = C.shadowmap_pars_fragment, a = p.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = p.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', a); if (a < 0 || b < 0) throw Error('그림자를 고칠 자리가 없어요'); C.shadowmap_pars_fragment = p.slice(0, a) + '#elif defined( SHADOWMAP_TYPE_PCF_SOFT )' + SOFT + p.slice(b);
+}

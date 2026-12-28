@@ -33,7 +33,7 @@ export function follow(c) {
 }
 // 화면을 어둡게 덮고 빛나는 곳만 뚫는다. lights = [{x,y,z,r}]
 export function darkness(c, col = '#1b1f4d') {
-  const N = 16, U = { uL: { value: Array.from({ length: N }, () => new THREE.Vector4()) }, uD: { value: new THREE.Color(col) }, uK: { value: 1 }, uA: { value: 1 } };
+  const N = 20, U = { uL: { value: Array.from({ length: N }, () => new THREE.Vector4()) }, uD: { value: new THREE.Color(col) }, uK: { value: 1 }, uA: { value: 1 } };
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthTest: false, depthWrite: false, blending: THREE.MultiplyBlending, vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4( position.xy, 0., 1. ); }',
     fragmentShader: `varying vec2 v; uniform vec4 uL[${N}]; uniform vec3 uD; uniform float uK, uA; void main(){ float l = 0.; for( int i = 0; i < ${N}; i++ ){ if( uL[i].z <= 0. ) continue; vec2 d = ( v - uL[i].xy ) * vec2( uA, 1.28 ); l = max( l, uL[i].w * ( 1. - smoothstep( uL[i].z * .45, uL[i].z, length( d ) ) ) ); } vec3 warm = mix( vec3( 1. ), vec3( 1., .95, .8 ), .6 ); gl_FragColor = vec4( mix( vec3( 1. ), mix( uD, warm, l ), uK ), 1. ); }` }));
   m.frustumCulled = false; m.renderOrder = 900; c.g.add(m); const V = new THREE.Vector3(), t = {};

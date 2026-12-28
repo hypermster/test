@@ -3537,4 +3537,11 @@ export default {
   "은하수 날개": "Alas de galaxia",
   "아홉 가지가 한꺼번에 들어 있고, 한 번 받으면 계속 쓸 수 있어요. 게임을 하는 데 꼭 필요한 물건은 아니에요.": "Los nueve objetos vienen juntos y son para siempre. Ninguno hace falta para jugar.",
   "아홉 가지": "Nueve objetos",
+  "그림 곱기": "Calidad de imagen",
+  "게임이 느리면 가볍게로 바꿔 보세요.": "Si el juego va lento, prueba con Ligera.",
+  "자동": "Auto",
+  "곱게": "Alta",
+  "가볍게": "Ligera",
+  "화면 번짐 끄기": "Quitar el desenfoque",
+  "빨리 움직일 때 화면이 흐려지지 않아요.": "La imagen se ve nítida al moverse rápido.",
 };
