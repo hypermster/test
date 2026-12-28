@@ -39,7 +39,7 @@ void main(){
 export const GRADES = {
   plain: { lift: [0, 0, 0], gain: [1, 1, 1], sat: 1.04, con: .04, vig: .12, shade: [.42, .34, .44], ray: .5, glow: .3, cut: .93 },
   sp: { lift: [.0015, .0005, .002], gain: [1.02, 1, 1], sat: 1.07, con: .08, vig: .16, shade: [.4, .34, .42], ray: .8, glow: .32, cut: .93 },
-  su: { lift: [0, .0008, .002], gain: [1.02, 1.015, .97], sat: 1.12, con: .10, vig: .15, shade: [.32, .4, .44], ray: .9, glow: .32, cut: .94 },
+  su: { lift: [0, .0008, .002], gain: [.985, .955, .95], sat: 1.0, con: .10, vig: .15, shade: [.32, .4, .44], ray: .9, glow: .32, cut: .94 },
   au: { lift: [.0015, .0005, .001], gain: [1.015, .985, .97], sat: 1.04, con: .12, vig: .24, shade: [.44, .32, .34], ray: 1.05, glow: .34, cut: .92 },
   wi: { lift: [0, .0008, .003], gain: [.985, 1, 1.03], sat: 1.05, con: .08, vig: .16, shade: [.42, .5, .72], ray: .7, glow: .16, cut: .96 },
   room: { lift: [.002, .0008, 0], gain: [1.02, 1, .975], sat: 1.05, con: .06, vig: .2, shade: [.46, .32, .32], ray: 0, glow: .28, cut: .92 },
