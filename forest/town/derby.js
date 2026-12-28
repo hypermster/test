@@ -4,7 +4,7 @@ import { MAT, ANIMALS, DECOS } from '../models.js';
 import { tr } from '../lang.js';
 import { music, pace } from '../sound.js';
 import { rnd, clamp, mix, pick, shuffle, RAIN } from '../adv/kit.js';
-import { layered } from './art.js';
+import { layered } from './art.js'; import { heroFace } from './festkit.js';
 import { POND, JUNK, pondGeo, outNow } from './fish.js';
 import { tubGeo, podGeo, cupGeo, boardGeo, STEP, TUBF, TUBR, TUBC, CUPPRIZE } from './derbyart.js';
 const { sin, cos, hypot, atan2, min, max, abs, PI, sqrt, random } = Math, TAU = PI * 2, T17 = Math.tan(17 * PI / 180), UP = new THREE.Vector3(0, 1, 0), LONG = 70;
@@ -52,12 +52,7 @@ export function makeDerby(c) {
   function stop() { if (st !== 'off') { clean(); c.lake.hush(false); } sent = []; st = 'off'; }
 
   /* ---------- 위쪽 점수판 ---------- */
-  function ui() { box?.remove(); box = document.createElement('div'); box.id = 'derby'; box.innerHTML = `<button class="round" data-p="x" aria-label="${tr('그만하기')}">${icon('x')}</button><p class="dt"><b>${LONG}</b><span>${tr(RULES[rule][0])}</span></p><div class="dc">${A.map((q, i) => `<div class="c${i}" style="--k:${i};--c:${TUBC[i][0]}"><img alt="" src="${q.i ? c.thumb('a', q.who) : face()}">${icon('crown')}<b>0</b>${isCm() ? '<small>cm</small>' : ''}</div>`).join('')}</div>`; box.onclick = e => { if (e.target.closest('[data-p]')) { sfx.pop(); leave(); } }; document.body.append(box); board(); }
-  // 내 얼굴 사진: 배에 타기 전에 나만 보이는 카메라로 한 장 찍는다
-  function face() {
-    const g = hero.m.g, r = c.renderer, k = r.getPixelRatio(), d = r.domElement, n = min(d.width, d.height, 160 * k) | 0, cam = new THREE.PerspectiveCamera(20, 1, .1, 30), a = g.rotation.y, bg = c.scene.background, cv = document.createElement('canvas'); g.rotation.y = .12; g.updateMatrixWorld(true); const [x, y, z] = g.position; cam.position.set(x + .2, y + 1.72, z + 4.3); cam.lookAt(x, y + 1.5, z); cam.layers.set(7); g.traverse(o => o.layers.enable(7)); c.scene.traverse(o => { if (o.isLight) o.layers.enable(7); });
-    c.scene.background = new THREE.Color('#ffe3ec'); r.setViewport(0, 0, n / k, n / k); r.render(c.scene, cam); cv.width = cv.height = 96; cv.getContext('2d').drawImage(d, 0, d.height - n, n, n, 0, 0, 96, 96); r.setViewport(0, 0, d.width / k, d.height / k); c.scene.background = bg; g.rotation.y = a; try { return cv.toDataURL(); } catch { return c.thumb('mk', 'star'); }
-  }
+  function ui() { box?.remove(); box = document.createElement('div'); box.id = 'derby'; box.innerHTML = `<button class="round" data-p="x" aria-label="${tr('그만하기')}">${icon('x')}</button><p class="dt"><b>${LONG}</b><span>${tr(RULES[rule][0])}</span></p><div class="dc">${A.map((q, i) => `<div class="c${i}" style="--k:${i};--c:${TUBC[i][0]}"><img alt="" src="${q.i ? c.thumb('a', q.who) : heroFace(c)}">${icon('crown')}<b>0</b>${isCm() ? '<small>cm</small>' : ''}</div>`).join('')}</div>`; box.onclick = e => { if (e.target.closest('[data-p]')) { sfx.pop(); leave(); } }; document.body.append(box); board(); }
   function board() { for (const q of A) q.v = score(q); const L = [...A].sort((a, b) => b.v - a.v || a.i - b.i); L.forEach((q, k) => { const e = box.querySelector('.c' + q.i); e.style.setProperty('--k', k); e.querySelector('b').textContent = text(q.v); e.classList.toggle('ld', !k && q.v > 0); }); if (L[0].v > 0 && L[0].i !== lead) { if (!L[0].i && lead >= 0) { hint(tr('지금 1등이에요!'), 1.6); sfx.friend(6); } lead = L[0].i; } return L; }
   function note(html, cls = '') { box.querySelector('.dn')?.remove(); if (!html) return; const d = document.createElement('div'); d.className = 'dn ' + cls; d.innerHTML = html; box.append(d); }
 
