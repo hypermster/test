@@ -145,13 +145,13 @@ function spin(m, keys, o) {
   return m;
 }
 // 몸에 다는 물건의 재질: 껍질과 똑같이 눕히고 돌려서 그림 겉면에 딱 붙어 보이게 한다
-export function worn(fit, near = .05) {
-  const M = new THREE.MeshLambertMaterial({ vertexColors: true }), U = { uYaw: fit.uYaw, uTilt: fit.uTilt, uBack: one(-fit.back - near), uHero: one(new THREE.Matrix4()), uInv: one(new THREE.Matrix4()) };
+export function worn(fit, near = .05, M = new THREE.MeshLambertMaterial({ vertexColors: true })) {
+  const U = { uYaw: fit.uYaw, uTilt: fit.uTilt, uBack: one(-fit.back - near), uHero: one(new THREE.Matrix4()), uInv: one(new THREE.Matrix4()) };
   M.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = 'uniform float uYaw, uTilt, uBack; uniform mat4 uHero, uInv;\n' + s.vertexShader.replace('#include <project_vertex>', `
   vec4 h_ = uInv * ( modelViewMatrix * vec4( transformed, 1. ) ); { float c_ = cos( uYaw ), s_ = sin( uYaw ); h_.xz = vec2( h_.x * c_ + h_.z * s_, h_.z * c_ - h_.x * s_ ); }
   vec4 mvPosition = uHero * h_, cp_ = projectionMatrix * vec4( mvPosition.xy, mvPosition.z - uBack, 1. ), o_ = uHero * vec4( 0., 0., 0., 1. );
   { vec2 d_ = mvPosition.yz - o_.yz; float c_ = cos( uTilt ), s_ = sin( uTilt ); mvPosition.yz = o_.yz + vec2( d_.x * c_ + d_.y * s_, d_.y * c_ - d_.x * s_ ); }
   gl_Position = projectionMatrix * mvPosition; gl_Position.z = cp_.z / cp_.w * gl_Position.w;`); };
-  M.customProgramCacheKey = () => 'worn'; M.userData.aim = cam => { U.uHero.value.multiplyMatrices(cam.matrixWorldInverse, fit.m.matrixWorld); U.uInv.value.copy(U.uHero.value).invert(); }; return M;
+  M.customProgramCacheKey = () => 'worn'; M.userData.aim = cam => { U.uHero.value.multiplyMatrices(cam.matrixWorldInverse, fit.m.matrixWorld); U.uInv.value.copy(U.uHero.value).invert(); }; M.userData.near = v => U.uBack.value = -fit.back - v; return M;
 }
 export const snap = (o, cam) => o.traverse(q => q.userData.coat?.snap(cam));
