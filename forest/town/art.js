@@ -178,14 +178,14 @@ export const reedGeo = () => make(b => { for (const [x, z, y, l] of [[0, 0, 1.35
 export const padGeo = f => make(b => { b.add('disc', '#5fb356', [0, 0, 0], [.52, .035, .5]).add('disc', '#7cc668', [.03, .015, 0], [.44, .03, .42]); ring(6, a => b.add('box', '#5fb356', [C(a) * .22, .034, S(a) * .22], [.36, .008, .02], [0, -a, 0])); if (f) { ring(7, a => b.add('mid', f, [C(a) * .13, .12, S(a) * .13], [.11, .05, .06], [0, -a, .7])); ring(5, a => b.add('mid', '#fff4fa', [C(a) * .06, .17, S(a) * .06], [.07, .05, .04], [0, -a, 1])); b.add('mini', GOLD, [0, .18, 0], .05); } }, 1);
 export const stoneGeo = () => make(b => b.add('lo', '#cfc8c0', [0, .08, 0], [.42, .24, .34], [0, .4, 0]).add('lo', '#bfb8b2', [.3, .05, .16], [.24, .17, .2]).add('lo', '#d9d3cb', [-.26, .06, .14], [.2, .15, .18]));
 // 물: 가장자리에서 가운데로 갈수록 깊어지고, 빛 무늬가 흔들린다. 낱점의 k = 0(가운데)~1(물가)
-export function lakeMesh(rim, time) {
+export function lakeMesh(rim, time, glass) {
   const A = 72, R = 10, P = [0, 0, 0], K = [0], I = []; for (let r = 1; r <= R; r++) for (let a = 0; a < A; a++) { const t = a / A * TAU, d = rim(t) * r / R; P.push(S(t) * d, 0, C(t) * d); K.push(r / R); }
   for (let a = 0; a < A; a++) { const b = (a + 1) % A; I.push(0, 1 + a, 1 + b); for (let r = 0; r < R - 1; r++) { const p = 1 + r * A; I.push(p + a, p + A + a, p + b, p + b, p + A + a, p + A + b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('deep', new THREE.Float32BufferAttribute(K, 1)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I);
-  const m = new THREE.MeshLambertMaterial({ color: '#ffffff' }); m.onBeforeCompile = s => { s.uniforms.uT = time; s.vertexShader = 'attribute float deep;varying float vD;varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvD=deep;vW=(modelMatrix*vec4(position,1.)).xz;');
+  const m = new THREE.MeshLambertMaterial({ color: '#ffffff' }); m.defines = { G_WET: '' }; m.onBeforeCompile = s => { s.uniforms.uT = time; s.vertexShader = 'attribute float deep;varying float vD;varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvD=deep;vW=(modelMatrix*vec4(position,1.)).xz;');
     s.fragmentShader = 'uniform float uT;varying float vD;varying vec2 vW;\nfloat net(vec2 p,float t){vec2 q=p;float v=0.;for(int i=0;i<3;i++){q+=vec2(sin(q.y*1.3+t),cos(q.x*1.2-t*.8))*.55;v+=abs(sin(q.x+q.y*.6));}return v/3.;}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec3 dp=vec3(.13,.44,.68),sh=vec3(.36,.78,.84);float e=smoothstep(.45,1.,vD);vec3 w=mix(dp,sh,e);float n=net(vW*1.15,uT*.7);w+=vec3(.55,.75,.8)*pow(1.-n,5.)*.9;
-      float f=smoothstep(.93,.97,vD+sin(uT*1.4+vW.x*1.7+vW.y)*.012);w=mix(w,vec3(.93,1.,1.),f*.8);diffuseColor.rgb=w;`); };
+      float f=smoothstep(.93,.97,vD+sin(uT*1.4+vW.x*1.7+vW.y)*.012);w=mix(w,vec3(.93,1.,1.),f*.8);diffuseColor.rgb=w;`); glass?.wet(s, 'vec2(sin(vW.y*2.1+uT*1.3)+sin(vW.x*3.7-uT*.9)*.6,sin(vW.x*2.3+uT*1.1)*.8+sin(vW.y*4.3-uT*1.6)*.6)*.0042'); };
   const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.userData.own = true; return o;
 }
 

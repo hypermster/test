@@ -77,7 +77,7 @@ export function makeTown(c) {
     // 갈림길 표지판
     const arms = { 0: [['star', 1, '#ff9fc0'], ['paw', -1, '#a9c6f5']], 2: [['crop', 1, '#9bdc8f'], ['star', -1, '#ffd98a']], 4: [['star', 1, '#ff9fc0'], ['map', -1, '#ffd98a']], 6: [['fish', -1, '#8fd0f5'], ['map', 1, '#ffd98a']] }; for (const k in arms) { const [x0, z] = p8(+k, Q - 2.3), x = x0 + (k === '2' ? .7 : 0), o = k % 4 ? 2.6 : 0; W0.add(block([[postGeo(arms[k]), x + (o ? 0 : 2.6), z - o * 1.1, 0, 1]])); hard.push({ x: x + (o ? 0 : 2.6), z: z - o * 1.1, r: .3 }); }
     // 길가의 등불과 쉼터
-    const lamps = [], lamp = decoMesh('lamp').geometry; for (let k = 0; k < 16; k++) { const a = k + .5, [x, z] = p8(a / 2, Q + (k % 2 ? 2 : -2)); lamps.push({ x, z, s: 1.1, a: 0 }); hard.push({ x, z, r: .22 }); } c.scatter(lamp, MAT.soft, lamps, true);
+    const lamps = [], lamp = decoMesh('lamp').geometry; for (let k = 0; k < 16; k++) { const a = k + .5, [x, z] = p8(a / 2, Q + (k % 2 ? 2 : -2)); lamps.push({ x, z, s: 1.1, a: 0 }); hard.push({ x, z, r: .22 }); } ctx.lamps = lamps; c.scatter(lamp, MAT.soft, lamps, true);
     { const [u, v] = at.camp, d = k => decoMesh(k).geometry; W0.add(block([[d('tent'), u - .6, v - 1.4, .25, 1.55], [d('mushroom'), u + 1.9, v + .4, 0, 1], [d('mushroom'), u - 1.9, v + 1.3, 1, .9], [d('lamp'), u + 2.6, v - 1.6, 0, 1.1]])); hard.push({ x: u - .6, z: v - 1.4, r: 1.6 }, { x: u + 1.9, z: v + .4, r: .4 }); }
     for (const m of mods) m.start();
     // 멀어지면 가볍게 그릴 것들: 덩어리와 나무 묶음

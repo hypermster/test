@@ -3537,4 +3537,11 @@ export default {
   "은하수 날개": "Milky Way Wings",
   "아홉 가지가 한꺼번에 들어 있고, 한 번 받으면 계속 쓸 수 있어요. 게임을 하는 데 꼭 필요한 물건은 아니에요.": "All nine items come together, and you keep them for good. None of them are needed to play the game.",
   "아홉 가지": "Nine items",
+  "그림 곱기": "Picture quality",
+  "게임이 느리면 가볍게로 바꿔 보세요.": "If the game feels slow, try Light.",
+  "자동": "Auto",
+  "곱게": "Fine",
+  "가볍게": "Light",
+  "화면 번짐 끄기": "Turn off motion blur",
+  "빨리 움직일 때 화면이 흐려지지 않아요.": "The picture stays sharp when things move fast.",
 };

@@ -125,7 +125,7 @@ export const FADE = `{vec2 q=vLW.xz+vec2(sin(vLW.z*.9),cos(vLW.x*.9))*.5;float l
       diffuseColor.rgb=mix(mix(vec3(g),uWither*(.35+g),.6),diffuseColor.rgb,l);
       diffuseColor.rgb+=l*(1.-l)*1.5*vec3(1.,.8,.4);}`;
 export function lifeMat({ grow = false, sway = 0, skin, ...o } = {}) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: !o.map && !skin, ...o }), K = skin || {};
+  const m = new THREE.MeshLambertMaterial({ vertexColors: !o.map && !skin, ...o }), K = skin || {}; m.defines = o.map ? { G_GROUND: '' } : skin ? { G_WET: '' } : grow || sway ? { G_THIN: grow ? '.9' : '.7' } : undefined;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, life, K.u);
     sh.vertexShader = LIFE + 'varying vec3 vSN;\n' + (K.vert || '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -156,10 +156,12 @@ function softMat() {
 }
 export const MAT = {
   soft: softMat(),
+  food: new THREE.MeshLambertMaterial({ vertexColors: true }), /* 먹는 것에는 눈이 쌓이지 않는다 */
   sad: new THREE.MeshLambertMaterial({ vertexColors: true, color: '#8f9bb5' }),
   life: lifeMat(), sway: lifeMat({ sway: .035 }), flower: lifeMat({ grow: true, sway: .12 }), grass: lifeMat({ sway: .14 }),
   gold: new THREE.MeshLambertMaterial({ color: '#ffd24a', emissive: '#a86a00', emissiveIntensity: .55 }),
 };
+MAT.food.defines = { G_CLAY: '' };
 const mesh = (g, m = MAT.soft) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
 
 /* ---------- 동물 ---------- */

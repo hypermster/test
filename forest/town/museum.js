@@ -31,7 +31,7 @@ export function makeMuseum(c) {
   /* ---------- 들어가고 나오기 ---------- */
   function start() {
     c.fall.visible = false; S.muse ??= { b: 0, v: {}, g: 0, d: 0, n: 0, tip: 0 }; land.m = null; G = c.world(); live = true; T = 0; const h = new Date().getHours(); day = h >= 21 || h < 5 ? 2 : h >= 18 || h < 6 ? 1 : 0; walk = run = run1 = finger = perch = bn = crate = thief = mom = null; fish = []; bugs = []; gems = []; E = []; food = []; pals = []; marks = []; later = []; still = dance = showT = 0; shot = ''; waitB = 2.4; chatT = 5;
-    out = build(c, day); G.add(out.g); door = new THREE.Mesh(c.G3('hdoor', doorGeo), MAT.soft); door.position.set(DOOR[0], 0, DOOR[1]); door.receiveShadow = true; out.halls[1].add(door);
+    out = build(c, day); G.add(out.g); if (c.look) { const sh = new THREE.Group(); for (const x of [LO + HW * .5, LO + HW * 1.5, LO + HW * 3.5]) { const m = c.look.mirror.floor(new THREE.PlaneGeometry(HW, F - B).rotateX(-Math.PI / 2)); m.position.set(x - LO - HW * 2, .012, (F + B) / 2); sh.add(m); } sh.position.x = LO + HW * 2; G.add(sh); c.look.pool = { o: sh, r: 32, y: 0, k: .55, every: 2 }; } door = new THREE.Mesh(c.G3('hdoor', doorGeo), MAT.soft); door.position.set(DOOR[0], 0, DOOR[1]); door.receiveShadow = true; out.halls[1].add(door);
     fillTank(); fillGreen(); fillCases(); buildDino();
     Object.assign(hero, { x: DOOR[0] + 1.25, y: 0, z: .9, a: .5, sp: 0, throwT: 0, cheer: 1, sit: null, eff: null, up: 0 }); hero.tag = c.bubble(''); hero.tag.classList.add('talk'); hero.say = 0;
     const s = c.sun.shadow.camera; wasSh ??= [s.left, s.right, s.top, s.bottom]; [s.left, s.right, s.top, s.bottom] = [-14, 14, 13, -11]; s.updateProjectionMatrix();
