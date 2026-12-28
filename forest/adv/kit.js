@@ -46,7 +46,9 @@ export function count(c, go) { const d = document.createElement('div'); d.classN
 // 큰 글씨가 좁은 화면을 넘지 않게
 export function bigFit(d, text, w = innerWidth) { const n = Math.max(...text.split(/[ \u00ad]/).map(q => [...q].reduce((a, k) => a + (k.charCodeAt() > 0x2e7f ? 1.02 : .7), 0))), fs = w * .86 / n; if (fs < clamp(Math.min(innerWidth, innerHeight) * .11, 44, 84)) d.style.fontSize = fs + 'px'; }
 // 화면 가운데에 잠깐 뜨는 큰 글씨
-export function shout(c, text, low) { c.ui.querySelectorAll('.cnt.small').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'cnt small pop' + (low ? ' dn' : ''); d.textContent = text; bigFit(d, text); c.ui.append(d); if (c.end) document.getElementById('msg').classList.add('off'); setTimeout(() => d.remove(), 900); }
+export function shout(c, text, low) { c.ui.querySelectorAll('.cnt.small').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'cnt small pop' + (low ? ' dn' : ''); d.textContent = text; bigFit(d, text); c.ui.append(d); if (c.end) document.getElementById('msg').classList.add('off'); setTimeout(() => under(d)); setTimeout(() => d.remove(), 900); }
+/** 설명 말풍선이 떠 있으면 큰 글씨를 그 바로 아래에 놓는다 */
+export function under(d) { const m = document.getElementById('msg'); if (d.classList.contains('dn') || m.classList.contains('off')) return; const b = m.offsetTop + m.offsetHeight; d.style.inset = `${b + 10}px 0 auto`; }
 // 타고 앉은 자세
 export function ride(h, wide = 0, up = 0) { const b = h.b; b.legL.rotation.set(-1.35 + wide * .5, 0, wide * .55); b.legR.rotation.set(-1.35 + wide * .5, 0, -wide * .55); b.footL.rotation.set(0, 0, 0); b.footR.rotation.set(0, 0, 0); if (up) { b.armL.rotation.set(0, 0, 1.9); b.armR.rotation.set(0, 0, -1.9); } else { b.armL.rotation.set(-.85, 0, 0); b.armR.rotation.set(-.85, 0, 0); } b.foreL.rotation.set(-.3, 0, 0); b.foreR.rotation.set(-.3, 0, 0); }
 // 너비 w, 앞뒤 d, 높이 hh인 판이 화면에 꼭 들어오게 카메라를 놓는다. a = 내려다보는 각도, up = 위쪽 글자 자리만큼 밀기

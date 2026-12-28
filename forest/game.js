@@ -217,7 +217,7 @@ function addCloud(x, z, hp, guard, boss) { const m = cloudMesh(); const s = boss
 
 // 안내글이 양옆 칸과 겹치면 한 줄 아래로 내린다
 function fitMsg() { const m = $('msg'); m.classList.remove('dn'); if (mode !== 'adv' || m.classList.contains('off')) return; const a = m.getBoundingClientRect(); for (const p of document.querySelectorAll('.pill,.round,#advT')) { const b = p.getBoundingClientRect(); if (b.width && m.offsetTop < b.bottom && m.offsetTop + m.offsetHeight > b.top && a.left < b.right + 4 && a.right > b.left - 4) return m.classList.add('dn'); } }
-function hint(s, sec = 3) { const m = $('msg'); m.textContent = tr(s); m.classList.remove('off'); fitMsg(); clearTimeout(hint.t); hint.t = setTimeout(() => $('msg').classList.add('off'), sec * 1000); }
+function hint(s, sec = 3) { const m = $('msg'); m.textContent = tr(s); m.classList.remove('off'); fitMsg(); for (const d of document.querySelectorAll('.cnt.small:not(.dn)')) if (!d.closest('.half')) d.style.inset = `${m.offsetTop + m.offsetHeight + 10}px 0 auto`; clearTimeout(hint.t); hint.t = setTimeout(() => $('msg').classList.add('off'), sec * 1000); }
 function tut(bit, text, sec = 5) { if (S.tut & bit) return; S.tut |= bit; save(); hint(text, sec); }
 
 function joinLine(a) {
@@ -579,7 +579,7 @@ function startHome() {
   const h = mesh(G3('house', () => houseGeo('#fff3df', '#ff8f7a'))); h.scale.setScalar(1.55); h.position.set(0, 0, -4.5); world.add(h);
   ground(HOME, [[0, -2, 0, 4, 0, 16]], [{ x: 0, z: 3, r: 3 }], HR);
   settle([[0, -4.5, 4.2, 0, .5], ...[-1.5, 0, 1.5].map(x => [x, -4.6, 2.6, 1.5, .2])]);
-  const yard = [{ x: 0, z: 2, r: HR - 4.5 }], taken = [{ x: 0, z: 5.5, r: 3.2 }, { x: 0, z: 9, r: 3 }, { x: 0, z: -4, r: 3.2 }]; wood = plant(HOME, (x, z, r) => yard.concat(taken).every(q => Math.hypot(q.x - x, q.z - z) > q.r + r) && z < HR - 8, taken, HR);
+  const yard = [{ x: 0, z: 2, r: HR - 4.5 }], taken = [{ x: 0, z: 3, r: 4 }, { x: 0, z: -4, r: 3.2 }, ...Array.from({ length: 9 }, (_, k) => ({ x: 0, z: 6.5 + k * 1.4, r: 1.9 }))]; /* 모랫길 위에는 꽃이 나지 않는다 */ wood = plant(HOME, (x, z, r) => yard.concat(taken).every(q => Math.hypot(q.x - x, q.z - z) > q.r + r) && z < HR - 8, taken, HR);
   DY.start(); const here = world, off = DY.open() && !DY.done() ? DY.who() : '', kin = Object.keys(S.dex).filter(k => ANIMALS[k] && k !== off).sort(() => Math.random() - .5).slice(0, 9), come = () => { if (world === here) homeA = kin.filter(k => loaded([k])).map(k => { const a = addAnimal(k, rnd(-.5, .5) * HR, rnd(0, .55) * HR, { crown: !!S.crown[k] && Math.random() < .5 }); a.tag = bubble(''); a.tag.textContent = S.names[k] || ANIMALS[k].name; return a; }); }; homeA = []; loaded(kin) ? come() : need(kin).then(come);      // 친구들은 모양이 오는 대로 마당에 나온다
   X.start({ house: h, ...wood }); V.start(); if (palHome()) pal.start(Math.min(5, S.tale.at), world, palHome()); B.start('home', 9, HR - 5.5, (x, z) => Math.hypot(x, z + 4.5) > 3.6, 2); hudFor('home'); music(0); snapCam();
 }
@@ -756,7 +756,7 @@ function update(dt) {
   petStep(dt); inBtn(); stepFx(dt); stepFall(dt, look.x, look.z - 2); stepCam(1 - Math.exp(-dt * (A?.camK || 6))); if (sheet === 'deco' && V.picked) { const d = V.picked, p = project(d.x, 0, d.z); $('edit').style.left = clamp(p[0], 70, W - 70 - (W >= H ? $('sheet').offsetWidth : 0)) + 'px'; $('edit').style.top = clamp(p[1] + 46, W >= H ? 90 : 134, W >= H ? H - 96 : H - $('sheet').offsetHeight - 34) + 'px'; }
 }
 function frame(now) {
-  requestAnimationFrame(frame); if (stale) resize(); const raw = (now - last) / 1000; last = now; update(Math.min(raw, .05)); renderer.render(scene, cam);
+  requestAnimationFrame(frame); if (stale) resize(); const raw = (now - last) / 1000; last = now; update(Math.min(raw, .05)); const hc = hero.m?.g.visible && hero.m.m.userData.coat; if (hc?.spin) hc.snap(cam); /* 확 돌아서는 순간에도 맞는 그림으로 */ renderer.render(scene, cam);
   // 느린 기기에서는 해상도를 조금씩 낮춘다 (크기를 바꾸면 그림이 지워지니, 다음 번 그리기 바로 앞에서 바꾼다)
   if (raw < .5) { slow = raw > .028 ? slow + 1 : Math.max(0, slow - .5); if (slow > 70 && ratio > 1) { ratio = Math.max(1, ratio - .35); slow = 0; stale = true; } else if (slow > 110 && land.m && lawn > .3) { lawn = thin(); slow = 0; } else if (slow > 160 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; sun.castShadow = false; slow = 0; } }
 }

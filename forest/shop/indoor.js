@@ -1,7 +1,7 @@
 // 집 안에 놓는 가구. I(갈래, 등급, 이름표, 이름, 값, [너비, 높이, 깊이], 만드는 법, 할 일, 고를 수 있는 색). 앞은 +z 쪽
 // 할 일: seat 앉고 눕는 자리 [x, y, z, 방향, 자세], top 위에 물건을 올릴 높이, mv 움직이는 조각, glow 켜지는 조각과 lamp 불빛, cyc 누를 때마다 바뀌는 그림, cover 이불, fx [소리, 알갱이, 색]
 import { THREE, SHAPES, TAU, C, S, INK, GOLD, up, dn, spin, face } from './base.js';
-import { Clay } from '../models.js';
+import { Clay, finely } from '../models.js';
 export const PAL = ['#ffa0bb', '#f58878', '#ffb266', '#ffd766', '#97d385', '#8bcaf0', '#bba4f2', '#fff1e0'];      // 집 안은 바깥보다 부드러운 색
 export const INDOOR = {}, ROOMKINDS = { rest: '침대·의자', keep: '탁자·수납', cook: '부엌', wash: '욕실', play: '놀이', small: '작은 것·불빛', wall: '벽', rug: '깔개' };
 const W1 = '#ecc190', W2 = '#cf9a66', W3 = '#a9754a', MILK = '#fffaf4', GREY = '#dfe3ec', STEEL = '#c3cad8', X = 1.5708, RB = ['#ff8f8a', '#ffbf66', '#ffe58a', '#9adf92', '#8fcdf5', '#c3a8f5'], G1 = '#6fbf5c', G2 = '#8ad672';
@@ -144,4 +144,4 @@ R(2, 'r_check', '바둑무늬 깔개', 14, 3, 2, (b, c, h) => { lay(b, [[-1.5, -
 
 export const itemsOf = t => Object.keys(INDOOR).filter(k => INDOOR[k].t === t && !INDOOR[k].gift).sort((a, b) => INDOOR[a].lv - INDOOR[b].lv || INDOOR[a].price - INDOOR[b].price);
 const geos = {}; export const paint = c => [c || '#fff', up(c || '#fff', .26), dn(c || '#fff')];
-export function shape(id, part, col) { const D = INDOOR[id], key = id + '|' + part + '|' + (D.cols ? col : ''); return geos[key] ??= (() => { const b = new Clay(), f = part === 'base' ? D.fn : part === 'mv' ? D.mv.fn : part === 'glow' ? D.glow : part === 'cover' ? D.cover[0] : D.cyc[+part.slice(3)]; if (typeof f === 'function') f(b, ...paint(col)); return b.p.length ? b.build() : null; })(); }
+export function shape(id, part, col) { const D = INDOOR[id], key = id + '|' + part + '|' + (D.cols ? col : ''); return geos[key] ??= (() => { const b = new Clay(), f = part === 'base' ? D.fn : part === 'mv' ? D.mv.fn : part === 'glow' ? D.glow : part === 'cover' ? D.cover[0] : D.cyc[+part.slice(3)]; if (typeof f === 'function') finely(() => f(b, ...paint(col)), 1.3); return b.p.length ? b.build() : null; })(); }

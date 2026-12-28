@@ -17,11 +17,22 @@ const prim = {
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Matrix3(), _v = new THREE.Vector3();
 const _d = new THREE.Color(), _u = new THREE.Vector3(), _t = new THREE.Vector3(), _w = new THREE.Vector3();
+// 꾸미기 물건은 가까이서 보니까 큰 조각만 더 둥글게 만든다. [이만큼 크면, 이 모양으로]
+const FINE = {
+  ball: [[.55, new THREE.SphereGeometry(1, 28, 20)]], mid: [[.7, new THREE.SphereGeometry(1, 26, 18)], [.22, new THREE.SphereGeometry(1, 20, 14)]],
+  lo: [[.55, new THREE.SphereGeometry(1, 26, 18)], [.2, new THREE.SphereGeometry(1, 18, 13)], [.1, new THREE.SphereGeometry(1, 13, 9)]], mini: [[.2, new THREE.SphereGeometry(1, 16, 11)], [.07, new THREE.SphereGeometry(1, 10, 7)]],
+  bit: [[.2, new THREE.SphereGeometry(1, 14, 10)], [.055, new THREE.SphereGeometry(1, 9, 6)], [0, new THREE.SphereGeometry(1, 7, 4)]],
+  tube: [[.12, new THREE.CylinderGeometry(1, 1, 1, 18)], [.05, new THREE.CylinderGeometry(1, 1, 1, 10)]], cyl: [[.45, new THREE.CylinderGeometry(1, 1, 1, 36)], [.18, new THREE.CylinderGeometry(1, 1, 1, 22)]],
+  disc: [[.6, new THREE.CylinderGeometry(1, 1, 1, 40)]], cone: [[.45, new THREE.ConeGeometry(1, 1, 34)]], taper: [[.35, new THREE.CylinderGeometry(.62, 1, 1, 32)]], bell: [[.45, new THREE.CylinderGeometry(.36, 1, 1, 34)]], dome: [[.6, new THREE.SphereGeometry(1, 34, 15, 0, 6.2832, 0, 1.62)]],
+  ring: [[.45, new THREE.TorusGeometry(1, .22, 12, 40)]],
+};
+let fine = 0; export const finely = (f, k = 1) => { const was = fine; fine = k; try { return f(); } finally { fine = was; } };       // k = 이만큼 더 가까이서 보는 물건
+const finer = (g, s) => { const L = FINE[g], z = /^(tube|cyl|disc|cone|taper|bell)$/.test(g) ? Math.max(s[0], s[2]) : Math.max(...s); if (L) for (const [k, q] of L) if (z * fine >= k) return q; return prim[g]; };
 export class Clay {
   constructor() { this.p = []; this.n = []; this.c = []; this.i = []; }
   // add('ball', 색, [위치], [크기] 또는 숫자, [회전])
   add(g, col, pos = [0, 0, 0], size = 1, rot = [0, 0, 0]) {
-    const geo = typeof g === 'string' ? prim[g] : g, s = Array.isArray(size) ? size : [size, size, size];
+    const s = Array.isArray(size) ? size : [size, size, size], geo = typeof g !== 'string' ? g : fine ? finer(g, s) : prim[g];
     _m.compose(_p.set(...pos), _q.setFromEuler(_e.set(...rot)), _s.set(...s)); _n.getNormalMatrix(_m); _c.set(col);
     const P = geo.attributes.position, N = geo.attributes.normal, base = this.p.length / 3;
     for (let k = 0; k < P.count; k++) {
@@ -35,12 +46,22 @@ export class Clay {
   }
   // 좌우 대칭으로 둘
   pair(g, col, [x, y, z], size, [rx, ry, rz] = [0, 0, 0]) { return this.add(g, col, [x, y, z], size, [rx, ry, rz]).add(g, col, [-x, y, z], size, [rx, -ry, -rz]); }
+  // 구불구불한 살: 점 [x, y, z, 굵기, 옆굵기] 들을 매끈하게 잇는다. 양 끝은 둥글게 막는다. flat = 안쪽 색(안쪽은 옆굵기 축과 직각인 아래)
+  limb(col, pts, seg = 24, sides = 12) {
+    const K = new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(q[0], q[1], q[2]))), at = (t, i) => { const f = t * (pts.length - 1), a = Math.min(pts.length - 2, Math.floor(f)), k = f - a, z = q => pts[q][i] ?? pts[q][3]; return z(a) + (z(a + 1) - z(a)) * k; };
+    const P = [], N = [], I = [], T = new THREE.Vector3(), U = new THREE.Vector3(), W = new THREE.Vector3(), O = new THREE.Vector3(), ref = new THREE.Vector3(0, 0, 1), cap = 4, rows = [];
+    for (let k = cap; k > 0; k--) rows.push([0, k / cap * 1.5708, -1]); for (let k = 0; k <= seg; k++) rows.push([k / seg, 0, 0]); for (let k = 1; k <= cap; k++) rows.push([1, k / cap * 1.5708, 1]);
+    K.getTangentAt(.5, T); if (Math.abs(T.z) > .8) ref.set(0, 1, 0);
+    rows.forEach(([t, e, d]) => { K.getPoint(t, O); K.getTangent(t, T); W.copy(ref).addScaledVector(T, -ref.dot(T)).normalize(); U.crossVectors(W, T); const ru = at(t, 3), rw = at(t, 4), c = Math.cos(e), s = Math.sin(e) * d; for (let j = 0; j <= sides; j++) { const a = j / sides * 6.28319, x = Math.cos(a), y = Math.sin(a); P.push(O.x + U.x * x * ru * c + W.x * y * rw * c + T.x * s * Math.min(ru, rw), O.y + U.y * x * ru * c + W.y * y * rw * c + T.y * s * Math.min(ru, rw), O.z + U.z * x * ru * c + W.z * y * rw * c + T.z * s * Math.min(ru, rw)); _v.set(U.x * x * c / ru + W.x * y * c / rw + T.x * s / ru, U.y * x * c / ru + W.y * y * c / rw + T.y * s / ru, U.z * x * c / ru + W.z * y * c / rw + T.z * s / ru).normalize(); N.push(_v.x, _v.y, _v.z); } });
+    for (let r = 0; r < rows.length - 1; r++) for (let j = 0; j < sides; j++) { const a = r * (sides + 1) + j, b = a + sides + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return this.add(g, col);
+  }
   // 납작한 조각 하나: 점들을 부채꼴로 잇는다. 색은 점마다 하나씩
   poly(P, n, cols) { const b = this.p.length / 3; P.forEach((q, k) => { this.p.push(...q); this.n.push(...n); const c = cols[k] || cols[0]; this.c.push(c.r, c.g, c.b); }); for (let k = 1; k < P.length - 1; k++) this.i.push(b, b + k, b + k + 1); return this; }
   // 둥근 덩어리들 [x, y, z, r, 색, 납작함] 겉에 잎을 n장 붙인다. 속에는 어두운 덩어리를 넣어 틈으로 하늘이 안 보인다
   fluff(B, n, L = .3, W = .3, seed = 7) {
     const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, lo = Math.min(...B.map(b => b[1] - b[3])), hi = Math.max(...B.map(b => b[1] + b[3])), tot = B.reduce((a, b) => a + b[3] ** 2, 0);
-    for (const [x, y, z, r, c, f = 1] of B) this.add('mini', _d.set(c).multiplyScalar(.62).getStyle(), [x, y, z], [r * .92, r * .92 * f, r * .92]); this.core ??= this.i.length;
+    for (const [x, y, z, r, c, f = 1] of B) this.add(prim.mini, _d.set(c).multiplyScalar(.62).getStyle(), [x, y, z], [r * .92, r * .92 * f, r * .92]); this.core ??= this.i.length;
     for (const [x, y, z, r, c, f = 1] of B) for (let k = 0, m = Math.round(n * r * r / tot); k < m; k++) {
       const v = 1 - 2 * (k + .5) / m, q = Math.sqrt(1 - v * v), a = k * 2.39996 + R() * .5, o = .96 + R() * .14; _u.set(q * Math.cos(a), v, q * Math.sin(a)); _p.set(x + _u.x * r * o, y + _u.y * r * o * f, z + _u.z * r * o);
       let near = 9; for (const e of B) if (e[0] !== x || e[1] !== y || e[2] !== z) near = Math.min(near, Math.hypot(_p.x - e[0], (_p.y - e[1]) / (e[5] || 1), _p.z - e[2]) / e[3]); if (near < .93) continue;
@@ -54,7 +75,7 @@ export class Clay {
   // 바늘잎나무: 원뿔 [반지름, 가운데 높이, 키] 마다 잎이 바깥 아래로 처진다. snow = 위쪽에 눈이 쌓일 만큼
   boughs(tiers, col, n, snow = 0, seed = 9) {
     const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, c = new THREE.Color(col), W = new THREE.Color('#ffffff'), tot = tiers.reduce((a, t) => a + t[0] * t[2], 0);
-    for (const [r, y, h] of tiers) this.add('hex', _d.copy(c).multiplyScalar(.5).getStyle(), [0, y, 0], [r * .86, h * .94, r * .86]); this.core ??= this.i.length;
+    for (const [r, y, h] of tiers) this.add(prim.hex, _d.copy(c).multiplyScalar(.5).getStyle(), [0, y, 0], [r * .86, h * .94, r * .86]); this.core ??= this.i.length;
     tiers.forEach(([r, y, h], i) => {
       for (let k = 0, m = Math.round(n * r * h / tot); k < m; k++) {
         const v = 1 - Math.sqrt((k + .5) / m), a = k * 2.39996 + R() * .6, q = r * (1 - v) * (.86 + R() * .1), l = .3 + .16 * r * (1 - v) + R() * .1, x = Math.cos(a), z = Math.sin(a), y0 = y - h / 2 + v * h * .97 + .05, w = l * .27, d = -.42 - R() * .3, white = R() < snow * (.55 + .8 * v), s = (.72 + .34 * v + .1 * i) * (.9 + R() * .2), A = (white ? W : c).clone().multiplyScalar(white ? .86 + R() * .1 : s), T = (white ? W : c).clone().multiplyScalar(white ? 1 : s * 1.25), at = (o, j, e) => [x * (q + o * l) - z * j, y0 + d * o * l + e, z * (q + o * l) + x * j];
@@ -322,7 +343,7 @@ Object.assign(DECOS, {
   swanboat: ['백조 배', 200, () => { const b = clay().add('disc', '#7fd4ee', [0, .05, 0], [2, .1, 1.45]).add('ring', '#c8f0fb', [0, .1, 0], [1.9, 1.35, .25], [1.57, 0, 0]);
     b.add('ball', '#fff', [0, .55, 0], [1.35, .55, .8]).add('ball', '#e8a9bd', [.1, .92, 0], [.85, .22, .5]).add('ball', '#fff', [-1.25, .95, 0], [.3, .5, .3], [0, 0, .5]);
     for (const z of [.72, -.72]) for (let k = 0; k < 3; k++) b.add('ball', k % 2 ? '#f2ecf5' : '#fff', [-.15 - k * .32, .75 + k * .1, z], [.55, .3, .13], [0, 0, -.35]);
-    for (let k = 0; k < 20; k++) { const t = k / 19; b.add('mid', '#fff', [1.15 + Math.sin(t * 3.4) * .32, .75 + t * 1.45, 0], [.27 - t * .06, .25, .27 - t * .06]); }
+    b.limb('#fff', Array.from({ length: 8 }, (_, k) => { const t = k / 7; return [1.15 + Math.sin(t * 3.4) * .32, .75 + t * 1.45, 0, .27 - t * .06]; }), 22, 16);
     b.add('ball', '#fff', [1.2, 2.3, 0], [.36, .32, .31]).add('cone', '#ff9a3c', [1.62, 2.22, 0], [.13, .4, .13], [0, 0, -1.65]); for (const z of [.25, -.25]) b.add('ball', INK, [1.36, 2.36, z], [.06, .08, .05]).add('ball', '#ffb0c4', [1.34, 2.2, z], [.08, .05, .05]);
     crown(b, 2.66, 0, .2, 1.18); return b; }],
   snail: ['달팽이 놀이집', 220, () => { const b = clay().add('ball', '#ffe3bd', [.1, .32, 0], [1.6, .34, .62]).add('ball', '#ffe3bd', [1.25, .85, 0], [.42, .75, .4], [0, 0, -.15]).add('ball', '#ffe3bd', [1.42, 1.5, 0], [.48, .44, .44]);
@@ -346,7 +367,7 @@ Object.assign(DECOS, {
     for (const x of [-.7, .7]) b.add('ball', '#7cc668', [x, .4, 1.2], [.28, .3, .28]).add('lo', '#ff8fa8', [x, .62, 1.35], .08).add('lo', '#ffd24a', [x + .15, .5, 1.42], .07); return b; }],
 });
 const decoCache = {};
-export const decoMesh = (k, c = '') => mesh(decoCache[k + c] ??= DECOS[k][2](c).build());   // c = 고른 색
+export const decoMesh = (k, c = '') => mesh(decoCache[k + c] ??= finely(() => DECOS[k][2](c)).build());   // c = 고른 색
 
 /* ---------- 간식 ---------- */
 export const SNACKS = {
@@ -356,5 +377,5 @@ export const SNACKS = {
   soup: ['따뜻한 우유', () => clay().add('taper', '#ff8f8a', [0, .28, 0], [.32, .5, .32], [3.14, 0, 0]).add('cyl', '#fffaf0', [0, .5, 0], [.27, .06, .27]).add('ring', '#ff8f8a', [.33, .3, 0], [.13, .15, .13]).add(SHAPES.heart, '#fff', [0, .3, .28], .1)],
   jelly: ['별 젤리', () => clay().add(SHAPES.star, '#ffd24a', [0, .4, 0], [.42, .42, .8])],
 };
-export const snackMesh = k => mesh(geoCache['s' + k] ??= SNACKS[k][1]().build(), MAT.soft);
+export const snackMesh = k => mesh(geoCache['s' + k] ??= finely(() => SNACKS[k][1](), 1.6).build(), MAT.soft);
 export { mesh, prim };
