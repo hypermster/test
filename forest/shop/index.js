@@ -1,10 +1,10 @@
 // 꾸미기 물건 모두와 마을 등급
 import { DECOS, META, PAL, PALN, old, up, dn } from './base.js';
-import '../decos.js'; import '../lost.js'; import '../town/plush.js'; import '../town/partyart.js'; import './plants.js'; import './things.js'; import './town.js'; import '../style/gear.js'; import './big.js';
+import '../decos.js'; import '../lost.js'; import '../town/plush.js'; import '../town/partyart.js'; import '../town/derbyart.js'; import './plants.js'; import './things.js'; import './town.js'; import '../style/gear.js'; import './big.js';
 export { SURF, lay } from './ground.js'; export { META, PAL, PALN };
 old('flower', 1, .6, ['flowers']); old('deco', 1, .3, ['lamp']); old('home', 1, .7, ['bench']); old('home', 2, .6, ['mushroom']); old('home', 2, 0, ['picnic']); old('build', 2, 1.1, ['tent']); old('play', 2, 1.1, ['tramp']);
 old('food', 3, .8, ['cake']); old('water', 3, 1.1, ['fountain']); old('build', 4, 1.1, ['mill']); old('build', 5, 1.1, ['house']); old('deco', 5, 0, ['rainbow']); old('water', 6, 1.1, ['swanboat']); old('play', 6, 1.1, ['snail']); old('play', 8, 1, ['balloon']); old('play', 10, 2.35, ['carousel']); old('build', 12, 1.8, ['castle']);
-for (const k in DECOS) if (DECOS[k][3] && META[k]?.t !== 'pack') META[k] = { t: /^toy:/.test(DECOS[k][3]) ? 'toy' : 'gift', lv: 1, r: /m_band/.test(k) ? 2 : /d_dino/.test(k) ? 1.35 : /castle|gate|piano|m_box|d_chest|d_spade/.test(k) ? 1.1 : .8, cols: null };
+for (const k in DECOS) if (DECOS[k][3] && META[k]?.t !== 'pack') META[k] = { t: /^toy:/.test(DECOS[k][3]) ? 'toy' : 'gift', lv: 1, r: /m_band/.test(k) ? 2 : /d_dino/.test(k) ? 1.35 : /castle|gate|piano|m_box|d_chest|d_spade|d_dpod|d_dking|d_dtub/.test(k) ? 1.1 : .8, cols: null };
 for (const k in DECOS) META[k] ??= { t: 'deco', lv: 1, r: .6, cols: null };
 // 끝 등급까지 새 물건이 나오도록, 적어 둔 등급과 값의 차례대로 고르게 나눈다 (뒤로 갈수록 적고 귀하다)
 const SHARE = [22, 22, 20, 18, 16, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 5, 4, 3, 2, 2], line = Object.keys(DECOS).filter(k => !DECOS[k][3]).sort((a, b) => META[a].lv - META[b].lv || DECOS[a][1] - DECOS[b][1]);
