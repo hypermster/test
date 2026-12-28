@@ -2770,6 +2770,7 @@ export default {
   "보물왕의 황금 삽": "Pala dorada del rey del tesoro",
   "보물": "Tesoros",
   "보물 도감 {0}": "Tesoros {0}",
+  "보물을 {0}가지 찾으면 드려요.": "Encuentra {0} tipos de tesoros y es tuyo.",
   "보물 박사가 되었어요!": "¡Eres experto en tesoros!",
   "친구와 같이 산책하면 찾을 수 있어요.": "Pasea con un amigo para encontrarlo.",
   "{0}번 찾음": "Encontrado {0}×",

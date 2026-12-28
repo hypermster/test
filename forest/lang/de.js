@@ -2770,6 +2770,7 @@ export default {
   "보물왕의 황금 삽": "Goldspaten des Schatzkönigs",
   "보물": "Schätze",
   "보물 도감 {0}": "Schätze {0}",
+  "보물을 {0}가지 찾으면 드려요.": "Finde {0} Schatzarten, dann gehört es dir.",
   "보물 박사가 되었어요!": "Du bist jetzt Schatzprofi!",
   "친구와 같이 산책하면 찾을 수 있어요.": "Geh mit einem Freund spazieren, um es zu finden.",
   "{0}번 찾음": "{0}× gefunden",

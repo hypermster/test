@@ -2770,6 +2770,7 @@ export default {
   "보물왕의 황금 삽": "Treasure King’s Golden Spade",
   "보물": "Treasure",
   "보물 도감 {0}": "Treasures {0}",
+  "보물을 {0}가지 찾으면 드려요.": "Find {0} kinds of treasure to get this.",
   "보물 박사가 되었어요!": "You’re a treasure expert!",
   "친구와 같이 산책하면 찾을 수 있어요.": "Take a walk with a friend to find it.",
   "{0}번 찾음": "Found {0}×",
