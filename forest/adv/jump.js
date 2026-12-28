@@ -4,10 +4,10 @@ export default function start(c) {
   const L = c.lv - 1, h = c.hero, H = [56, 76, 98][L], GAP = [2.05, 2.35, 2.6][L], W = [1.12, .98, .86][L], R = 3.5, GR = 27, V = 13.6;
   const SKY = ['#a9dcf7', '#c8d8fb', '#f7cfe6', '#b9b2ef'].map(x => new THREE.Color(x)); c.sky('#a9dcf7', 46, 90);
   // 출발하는 섬
-  const isle = new Clay().add('ball', '#a8dc86', [0, -.35, 0], [6, .8, 3.4]).add('ball', '#c99a72', [0, -1.7, 0], [4.8, 1.9, 2.6]); for (let k = 0; k < 9; k++) isle.add('lo', ['#ff8fb0', '#ffffff', '#ffd24a'][k % 3], [-4.6 + k * 1.15, .42, 1.2 - Math.abs(k - 4) * .28], .13); c.g.add(mesh(isle.build()));
+  const isle = new Clay().add('ball', '#a8dc86', [0, -.35, 0], [6, .8, 3.4]).add('ball', '#c99a72', [0, -1.7, 0], [4.8, 1.9, 2.6]); for (let k = 0; k < 9; k++) isle.add('lo', ['#ff8fb0', '#ffffff', '#ffd24a'][k % 3], [-4.6 + k * 1.15, .42, 1.2 - Math.abs(k - 4) * .28], .13); c.g.add(mesh(c.G3('jumpisle', () => isle.build())));
   for (const [x, s] of [[-4.2, .8], [4.3, .95]]) { const t = decoMesh('flowers'); t.position.set(x * .72, .35, -1.2); c.g.add(t); }
-  const GEO = { n: puff(W), m: puff(W, '#ffc4d9', '#f79fc0'), t: puff(W, '#d9d2ee', '#b9b0d8'), s: puff(W, '#fff3b8', '#ffdc7a'), g: puff(3) };
-  const spring = new Clay().add('taper', '#fff3e0', [0, .2, 0], [.3, .42, .3]).add('dome', '#ff7f7a', [0, .32, 0], [.72, .42, .72]).add('lo', '#fff', [.3, .62, .22], [.13, .07, .13]).add('lo', '#fff', [-.28, .62, .26], [.12, .07, .12]).build();
+  const pf = (k, w, ...col) => c.G3(`jump${k}${w}`, () => puff(w, ...col)), GEO = { n: pf('n', W), m: pf('m', W, '#ffc4d9', '#f79fc0'), t: pf('t', W, '#d9d2ee', '#b9b0d8'), s: pf('s', W, '#fff3b8', '#ffdc7a'), g: pf('g', 3) };
+  const spring = c.G3('jumpspring', () => new Clay().add('taper', '#fff3e0', [0, .2, 0], [.3, .42, .3]).add('dome', '#ff7f7a', [0, .32, 0], [.72, .42, .72]).add('lo', '#fff', [.3, .62, .22], [.13, .07, .13]).add('lo', '#fff', [-.28, .62, .26], [.12, .07, .12]).build());
   const P = [], ST = stars(c), clouds = [], pals = []; let y = 0, x = 0, side = 1;
   const plat = (x, y, k, o = {}) => { const m = mesh(GEO[k]); m.position.set(x, y - .25, 0); c.g.add(m); if (k === 's') { const q = mesh(spring); q.position.y = .22; m.add(q); m.userData.q = q; } const p = { x, y, k, m, bx: x, w: k === 'g' ? 4 : W * 1.32, t: rnd(6), sq: 0, dead: 0, ...o }; P.push(p); return p; };
   plat(0, .1, 'n').m.visible = false; P[0].w = 5;
