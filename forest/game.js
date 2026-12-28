@@ -836,9 +836,11 @@ $('bRide').onclick = () => { S.walk = S.walk ? 0 : 1; sfx.pop(); hero.cheer = S.
 const SP = makeShop({ S, $, icon, sfx, hint, burst, hero, LOOKS, modal, pic, owned, pay, save, tryItem, equip, get: getItem, ownHouse: k => V.ownHouse(k), lazy: e => V.lazy(e), draw: () => draw() });
 // 가게에서 고른 것을 옷장이나 꾸미기 화면으로 가져가서 해 본다
 function tryItem(t, id) {
-  if (t === 'house' || t === 'deco') { if (mode !== 'home') return hint(tr('마을로 나가면 해 볼 수 있어요.')); if (sheet !== 'deco') { if (sheet !== null) closeSheet(); openSheet('deco'); } V.kind = t === 'house' ? 'house' : META[id].t; if (t === 'house' ? (ST.mine().k !== id) : true) V.choose(t === 'house' ? 'h:' + id : id); return draw(); }
-  if (sheet !== 'closet') { if (sheet !== null) closeSheet(); openSheet('closet'); } tab = t; if (owned(t, id)) { delete tryOn[t]; S.look[t] = id; if (t === 'ride') S.walk = 0; save(); } else tryOn[t] = id; if (!EXTRA[t]) dress(); hero.cheer = 1; draw();
+  if (t === 'house' || t === 'deco') { if (mode !== 'home') return hint(tr('마을로 나가면 해 볼 수 있어요.')); if (sheet !== 'deco') { if (sheet !== null) closeSheet(); openSheet('deco'); } V.kind = t === 'house' ? 'house' : META[id].t; if (t === 'house' ? (ST.mine().k !== id) : true) V.choose(t === 'house' ? 'h:' + id : id); draw(); return seek(); }
+  if (sheet !== 'closet') { if (sheet !== null) closeSheet(); openSheet('closet'); } tab = t; if (owned(t, id)) { delete tryOn[t]; S.look[t] = id; if (t === 'ride') S.walk = 0; save(); } else tryOn[t] = id; if (!EXTRA[t]) dress(); hero.cheer = 1; draw(); seek();
 }
+/* 입어 보거나 놓아 보는 칸이 바로 보이게 */
+function seek() { const el = body.querySelector('.item.try') || body.querySelector('.item.on'); if (el) body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top - 24; }
 function getItem(t, id) { if (t === 'deco') S.store[id] = (S.store[id] || 0) + 1; else if (t === 'house') { S.homes[id] = 1; S.home = { k: id, c: 0 }; ST.dress(id, 0); TW.stale = 1; } else { S.own[t + ':' + id] = 1; S.look[t] = id; if (t === 'ride') S.walk = 0; if (!EXTRA[t]) dress(); } }
 function equip(L) { if (sheet !== null) closeSheet(); for (const [t, id] of L) if (t === 'house') { S.home = { k: id, c: 0 }; ST.dress(id, 0); } else if (t !== 'deco') S.look[t] = id; S.walk = 0; TW.stale = 1; dress(); save(); hero.cheer = 1.8; sfx.cheer(); burst(hero.x, 2, hero.z, 30, 'star', undefined, 5); hint(tr('마당에 놓을 물건은 꾸미기의 꾸러미 칸에 있어요.'), 4); }
 const DY = makeDaily({ S, $, icon, tr, hero, sfx, names: ANIMALS, DECOS, thumb, modal, addAnimal, bubble, putTag, project, groundAt, turn, jump, drawAnimal, addStars, save, loaded, need, world: () => world, play: (lv, day) => go(() => { closeSheet(); $('home').hidden = true; return startAdv('case', lv, null, null, null, day); }, 'case') });

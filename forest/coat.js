@@ -102,6 +102,7 @@ const one = v => ({ value: v });
 const LIFT = .16;                       // 발이 바닥에 묻히지 않게 깊이만 카메라 쪽으로 조금 당긴다
 export const look = { pull: .3 };         // 그림과 그림 사이에서 몸을 얼마나 돌려 보일까 (0 = 그림에 딱 붙음)
 /* m = 받침 몸(SkinnedMesh), keys = 입을 껍질들. dye(열쇠) = { ref, to, on } 바꿀 색, cut(열쇠) = 이 높이 위로는 자르기 (모자 속 머리) */
+export const flat = (o, v) => o?.traverse(k => { const f = k.userData.coat?.fit; if (f) f.lift = v; });      // 지붕이나 이불 속에 들어가면 0: 몸을 앞으로 띄워 그리지 않는다
 export function wear(m, keys, o = {}) {
   if (keys.every(turn)) return spin(m, keys, o);
   const C = keys.map(k => [coat(k), k]).filter(q => q[0]); if (!C.length) return m; const Z = COATS[keys[0]].z || 1, mid = Z / 2, crown = o.crown ? 1 : 0, tint = one(new THREE.Color('#fff')); let V0 = C[0][0].V;

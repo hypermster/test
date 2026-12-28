@@ -32,15 +32,15 @@ export function makeShop(c) {
   /* ---------- 꾸러미 ---------- */
   function card(id) {
     const P = PACKS[id], own = !!S.pack[id]; sfx.pop();
-    modal(`<h2>${tr(P.name)}</h2><p>${tr(P.line)}</p><div class="pk8">${P.items.map(([t, k], i) => `<button data-k="i${i}">${img(t, k)}<span>${nameOf(t, k)}</span></button>`).join('')}</div><p class="sit2">${tr('그림을 누르면 먼저 해 볼 수 있어요!')}</p><div class="row"><button class="btn soft" data-k="x">${tr('닫기')}</button>${own ? `<button class="btn" data-k="all">${tr('한꺼번에 쓰기')}</button>` : `<button class="btn" data-k="ask">${icon('gift')}${tr('어른에게 보여 주기')}</button>`}</div>`, k => { if (k[0] === 'i') return c.tryItem(...P.items[+k.slice(1)]); if (k === 'all') c.equip(P.items); else if (k === 'ask') gate(() => offer(id), () => card(id)); }); big();
+    modal(`<h2>${tr(P.name)}</h2><p>${tr(P.line)}</p><div class="pk8">${P.items.map(([t, k], i) => `<button data-k="i${i}"${t === 'back' ? ' class="best"' : ''}>${img(t, k)}<span>${nameOf(t, k)}</span></button>`).join('')}</div><p class="sit2">${tr('그림을 누르면 먼저 해 볼 수 있어요!')}</p><div class="row"><button class="btn soft" data-k="x">${tr('닫기')}</button>${own ? `<button class="btn" data-k="all">${tr('한꺼번에 쓰기')}</button>` : `<button class="btn" data-k="ask">${icon('gift')}${tr('어른에게 보여 주기')}</button>`}</div>`, k => { if (k[0] === 'i') return c.tryItem(...P.items[+k.slice(1)]); if (k === 'all') c.equip(P.items); else if (k === 'ask') gate(() => offer(id), () => card(id)); }); big();
   }
   function offer(id) {
     const P = PACKS[id], live = PAY.mode === 'live', p = priceOf(id);
-    modal(`<h2>${tr(P.name)}</h2><p>${tr('여덟 가지가 한꺼번에 들어 있고, 한 번 받으면 계속 쓸 수 있어요. 게임을 하는 데 꼭 필요한 물건은 아니에요.')}</p><p class="note">${live ? tr('값은 앱 가게에서 한 번만 내요. 다달이 내는 돈은 없어요.') : tr('지금은 시험 기간이라 돈을 받지 않아요. 카드나 계정도 묻지 않아요.')}</p><div class="row"><button class="btn soft" data-k="x">${tr('안 받을래요')}</button><button class="btn" data-k="yes">${live && p ? tr('{0}에 사기', p) : live ? tr('사기') : tr('그냥 받기')}</button></div>`, async k => { if (k !== 'yes') return card(id); if (await buy(id)) give(id); else hint(tr('사지 못했어요. 돈은 나가지 않았어요.'), 4); });
+    modal(`<h2>${tr(P.name)}</h2><p>${tr('아홉 가지가 한꺼번에 들어 있고, 한 번 받으면 계속 쓸 수 있어요. 게임을 하는 데 꼭 필요한 물건은 아니에요.')}</p><p class="note">${live ? tr('값은 앱 가게에서 한 번만 내요. 다달이 내는 돈은 없어요.') : tr('지금은 시험 기간이라 돈을 받지 않아요. 카드나 계정도 묻지 않아요.')}</p><div class="row"><button class="btn soft" data-k="x">${tr('안 받을래요')}</button><button class="btn" data-k="yes">${live && p ? tr('{0}에 사기', p) : live ? tr('사기') : tr('그냥 받기')}</button></div>`, async k => { if (k !== 'yes') return card(id); if (await buy(id)) give(id); else hint(tr('사지 못했어요. 돈은 나가지 않았어요.'), 4); });
   }
   function give(id) {
     const P = PACKS[id]; S.pack[id] = PAY.mode === 'trial' ? 2 : 1; c.save(); c.draw(); sfx.win(); burst(hero.x, 2.2, hero.z, 34, 'heart', undefined, 5); hero.cheer = 1.8;
-    modal(`<h2>${tr('꾸러미를 받았어요!')}</h2><div class="pk8">${P.items.map(([t, k]) => `<div>${img(t, k)}</div>`).join('')}</div><p>${tr('옷장과 마을 꾸미기에서 언제든 쓸 수 있어요.')}</p><div class="row"><button class="btn soft" data-k="x">${tr('나중에')}</button><button class="btn" data-k="all">${tr('한꺼번에 쓰기')}</button></div>`, k => { if (k === 'all') c.equip(P.items); }); big();
+    modal(`<h2>${tr('꾸러미를 받았어요!')}</h2><div class="pk8">${P.items.map(([t, k]) => `<div${t === 'back' ? ' class="best"' : ''}>${img(t, k)}</div>`).join('')}</div><p>${tr('옷장과 마을 꾸미기에서 언제든 쓸 수 있어요.')}</p><div class="row"><button class="btn soft" data-k="x">${tr('나중에')}</button><button class="btn" data-k="all">${tr('한꺼번에 쓰기')}</button></div>`, k => { if (k === 'all') c.equip(P.items); }); big();
   }
 
   /* ---------- 어른 확인: 두 자리 수 곱하기 ---------- */
@@ -62,7 +62,7 @@ export function makeShop(c) {
     if (!show()) tab = 'day'; $('sTabs').hidden = !show(); $('sTabs').innerHTML = [['day', '오늘의 물건'], ['pack', '꾸러미']].map(([k, n]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${tr(n)}</button>`).join('');
     const foot = `<button class="btn soft adult" data-sp="adult">${tr('부모님 방')}</button>`;
     if (tab === 'day') return `<h3>${tr('오늘은 별을 조금만 받아요')}<small>${tr('내일은 다른 물건이 와요')}</small></h3><div class="deals">${deals().map(([t, id], i) => { const q = full(t, id), p = cost(t, id, q); return `<button class="item" data-sp="d${i}">${mine(t, id) ? '' : `<em>-${Math.round((1 - p / q) * 100)}%</em>`}${img(t, id)}<span>${nameOf(t, id)}</span><small>${mine(t, id) ? tr('내 것') : tag(p, q)}</small></button>`; }).join('')}</div>${foot}`;
-    return `<div class="packs">${Object.entries(PACKS).map(([k, P]) => { const H = P.items; return `<button class="pack" data-sp="${k}" style="--c:${P.card}"><div>${img(...H[0])}${img(...H[1])}</div><span>${tr(P.name)}<small>${S.pack[k] ? tr('내 것') : tr('여덟 가지')}</small></span></button>`; }).join('')}</div>${foot}`;
+    return `<div class="packs">${Object.entries(PACKS).map(([k, P]) => { const H = P.items; return `<button class="pack" data-sp="${k}" style="--c:${P.card}"><div>${img(...H[0])}${img(...H[1])}</div><span>${tr(P.name)}<small>${S.pack[k] ? tr('내 것') : tr('아홉 가지')}</small></span></button>`; }).join('')}</div>${foot}`;
   }
   return {
     card, page, cost, parents, gate, show, deals, get tab() { return tab; }, set tab(v) { tab = v; }, click(k) { if (k === 'adult') { sfx.pop(); parents(); } else if (k[0] === 'd' && !PACKS[k]) deal(+k.slice(1)); else card(k); },
