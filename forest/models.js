@@ -111,8 +111,10 @@ export const SHAPES = {
 // '생기' 셰이더: 꽃밭이 피어난 원 안만 제 색으로 보이고, 바깥은 시든 색으로 보인다.
 export const life = {
   uSpots: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) },
-  uTime: { value: 0 }, uWither: { value: new THREE.Color('#b3a6b5') },
+  uTime: { value: 0 }, uWither: { value: new THREE.Color('#b3a6b5') }, uSnow: { value: 0 },
 };
+// 눈 덮인 마을: 위를 보는 곳마다 하얗게 쌓인다 (uSnow = 1일 때만)
+const SNOW = `if(uSnow>0.){float q=normalize(vSN).y+(sin(vLW.x*6.1+vLW.z*4.3)*sin(vLW.z*7.3-vLW.x*2.9+vLW.y*3.7))*.11;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.925,.985),smoothstep(.4,.6,q)*uSnow);}`, UP = 'vSN=mat3(lm)*objectNormal;';
 export const LIFE = `uniform vec3 uSpots[12];uniform float uTime;varying vec3 vLW;
 float lifeAt(vec2 p){float l=0.;for(int i=0;i<12;i++){vec3 s=uSpots[i];if(s.z>0.)l=max(l,1.-smoothstep(s.z-2.2,s.z,distance(p,s.xy)));}return l;}\n`;
 export const FADE = `{vec2 q=vLW.xz+vec2(sin(vLW.z*.9),cos(vLW.x*.9))*.5;float l=lifeAt(q);float g=dot(diffuseColor.rgb,vec3(.3,.5,.2));
@@ -122,23 +124,34 @@ export function lifeMat({ grow = false, sway = 0, skin, ...o } = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: !o.map && !skin, ...o }), K = skin || {};
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, life, K.u);
-    sh.vertexShader = LIFE + (K.vert || '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = LIFE + 'varying vec3 vSN;\n' + (K.vert || '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       mat4 lm=modelMatrix;
       #ifdef USE_INSTANCING
       lm=modelMatrix*instanceMatrix;
       #endif
       vec2 lc=(lm*vec4(0.,0.,0.,1.)).xz;
       ${grow ? 'float lg=lifeAt(lc);transformed*=lg*(1.+.35*sin(lg*3.1416));' : ''}
-      ${sway ? `transformed.x+=sin(uTime*1.7+lc.x*.6+lc.y*.4)*${sway.toFixed(3)}*transformed.y;` : ''}
+      ${K.key || grow ? '' : UP}${sway ? `transformed.x+=sin(uTime*1.7+lc.x*.6+lc.y*.4)*${sway.toFixed(3)}*transformed.y;` : ''}
       vLW=(lm*vec4(transformed,1.)).xyz;${K.put || ''}`);
-    sh.fragmentShader = LIFE + 'uniform vec3 uWither;\n' + (K.pre || '') + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      {${K.color || ''}}${FADE}`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (K.bump || ''));
+    sh.fragmentShader = LIFE + 'uniform vec3 uWither;uniform float uSnow;varying vec3 vSN;\n' + (K.pre || '') + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      {${K.color || ''}}${K.key || grow ? '' : SNOW}${FADE}`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (K.bump || ''));
   };
   m.customProgramCacheKey = () => 'life' + grow + sway + !!o.map + (K.key || '');
   return m;
 }
+// 집, 가게, 물건의 재질: 눈만 쌓일 줄 안다
+function softMat() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = sh => { sh.uniforms.uSnow = life.uSnow; sh.vertexShader = 'varying vec3 vSN,vLW;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      mat4 lm=modelMatrix;
+      #ifdef USE_INSTANCING
+      lm=modelMatrix*instanceMatrix;
+      #endif
+      vLW=(lm*vec4(transformed,1.)).xyz;${UP}`); sh.fragmentShader = 'uniform float uSnow;varying vec3 vSN,vLW;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + SNOW); };
+  m.customProgramCacheKey = () => 'soft'; return m;
+}
 export const MAT = {
-  soft: new THREE.MeshLambertMaterial({ vertexColors: true }),
+  soft: softMat(),
   sad: new THREE.MeshLambertMaterial({ vertexColors: true, color: '#8f9bb5' }),
   life: lifeMat(), sway: lifeMat({ sway: .035 }), flower: lifeMat({ grow: true, sway: .12 }), grass: lifeMat({ sway: .14 }),
   gold: new THREE.MeshLambertMaterial({ color: '#ffd24a', emissive: '#a86a00', emissiveIntensity: .55 }),
@@ -230,6 +243,9 @@ const clamp01 = v => Math.max(0, Math.min(1, v));
 export const TREES = {
   cherry: () => puffs(clay().add('taper', '#9a6a55', [0, .9, 0], [.24, 1.9, .24]).add('taper', '#9a6a55', [.35, 1.5, 0], [.1, .9, .1], [0, 0, -.7]), '#ffb0ca', '#ffc6da', 2.8, 1.15, 1350, .225, .42),
   green: () => puffs(clay().add('taper', '#8a6248', [0, .8, 0], [.26, 1.7, .26]), '#7cc668', '#93d67a', 2.6, 1.15),
+  bloom: () => puffs(clay().add('taper', '#8a6656', [0, .9, 0], [.23, 1.9, .23]).add('taper', '#8a6656', [-.33, 1.5, 0], [.1, .9, .1], [0, 0, .7]), '#ffe3ee', '#fff6fa', 2.75, 1.1, 1350, .225, .42),
+  fruit: () => { const b = puffs(clay().add('taper', '#8a6248', [0, .8, 0], [.25, 1.7, .25]), '#58b84f', '#74cc62', 2.6, 1.15); for (let k = 0; k < 13; k++) { const a = k * 2.4, v = .55 - k * .09, q = Math.sqrt(1 - v * v) * 1.36; b.add('mini', k % 3 ? '#ff9a4a' : '#ff7a5a', [Math.cos(a) * q, 2.55 + v * 1.25, Math.sin(a) * q], .13); } return b; },
+  gold: () => puffs(clay().add('taper', '#7d5140', [0, .85, 0], [.24, 1.8, .24]), '#ffc93a', '#ffe06a', 2.7, 1.1),
   // 야자잎 하나 = 휘어진 줄기 양옆에 붙은 길쭉한 잎들
   palm: () => {
     const b = clay(), c1 = new THREE.Color('#3f9f58'), c2 = new THREE.Color('#8bdc7c'); for (let k = 0; k < 8; k++) b.add('taper', k % 2 ? '#c99a63' : '#b98650', [k * k * .0125, .2 + k * .39, 0], [.24 - k * .011, .43, .24 - k * .011], [0, 0, -.03 * k]);

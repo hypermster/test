@@ -7,7 +7,7 @@ const TAU = 6.28319, C = Math.cos, S = Math.sin, _c = new THREE.Color();
 const dn = (c, k = .78) => '#' + _c.set(c).multiplyScalar(k).getHexString(), up = (c, k = .4) => '#' + _c.set(c).lerp(new THREE.Color('#fff'), k).getHexString();
 const torus = (r, t, n = 24) => new THREE.TorusGeometry(r, t, 7, n), FLAT = [1.5708, 0, 0];
 /* 친구마다의 자리. top = 정수리 [높이, 앞뒤, 크기, 앞으로 숙임], side = 귀 옆 [옆, 높이, 앞뒤], neck = 목 [높이, 앞, 둘레 반지름, 가운데 앞뒤] */
-const SPOT = {
+export const SPOT = {
   rabbit: { top: [1.05, .1, .62], side: [.2, 1.04, .2], neck: [.5, .36, .25, .1] }, deer: { top: [1.2, .1, .6], side: [.24, 1.16, .22], neck: [.5, .36, .24, .1] }, fox: { top: [1.24, .1, .78], side: [.27, 1.2, .22], neck: [.5, .36, .25, .1] },
   cat: { top: [1.27, .1, .8], side: [.28, 1.22, .22], neck: [.5, .38, .27, .1] }, turtle: { top: [.83, .42, .86], side: [.24, .77, .54], neck: [.27, .62, .26, .4] }, duck: { top: [1.21, .1, .92], side: [.27, 1.13, .22], neck: [.6, .36, .3, .08] },
   squirrel: { top: [1.38, .08, .82], side: [.27, 1.33, .2], neck: [.61, .34, .26, .08] }, hedgehog: { top: [.93, .12, .9], side: [.27, .8, .42], neck: [.14, .52, .3, .2] }, bear: { top: [1.23, .04, .82], side: [.27, 1.18, .16], neck: [.6, .3, .27, .03] },
