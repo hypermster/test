@@ -4,7 +4,7 @@ import { DECOS } from '../models.js';
 import { tr } from '../lang.js';
 import { rnd, clamp } from '../adv/kit.js';
 import { byDate } from './season.js';
-const { min, max, hypot } = Math;
+const { min, max, abs, hypot } = Math;
 export const prizesOf = key => Object.keys(DECOS).filter(k => DECOS[k][3]?.startsWith(key + ':')).map(k => [k, +DECOS[k][3].slice(key.length + 1)]).sort((a, b) => a[1] - b[1]);
 // 내 얼굴 사진: 나만 보이는 카메라로 한 장 찍는다
 export function heroFace(c) {
@@ -13,7 +13,7 @@ export function heroFace(c) {
 }
 /* o = { key: 저장 이름, season, title, how, fields: [세 곳], pics: [그림 셋], next: 'n번 더…' 글, lock, won, lost, real, gift: 선물 글, pay: [별 셋], again } */
 export function festKit(c, o) {
-  const { S, $, sfx, hint, modal, icon, project } = c, my = () => S[o.key] ??= { n: 0, w: 0, open: 0, m: {} }, prizes = prizesOf(o.key); let box = null, sent = [];
+  const { S, $, sfx, hint, modal, icon, project } = c, my = () => S[o.key] ??= { n: 0, w: 0, open: 0, m: {} }, prizes = prizesOf(o.key); let box = null, sent = []; const said = new Map();
   const stars = n => `<div class="st3">${[1, 2, 3].map(k => `<i class="${k <= n ? 'on' : ''}">${icon('star')}</i>`).join('')}</div>`;
   const kit = {
     get D() { return my(); }, prizes, stars, get box() { return box; },
@@ -22,12 +22,15 @@ export function festKit(c, o) {
       sfx.pop(); const D = my(), q = prizes.find(q => q[1] > D.w);
       modal(`<h2>${tr(o.title)}</h2><p class="rl">${tr(o.how)}</p>${extra?.() || ''}<div class="cups">${o.fields.map((n, i) => `<button data-k="${i <= D.open ? 'c' + i : 'no'}" class="${i <= D.open ? '' : 'lock'}"><img alt="" src="${c.thumb(...o.pics[i])}"><span>${tr(n)}</span><em>${i > D.open ? icon('lock') : stars(D.m[i] || 0)}</em></button>`).join('')}</div>${q ? `<p class="sit2">${tr('{0}번 더 이기면 선물 「{1}」!', q[1] - D.w, tr(DECOS[q[0]][0]))}</p>` : ''}<button class="btn soft" data-k="x">${tr('닫기')}</button>`, k => { const again = () => setTimeout(() => kit.card(go, extra, pick), 0); if (k === 'no') { sfx.no(); hint(tr(o.lock), 3); again(); } else if (/^c\d/.test(k)) go(+k[1]); else if (pick?.(k)) again(); });
     },
-    ui(cls, html, leave) { box?.remove(); box = document.createElement('div'); box.id = 'derby'; box.className = cls; box.innerHTML = `<button class="round" data-p="x" aria-label="${tr('그만하기')}">${icon('x')}</button>${html}`; box.onclick = e => { if (e.target.closest('[data-p]')) { sfx.pop(); leave(); } }; document.body.append(box); return box; },
+    ui(cls, html, leave) { box?.remove(); said.clear(); box = document.createElement('div'); box.id = 'derby'; box.className = cls; box.innerHTML = `<button class="round" data-p="x" aria-label="${tr('그만하기')}">${icon('x')}</button>${html}`; box.onclick = e => { if (e.target.closest('[data-p]')) { sfx.pop(); leave(); } }; document.body.append(box); return box; },
     shut() { box?.remove(); box = null; },
     note(html, cls = '') { box?.querySelector('.dn')?.remove(); if (!html || !box) return; const d = document.createElement('div'); d.className = 'dn ' + cls; d.innerHTML = html; box.append(d); },
     // 말풍선
     tag() { const d = c.bubble(''); d.classList.add('talk', 'dtag'); return d; }, talk(q, s, l = 1.4) { q.tag.textContent = s; q.say = l; },
-    say(q, x, y, z, dt, top = 60, right = innerWidth) { q.say = max(0, (q.say || 0) - dt); c.putTag(q.tag, x, y, z, q.say > 0); if (q.tag.hidden) return; const k = q.tag.offsetWidth / 2 + 6, p = project(x, y, z); q.tag.style.transform = `translate(${max(k, min(p[0], right - k)).toFixed(1)}px,${max(q.tag.offsetHeight + top, p[1]).toFixed(1)}px) translate(-50%,-100%)`; },
+    say(q, x, y, z, dt, top = 60, right = innerWidth) { q.say = max(0, (q.say || 0) - dt); c.putTag(q.tag, x, y, z, q.say > 0); if (q.tag.hidden) { said.delete(q); return; } const h = q.tag.offsetHeight, k = q.tag.offsetWidth / 2 + 6, p = project(x, y, z), u = max(k, min(p[0], right - k)); let v = max(h + top, p[1]), low = false;
+      /* 먼저 말한 친구의 말풍선과 겹치면 위로(자리가 없으면 아래로) 비켜 선다 */
+      for (const [o, r] of said) { if (o === q) break; if (abs(r.u - u) < r.k + k - 6 && v > r.v - r.h - 4 && v - h < r.v + 4) { low ||= r.v - r.h - 5 - h < top; v = low ? r.v + h + 5 : r.v - r.h - 5; } }
+      said.set(q, { u, v, h, k }); q.tag.style.transform = `translate(${u.toFixed(1)}px,${v.toFixed(1)}px) translate(-50%,-100%)`; },
     // 마당 친구들이 놀이터를 가리지 않게 잠깐 비켜 준다
     away(kinds, x, z, r) { for (const q of c.homeA()) if (q.x < 400 && (kinds.includes(q.kind) || hypot(q.x - x, q.z - z) < r)) { sent.push([q, q.x, q.z]); q.x = q.tx = 900; q.z = q.tz = 900; } }, recall() { for (const [q, x, z] of sent) { q.x = q.tx = x; q.z = q.tz = z; q.said = true; } sent = []; }, forget() { sent = []; },
     // 찰칵: 화면의 (x, y) 를 가운데로 폭 w 만큼 4:3 사진으로
