@@ -157,11 +157,12 @@ function softMat() {
 export const MAT = {
   soft: softMat(),
   food: new THREE.MeshLambertMaterial({ vertexColors: true }), /* 먹는 것에는 눈이 쌓이지 않는다 */
+  hide: softMat(), /* 거북의 살과 등딱지: 갈색이어도 나뭇결이 생기지 않고, 겨울엔 눈이 쌓인다 */
   sad: new THREE.MeshLambertMaterial({ vertexColors: true, color: '#8f9bb5' }),
   life: lifeMat(), sway: lifeMat({ sway: .035 }), flower: lifeMat({ grow: true, sway: .12 }), grass: lifeMat({ sway: .14 }),
   gold: new THREE.MeshLambertMaterial({ color: '#ffd24a', emissive: '#a86a00', emissiveIntensity: .55 }),
 };
-MAT.food.defines = { G_CLAY: '' };
+MAT.food.defines = { G_CLAY: '' }; MAT.hide.defines = { G_CLAY: '' };
 const mesh = (g, m = MAT.soft) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
 
 /* ---------- 동물 ---------- */

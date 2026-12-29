@@ -608,7 +608,7 @@ function startHome() {
 
 /* ---------- 집 안 ---------- */
 const ROOM = { name: 'room', out: '#a3d97c', sky: '#d6f0fb', fall: '#ffffff', wither: '#b7a9b8', light: { hemi: ['#fffaf4', '#f6d9cb', 1.95], sun: ['#fff0d2', 1.75], at: [7, 20, 15] } };
-/* 지붕 아래: 우리 집(HS)이나 마을 박물관(MU). IN 은 지금 들어가 있는 곳 */
+/* 지붕 아래: 우리 집(HS)이나 거북 할아버지 박물관(MU). IN 은 지금 들어가 있는 곳 */
 function roofed(q) { duel = null; leaveAdv(); G = null; clearWorld(); lookOf(ROOM); life.uSpots.value[0].set(0, 0, 120); mode = 'room'; IN = q; homeA = []; IN.start(); hudFor('room'); snapCam(); }
 const startRoom = () => roofed(HS), startMuse = () => roofed(MU), startFash = () => roofed(FA), startNest = () => roofed(DR);
 const inHome = () => mode === 'home' || mode === 'room';
