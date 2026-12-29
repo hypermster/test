@@ -1,4 +1,6 @@
 // 오늘의 사건: 마당에 나온 친구가 날마다 새 사건을 들고 온다. 풀면 도장 하나, 일곱 개마다 특별한 선물. 빠진 날이 있어도 도장은 그대로 남는다.
+import { SCR } from './size.js';
+import { wideOf } from './adv/kit.js';
 import { CASES } from './adv/case.js';
 const GIFT = ['k_lamp', 'k_board', 'k_desk', 'k_tent'], LV = [2, 1, 2, 3, 1, 2, 3], WIN = 20;
 export const dayNo = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5);
@@ -22,7 +24,7 @@ export function makeDaily(c) {
     stop() { a = null; },
     near(e) { if (!a) return false; const p = c.groundAt(e), q = c.project(a.x, .8, a.z); return !!p && Math.hypot(p.x - a.x, p.z - a.z) < 1.1 || !!q && Math.hypot(q[0] - e.clientX, q[1] - e.clientY) < 44; },
     solid: () => a ? [{ x: a.x, z: a.z, r: .55 }] : [],
-    step(dt, show, solo) { if (!a) return; a.m.visible = !solo; const d = Math.hypot(hero.x - a.x, hero.z - a.z); if (d < 6) c.turn(a, Math.atan2(hero.x - a.x, hero.z - a.z), dt * 5); if ((on -= dt) < 0) { on = d < 2.2 ? 2.4 : 1.5; c.jump(a); if (d < 2.2 && !seen) { seen = 1; sfx.friend(2); } } a.moving = false; c.drawAnimal(a, dt); const p = show && c.project(a.x, 1.9 + a.hop, a.z); a.tag.hidden = !(p && p[2]); if (!a.tag.hidden) { const w = a.tag.offsetWidth / 2 + 8; a.tag.style.transform = `translate(${Math.max(w, Math.min(innerWidth - w, p[0])).toFixed(1)}px,${Math.max(110, p[1]).toFixed(1)}px) translate(-50%,-100%)`; } },
+    step(dt, show, solo) { if (!a) return; a.m.visible = !solo; const d = Math.hypot(hero.x - a.x, hero.z - a.z); if (d < 6) c.turn(a, Math.atan2(hero.x - a.x, hero.z - a.z), dt * 5); if ((on -= dt) < 0) { on = d < 2.2 ? 2.4 : 1.5; c.jump(a); if (d < 2.2 && !seen) { seen = 1; sfx.friend(2); } } a.moving = false; c.drawAnimal(a, dt); const p = show && c.project(a.x, 1.9 + a.hop, a.z); a.tag.hidden = !(p && p[2]); if (!a.tag.hidden) { const w = wideOf(a.tag) / 2 + 8; a.tag.style.transform = `translate(${Math.max(w, Math.min(SCR.w - w, p[0])).toFixed(1)}px,${Math.max(110, p[1]).toFixed(1)}px) translate(-50%,-100%)`; } },
     // 사건을 풀고 난 화면에 붙는 도장
     solve() {
       if (done()) return ''; D.d = no(); D.n++; let more = ''; c.addStars(WIN); if (D.n % 7 === 0) { const k = GIFT[D.n / 7 - 1]; if (k) { S.store[k] = (S.store[k] || 0) + 1; S.gift[c.DECOS[k][3]] = 1; more = `<img alt="" src="${c.thumb('d', k)}"><p>${tr('도장 일곱 개! 「{0}」 선물을 받았어요!', tr(c.DECOS[k][0]))}<br>${tr('마을 꾸미기 상자에 넣어 두었어요.')}</p>`; } else { c.addStars(100); more = `<p>${tr('도장 일곱 개! 별 100개를 받았어요!')}</p>`; } } c.save(); return `<p class="day">${tr('오늘의 사건 해결! 별 {0}개 더!', WIN)}</p>${row(true)}${more}`;

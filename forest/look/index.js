@@ -15,7 +15,7 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
   const level = () => { G.gA.value.x = q > 0 ? 1 : 0; G.gA.value.y = q > 0 ? .5 : 0; if (q < 2) lens.free(); }; level();
   const on = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
   const me = {
-    lens, motes, mirror, sky, grain, G, GRADES, time, dome: skyMat(sky, grain, time), pool: null, unseen: () => [], grade: 'plain', motion: 0, base: 0,
+    lens, motes, mirror, sky, grain, G, GRADES, time, dome: skyMat(sky, grain, time), pool: null, unseen: () => [], grade: 'plain', motion: 0, base: 0, sharp: 0,
     get q() { return q; }, get fix() { return fix; }, get still() { return !!still; },
     // 어른이 고른 단계 (null = 저절로)
     pick(v) { if (bad) return; fix = v != null; q = fix ? v : guess(); level(); write({ q, fix, d: day, still }); }, calm(v) { still = v; write({ q, fix, d: day, still }); },
@@ -32,7 +32,7 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
       const P = me.pool; mirror.draw(cam, q > 2 && P && on(P.o) ? P.o : null, P?.r, P?.y, me.unseen(), P?.k ?? 1, P?.every ?? 1);
       if (q < 2) return renderer.render(scene, cam);
       if (who) { a.copy(who).project(cam); b.copy(who); b.y += 1.05; b.project(cam); const h = Math.max(.04, Math.abs(b.y - a.y) * .5); H[0] = a.x * .5 + .5; H[1] = a.y * .5 + .5; H[2] = h * 1.05 / cam.aspect; H[3] = h * 1.2; } else H[0] = -9;
-      lens.draw(scene, cam, { q, dt, grade: me.grade, time: T, hero: H, motion: still ? 0 : me.motion, base: me.base });
+      lens.draw(scene, cam, { q, dt, grade: me.grade, time: T, hero: H, motion: still ? 0 : me.motion, base: me.base, sharp: me.sharp });
     }, dust: false, at: new THREE.Vector3(), free: false,
     room(k) { motes.set(k); me.dust = !!k; },
   };

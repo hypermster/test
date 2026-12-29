@@ -1,4 +1,5 @@
 // 둘이 한 화면에서 함께 노는 놀이의 도구. 세로로 들면 마주 앉고(아래 = 나, 위 = 친구), 가로로 들면 나란히 앉는다(왼쪽 = 나).
+import { SCR } from '../size.js';
 import { THREE, clamp, ease, shout, count, tr, frame, tallNow, bigFit, own } from './kit.js';
 export const TEAM = ['#ff7486', '#4fa9ee', '#ffc23d', '#8f74e6'];
 
@@ -24,7 +25,7 @@ export function player(c, i, kind, x, z) {
 export function pads(c) {
   const S = [null, null], K = [{}, {}], el = [0, 1].map(i => { const d = document.createElement('div'); d.className = 'pad d' + i; d.innerHTML = '<i></i>'; d.hidden = true; c.ui.append(d); return d; });
   const MAP = { KeyA: [0, 'l'], KeyD: [0, 'r'], KeyW: [0, 'u'], KeyS: [0, 'd'], ArrowLeft: [1, 'l'], ArrowRight: [1, 'r'], ArrowUp: [1, 'u'], ArrowDown: [1, 'd'] }, key = v => e => { const q = MAP[e.code]; if (q) K[q[0]][q[1]] = v; }, kd = key(1), ku = key(0); addEventListener('keydown', kd); addEventListener('keyup', ku);
-  const side = (x, y) => tallNow() ? +(y < innerHeight / 2) : +(x > innerWidth / 2);
+  const side = (x, y) => tallNow() ? +(y < SCR.h / 2) : +(x > SCR.w / 2);
   return {
     down(x, y, id) { const i = side(x, y); if (S[i]) return; S[i] = { id, x, y, dx: 0, dy: 0 }; el[i].hidden = false; el[i].style.left = x + 'px'; el[i].style.top = y + 'px'; el[i].firstChild.style.transform = ''; },
     drag(x, y, id) { const i = S.findIndex(q => q?.id === id); if (i < 0) return; const q = S[i]; let dx = (x - q.x) / 46, dy = (y - q.y) / 46; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } q.dx = dx; q.dy = dy; el[i].firstChild.style.transform = `translate(${dx * 34}px,${dy * 34}px)`; },

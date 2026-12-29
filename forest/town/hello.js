@@ -1,4 +1,5 @@
 // 첫날 마을 구경: 처음 온 아이에게 토끼가 마중 나온다. 옷 가게, 호수, 놀이동산, 텃밭, 우리 집을 같이 돌며 하나씩 해 보고 여권에 도장을 받는다
+import { SCR } from '../size.js';
 import { DECOS, LOOKS } from '../models.js';
 import { tr } from '../lang.js';
 import { rnd, clamp, mix, RAIN } from '../adv/kit.js';
@@ -124,7 +125,7 @@ export function makeHello(c) {
     if (!shot && t > 3.15) { shot = snap(); } if (t > 4.6) finish();
   }
   // 찰칵: 다 같이 찍은 첫날 사진
-  function snap() { try { const r = c.renderer, d = r.domElement, k = d.width / innerWidth; r.render(c.scene, c.cam); const [x, y] = c.project(0, 1.05, 4.7), w = min(innerWidth, innerHeight * 4 / 3, max(260, (c.project(2.7, 1, 4.7)[0] - x) * 2)), h = w * .75, v = document.createElement('canvas'); v.width = 480; v.height = 360; v.getContext('2d').drawImage(d, clamp(x - w / 2, 0, innerWidth - w) * k, clamp(y - h * .5, 0, innerHeight - h) * k, w * k, h * k, 0, 0, 480, 360); if (ui) { const e = document.createElement('div'); e.className = 'flash'; ui.append(e); } sfx.click(); return v.toDataURL('image/jpeg', .85); } catch { return 'x'; } }
+  function snap() { try { const r = c.renderer, d = r.domElement, k = d.width / SCR.w; r.render(c.scene, c.cam); const [x, y] = c.project(0, 1.05, 4.7), w = min(SCR.w, SCR.h * 4 / 3, max(260, (c.project(2.7, 1, 4.7)[0] - x) * 2)), h = w * .75, v = document.createElement('canvas'); v.width = 480; v.height = 360; v.getContext('2d').drawImage(d, clamp(x - w / 2, 0, SCR.w - w) * k, clamp(y - h * .5, 0, SCR.h - h) * k, w * k, h * k, 0, 0, 480, 360); if (ui) { const e = document.createElement('div'); e.className = 'flash'; ui.append(e); } sfx.click(); return v.toDataURL('image/jpeg', .85); } catch { return 'x'; } }
   function finish() {
     st = 'pass'; shut(); S.hello.at = STOPS.length; S.hello.done = 1; S.dex.rabbit = 1; c.addStars(END + STAR); c.save(); c.todoUi(); const W = c.world();
     modal(`<h2>${tr('오늘부터 우리 이웃!')}</h2>${shot.length > 9 ? `<div class="polar"><img alt="" src="${shot}"></div>` : ''}${marks(5, 4, 'sm')}<p>${tr('도장 다섯 개를 다 모았어요! 토끼가 이웃이 되었어요.')}</p><p class="pay">${icon('star', 'star')}+${END + STAR}</p><button class="btn" data-k="x">${tr('좋아요')}</button>`, () => {

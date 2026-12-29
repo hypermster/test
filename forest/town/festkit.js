@@ -1,4 +1,5 @@
 // 계절 축제 놀이들이 함께 쓰는 것: 고르는 화면, 위쪽 표시, 말풍선, 기념사진, 결과와 선물
+import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { DECOS } from '../models.js';
 import { tr } from '../lang.js';
@@ -27,7 +28,7 @@ export function festKit(c, o) {
     note(html, cls = '') { box?.querySelector('.dn')?.remove(); if (!html || !box) return; const d = document.createElement('div'); d.className = 'dn ' + cls; d.innerHTML = html; box.append(d); },
     // 말풍선
     tag() { const d = c.bubble(''); d.classList.add('talk', 'dtag'); return d; }, talk(q, s, l = 1.4) { q.tag.textContent = s; q.say = l; },
-    say(q, x, y, z, dt, top = 60, right = innerWidth) { q.say = max(0, (q.say || 0) - dt); c.putTag(q.tag, x, y, z, q.say > 0); if (q.tag.hidden) { said.delete(q); return; } const h = q.tag.offsetHeight, k = q.tag.offsetWidth / 2 + 6, p = project(x, y, z), u = max(k, min(p[0], right - k)); let v = max(h + top, p[1]), low = false;
+    say(q, x, y, z, dt, top = 60, right = SCR.w) { q.say = max(0, (q.say || 0) - dt); c.putTag(q.tag, x, y, z, q.say > 0); if (q.tag.hidden) { said.delete(q); return; } const h = q.tag.offsetHeight, k = q.tag.offsetWidth / 2 + 6, p = project(x, y, z), u = max(k, min(p[0], right - k)); let v = max(h + top, p[1]), low = false;
       /* 먼저 말한 친구의 말풍선과 겹치면 위로(자리가 없으면 아래로) 비켜 선다 */
       for (const [o, r] of said) { if (o === q) break; if (abs(r.u - u) < r.k + k - 6 && v > r.v - r.h - 4 && v - h < r.v + 4) { low ||= r.v - r.h - 5 - h < top; v = low ? r.v + h + 5 : r.v - r.h - 5; } }
       said.set(q, { u, v, h, k }); q.tag.style.transform = `translate(${u.toFixed(1)}px,${v.toFixed(1)}px) translate(-50%,-100%)`; },
@@ -35,7 +36,7 @@ export function festKit(c, o) {
     away(kinds, x, z, r) { for (const q of c.homeA()) if (q.x < 400 && (kinds.includes(q.kind) || hypot(q.x - x, q.z - z) < r)) { sent.push([q, q.x, q.z]); q.x = q.tx = 900; q.z = q.tz = 900; } }, recall() { for (const [q, x, z] of sent) { q.x = q.tx = x; q.z = q.tz = z; q.said = true; } sent = []; }, forget() { sent = []; },
     // 찰칵: 화면의 (x, y) 를 가운데로 폭 w 만큼 4:3 사진으로
     snap(x, y, w) {
-      try { const r = c.renderer, d = r.domElement, k = d.width / innerWidth; r.render(c.scene, c.cam); w = min(w, innerWidth, innerHeight * 4 / 3); const h = w * .75, cv = document.createElement('canvas'); cv.width = 480; cv.height = 360; cv.getContext('2d').drawImage(d, clamp(x - w / 2, 0, innerWidth - w) * k, clamp(y - h / 2, 0, innerHeight - h) * k, w * k, h * k, 0, 0, 480, 360); if (box) { const e = document.createElement('div'); e.className = 'flash'; box.append(e); } sfx.click(); return cv.toDataURL('image/jpeg', .85); } catch { return 'x'; }
+      try { const r = c.renderer, d = r.domElement, k = d.width / SCR.w; r.render(c.scene, c.cam); w = min(w, SCR.w, SCR.h * 4 / 3); const h = w * .75, cv = document.createElement('canvas'); cv.width = 480; cv.height = 360; cv.getContext('2d').drawImage(d, clamp(x - w / 2, 0, SCR.w - w) * k, clamp(y - h / 2, 0, SCR.h - h) * k, w * k, h * k, 0, 0, 480, 360); if (box) { const e = document.createElement('div'); e.className = 'flash'; box.append(e); } sfx.click(); return cv.toDataURL('image/jpeg', .85); } catch { return 'x'; }
     },
     // 결과와 선물. r = { win, n3, lv, plus, shot, title, sub }, done(다시 할 단계 또는 -1)
     finish(r, done) {

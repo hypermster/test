@@ -1,4 +1,5 @@
 // 첨벙 축구: 튜브를 타고 물놀이 공을 밀어 골을 넣는다. 가운데 선물을 공으로 맞히면 도움이 온다. 혼자면 동물 친구와, 둘이면 한 화면에서 마주 보고.
+import { SCR } from '../size.js';
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, RAIN, many, garden, petals, own, once, ride, tallNow, tr } from './kit.js';
 import { TEAM, seat, player, call, ready, board, bump } from './duo.js';
 const THEME = [
@@ -47,7 +48,7 @@ export default function start(c) {
   const V = new THREE.Vector3(), aim = (p, x, y) => { const g = c.groundAt({ clientX: x, clientY: y }); if (g) { p.tx = g.x; p.tz = g.z - p.s * .75; } };
   return {
     tall: 40, wide: 32, camK: 9, outro: 2.4, P, balls, get st() { return { t, sc: P.map(p => p.sc), gold }; },
-    down(x, y, id) { const p = two ? P[tallNow() ? +(y < innerHeight / 2) : +(x > innerWidth / 2)] : P[0]; if (p.id != null) return; p.id = id; aim(p, x, y); idle = 0; }, drag(x, y, id) { const p = P.find(q => q.id === id); p && aim(p, x, y); }, up(id) { const p = P.find(q => q.id === id); if (p) p.id = null; },
+    down(x, y, id) { const p = two ? P[tallNow() ? +(y < SCR.h / 2) : +(x > SCR.w / 2)] : P[0]; if (p.id != null) return; p.id = id; aim(p, x, y); idle = 0; }, drag(x, y, id) { const p = P.find(q => q.id === id); p && aim(p, x, y); }, up(id) { const p = P.find(q => q.id === id); if (p) p.id = null; },
     step(dt, T) {
       const go = !wait(dt) && !done; if (go) { t += dt; stop = Math.max(0, stop - dt); if (!duel && t > 55 && balls.length < 2) { duel = true; addBall(0, 0).vz = pick([1, -1]) * 3.6; call(c, tr('공이 두 개!')); c.pace(1.3); c.sfx.ring(); } if (gold && t > LIMIT + 40) end(); if (!gold && t > LIMIT) { if (P[0].sc !== P[1].sc) end(); else { gold = true; call(c, tr('마지막 골!')); c.sfx.ring(); } } } tex.offset.set(Math.sin(T * .3) * .06, T * .03);
       for (const p of P) {

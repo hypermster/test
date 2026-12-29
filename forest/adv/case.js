@@ -1,4 +1,5 @@
 // 꼬마 탐정: 돋보기로 숨은 발자국을 따라가고, 친구들 말을 듣고, 단서에 맞지 않는 친구를 하나씩 지워서 누가 했는지 맞힌다. 사건은 할 때마다 바뀐다.
+import { SCR } from '../size.js';
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, many, solid, shout, frame, garden, petals, tallNow, own, once, seeded, TREES, PROPS, tr } from './kit.js';
 import { dressPet, PETS } from '../pets.js';
 const THEME = [
@@ -113,7 +114,7 @@ export default function start(c) {
     c.after(.9, () => { shout(c, tr('찾았다!')); c.sfx.cheer(); }); c.after(1.7, () => { goods.visible = true; ghost.visible = false; goods.userData.t = 0; c.burst(TX, 1.6, TZ, 30, 'star', RAIN, 6, .22); c.sfx.bloom(); fx = TX; fy = TZ + .6; for (const q of A) c.jump(q.a); }); c.after(2.2, () => c.hint(line, 4)); c.after(3, () => { h.cheer = 9; c.star(4); c.sfx.friend(3); }); c.after(3.4, () => c.finish(Math.max(1, 3 - slip), line));
   }
   /* ---------- 손가락 ---------- */
-  const scr = (x, y, z) => c.project(x, y, z), RP = () => clamp(Math.min(innerWidth, innerHeight) * .2, 64, 112), ZOOM = 1.75, put = (x, y) => { drag.x = clamp(x, 20, innerWidth - 20); drag.y = clamp(y - RP() * 1.05, 40, innerHeight - 30); };
+  const scr = (x, y, z) => c.project(x, y, z), RP = () => clamp(Math.min(SCR.w, SCR.h) * .2, 64, 112), ZOOM = 1.75, put = (x, y) => { drag.x = clamp(x, 20, SCR.w - 20); drag.y = clamp(y - RP() * 1.05, 40, SCR.h - 30); };
   function tap(x, y) { let b = null, bd = 1e9; const try_ = (o, X, Y, Z_, r) => { const p = scr(X, Y, Z_), q = scr(X + .8, Y, Z_); if (!p) return; const d = Math.hypot(p[0] - x, p[1] - y) / Math.max(30, Math.abs(q[0] - p[0]) * r); if (d < 1 && d < bd) { bd = d; b = o; } }; for (const s of A) try_({ s }, s.x, .75, s.z, 1.25); for (const d of D) try_({ d }, d.x, .5, d.z, 1.05); if (!b) { if (card) { shut(); c.sfx.pop(); } return; } if (b.s) return visit(b.s); peek(b.d); }
   function peek(d) {
     shut(); quiet = 0; const i = D.indexOf(d), t = trails[0]; d.wig = 1; if (i === goal && t.done && !d.open) { d.open = 1; c.sfx.bloom(); learn(Z.Q[1], d.x, 1.3, d.z); c.hint(told(Z.Q[1]), 4); return; }
@@ -121,7 +122,7 @@ export default function start(c) {
   }
   function found(t, p) { p.on = true; p.pop = 1; t.got++; p.m.layers.set(0); quiet = 0; c.sfx.note(64 + Math.min(14, t.got) * 2, .1); if (t.main && t.got === 4) { learn(Z.Q[0], p.x, .8, p.z); c.hint(told(Z.Q[0]), 3.5); } if (!t.main && t.got === 3) c.hint(tr('이건 놀러 온 친구 발자국이에요. 탁자에서 시작한 발자국을 찾아요!'), 4); if (!t.done && t.got >= t.n * .8 && t.l.slice(-2).some(q => q.on)) { t.done = true; t.l.forEach((q, i) => { if (!q.on) { q.on = true; q.m.layers.set(0); q.pop = 1 + i * .02; } }); if (t.main) { D[goal].wig = 1.4; c.sfx.rustle(); c.after(.5, () => { if (!D[goal].open) c.hint(tr('발자국이 여기서 끝나요. 눌러서 살펴봐요!'), 4); }); } else { c.star(2); D[lure].wig = 1; } } }
   function look(dt) {
-    const w = innerWidth, H = innerHeight, r = RP(), z = r / ZOOM; U.uC.value.set(drag.x / w * 2 - 1, 1 - drag.y / H * 2); U.uS.value.set(r / w * 2, r / H * 2); let near = 9;
+    const w = SCR.w, H = SCR.h, r = RP(), z = r / ZOOM; U.uC.value.set(drag.x / w * 2 - 1, 1 - drag.y / H * 2); U.uS.value.set(r / w * 2, r / H * 2); let near = 9;
     const see = p => { const q = scr(p.x, .1, p.z), d = q ? Math.hypot(q[0] - drag.x, q[1] - drag.y) / z : 9; if (d < .85) p.t += dt; else if (d < 3) near = Math.min(near, d); return p.t > .1; };
     for (const t of trails) for (const p of t.l) if (!p.on && see(p)) found(t, p); for (const g of gems) if (!g.on && see(g)) { g.on = true; g.m.layers.set(0); g.up = 1; c.star(1); c.burst(g.x, .6, g.z, 7, 'star', ['#ffd24a', '#fff2a0'], 2.6, .13); }
     hot = ease(hot, near < 3 ? 1 : 0, 6, dt); U.uH.value.set('#ffc23d').lerp(new THREE.Color('#ff5f9a'), hot * (.6 + .4 * Math.sin(performance.now() / 90)));

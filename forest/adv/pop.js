@@ -1,4 +1,5 @@
 // 무지개 방울: 겨누어 쏘아 같은 색 셋을 모으면 톡톡 터진다. 매달린 데가 없어진 방울은 우수수 떨어지고, 방울 속 친구는 둥실둥실 내려온다.
+import { SCR } from '../size.js';
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, solid, shout, puff, garden, once, tallNow, TREES, PROPS, tr } from './kit.js';
 const COL = ['#ff5f7e', '#ffbe1f', '#58c866', '#3fb0f2', '#a878f0'], RH = .866, HX = 3.5, TAU = 6.28319;
 // 처음 모양: 참인 자리에만 방울을 놓는다 (r = 위에서 몇째 줄, x = 가로 자리)
@@ -45,7 +46,7 @@ export default function start(c) {
   const horn = mesh(c.G3('popQ', () => { const b = new Clay().add('cyl', '#5cae5a', [0, -.42, 0], [.13, .5, .13]); for (let k = 0; k < 7; k++) { const a = k / 7 * TAU; b.add('mid', k % 2 ? '#ff9fc4' : '#ffb9d3', [Math.cos(a) * .42, -.16, Math.sin(a) * .42 - .04], [.24, .36, .13], [0, 1.5708 - a, 0]); } return b.build(); })); horn.position.set(0, Y0, 0); c.g.add(horn);
   let ang = 0, aim = false, cur, next, shot = null, left = SHOTS, freed = 0, streak = 0, since = 0, done = 0, fired = false, warnT = 0, idle = 0, kUp = false, shake = 0; const falls = [], jobs = [], seen = {};
   const roll = () => { const live = [...new Set([...cells.values()].filter(q => q.k < 9 && near(q).length < 6).map(q => q.k))], all = live.length ? live : [...Array(NC).keys()]; return pick(all); }; build(); cur = roll(); next = roll();
-  const V = new THREE.Vector3(), point = (x, y) => { V.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(c.cam).sub(c.cam.position); const t = -c.cam.position.z / V.z; return [c.cam.position.x + V.x * t, c.cam.position.y + V.y * t]; };
+  const V = new THREE.Vector3(), point = (x, y) => { V.set(x / SCR.w * 2 - 1, 1 - y / SCR.h * 2, .5).unproject(c.cam).sub(c.cam.position); const t = -c.cam.position.z / V.z; return [c.cam.position.x + V.x * t, c.cam.position.y + V.y * t]; };
   const aimAt = (x, y) => { const [px, py] = point(x, y), dy = py - Y0; ang = clamp(Math.atan2(px, Math.max(.05, dy)), -1.32, 1.32); };
   // 날아갈 길을 미리 그려 본다: 벽에 튕기고, 닿으면 가장 가까운 빈자리에 붙는다
   function trace(a) {

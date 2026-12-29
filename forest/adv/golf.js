@@ -1,4 +1,5 @@
 // 도토리 골프: 화면을 당겼다 놓아 도토리를 굴린다. 튕기는 버섯, 물웅덩이, 비탈, 도는 바람개비, 굴길이 길을 막거나 도와준다.
+import { SCR } from '../size.js';
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, many, solid, shout, frame, tallNow, own, garden, petals, tr } from './kit.js';
 // . 잔디  S 출발  H 구멍  M 튕기는 버섯  W 물  ^v<> 비탈  A 굴 들어가는 곳  B 굴 나오는 곳  T 거북이(옆으로 오감)  X 바람개비   [마지막 수는 목표]
 const MAPS = [[
@@ -53,7 +54,7 @@ export default function start(c) {
   }
   const V = p => 1.6 + p * 11.4; function shoot(a, p) { if (S.on || done || gone || p < .06) return; hits++; total++; S.vx = Math.sin(a) * V(p); S.vz = Math.cos(a) * V(p); S.t = 0; S.hole = 0; S.on = true; M.last = { x: S.x, z: S.z }; h.a = a; h.throwT = 1; c.sfx.throw(); c.sfx.hit(); aim = null; idle = 0; kA = null; c.burst(S.x, .2, S.z, 5, 'drop', ['#c3e88f', '#fff'], 2.4, .1); }
   function guide() { const n = aim && !S.on && !gone && !done ? Math.max(4, Math.round(DOTS * (.35 + aim.p * .65))) : 0; let s = n && { x: S.x, z: S.z, vx: Math.sin(aim.a) * V(aim.p), vz: Math.cos(aim.a) * V(aim.p), t: 0 }, r = ''; for (let i = 0; i < 26; i++) { if (i < n && !r) { for (let k = 0, d = 0; k < 40 && d < .42 && !r; k++) { const x = s.x, z = s.z; r = roll(s, 1 / 120, clock + i * .05, false); const q = Math.hypot(s.x - x, s.z - z); d += q > 1 ? 1 : q; } O.position.set(s.x, .32, s.z); O.scale.setScalar(.115 * (1 - i / 36)); } else { O.position.set(0, -9, 0); O.scale.setScalar(.001); } O.updateMatrix(); dotM.setMatrixAt(i, O.matrix); } dotM.instanceMatrix.needsUpdate = true; if (aim) dotM.material.color.set(aim.p > .85 ? '#ffb0a0' : '#ffffff'); }
-  const pull = (x, y) => { const m = Math.min(innerWidth, innerHeight), dx = ptr.x - x, dy = (ptr.y - y) * 1.15, d = Math.hypot(dx, dy); aim = d < 12 ? null : { a: Math.atan2(dx, dy), p: clamp(d / (m * .42), .05, 1) }; };
+  const pull = (x, y) => { const m = Math.min(SCR.w, SCR.h), dx = ptr.x - x, dy = (ptr.y - y) * 1.15, d = Math.hypot(dx, dy); aim = d < 12 ? null : { a: Math.atan2(dx, dy), p: clamp(d / (m * .42), .05, 1) }; };
   lay(); c.hint(tr('손가락으로 당겼다가 놓아요!'), 3.5);
   return {
     tall: 38, wide: 32, camK: 5, outro: 2.6,

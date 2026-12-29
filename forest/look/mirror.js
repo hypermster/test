@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 const n = new THREE.Vector3(0, 1, 0), fr = new THREE.Frustum(), vp = new THREE.Matrix4(), ball = new THREE.Sphere(), pl = new THREE.Plane(), c4 = new THREE.Vector4(), q4 = new THREE.Vector4(), p = new THREE.Vector3(), t = new THREE.Vector3();
 export function makeMirror({ renderer, scene, asScreen }) {
-  const cam = new THREE.PerspectiveCamera(), rt = asScreen(new THREE.WebGLRenderTarget(512, 512, { samples: 0 })); rt.texture.generateMipmaps = false;
+  const cam = Object.assign(new THREE.PerspectiveCamera(), { userData: { mirror: 1 } }), rt = asScreen(new THREE.WebGLRenderTarget(512, 512, { samples: 0 })); rt.texture.generateMipmaps = false;
   const U = { tMir: { value: rt.texture }, uMir: { value: new THREE.Matrix4() }, uMk: { value: 0 } }; let turn = 0;
   // 물 재질에 비친 그림을 넣는다. at = 물 빛깔을 정한 뒤의 자리
   const wet = (s, wave) => { Object.assign(s.uniforms, U); s.vertexShader = 'uniform mat4 uMir;varying vec4 vMir;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvMir=uMir*modelMatrix*vec4(position,1.);'); s.fragmentShader = 'uniform sampler2D tMir;uniform float uMk;varying vec4 vMir;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `if(uMk>0.){vec2 w=${wave};vec2 u=vMir.xy/vMir.w+w;vec3 m=texture2D(tMir,u).rgb;m*=m*vec3(.62,.86,1.);float nv=saturate(dot(vec3(0.,1.,0.),normalize((vec4(vViewPosition,0.)*viewMatrix).xyz))),f=.1+.8*pow(1.-nv,2.4);outgoingLight=mix(outgoingLight*(1.-f*.35),m,min(.7,f)*uMk);}\n#include <opaque_fragment>`); };
