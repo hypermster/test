@@ -1,4 +1,5 @@
 // 친구 방 꾸며 주기: 텅 빈 방에서 친구의 바람을 하나씩 듣고, 알맞은 가구를 골라 놓고, 「짠!」 하고 보여 준다
+import { SCR } from '../size.js';
 import { DECOS, ANIMALS } from '../models.js';
 import { INDOOR, PAL } from '../shop/indoor.js';
 import { tr } from '../lang.js';
@@ -103,7 +104,7 @@ export function makeNest(c) {
     function shot() { if (phase !== 'show') return; phase = 'snap'; if (pal.sit) h.up(pal, false); pal.dash = 0; Object.assign(pal, { x: -.7, z: 2.3, y: 0, a: 0, air: false, tilt: 0, tx: -.7, tz: 2.3, wait: 60, say: 0 }); if (hero.sit) h.up(hero, false); Object.assign(hero, { x: .7, z: 2.3, y: 0, a: 0, sp: 0, air: false, tilt: 0 }); hero.cheer = 2; after(.45, () => { const u = snap(); if (u) keepShot(kind, u); result(good, all, k, lv); }); }
   }
   // 방 전체를 사진 한 장으로
-  function snap() { try { const r = c.renderer, d = r.domElement, k = d.width / innerWidth; r.render(c.scene, c.cam); const a = c.project(-4.6, 1.7, 0), b = c.project(4.6, 1.7, 0), w = min(innerWidth, (b[0] - a[0]) * 1.04), hh = w * .75, cx = (a[0] + b[0]) / 2, e = document.createElement('canvas'); e.width = 360; e.height = 270; e.getContext('2d').drawImage(d, clamp(cx - w / 2, 0, innerWidth - w) * k, clamp(a[1] - hh * .5, 0, max(0, innerHeight - hh)) * k, w * k, min(hh, innerHeight) * k, 0, 0, 360, 270); if (curt) { curt.classList.add('flash'); sfx.click(); } return e.toDataURL('image/jpeg', .8); } catch { return ''; } }
+  function snap() { try { const r = c.renderer, d = r.domElement, k = d.width / SCR.w; r.render(c.scene, c.cam); const a = c.project(-4.6, 1.7, 0), b = c.project(4.6, 1.7, 0), w = min(SCR.w, (b[0] - a[0]) * 1.04), hh = w * .75, cx = (a[0] + b[0]) / 2, e = document.createElement('canvas'); e.width = 360; e.height = 270; e.getContext('2d').drawImage(d, clamp(cx - w / 2, 0, SCR.w - w) * k, clamp(a[1] - hh * .5, 0, max(0, SCR.h - hh)) * k, w * k, min(hh, SCR.h) * k, 0, 0, 360, 270); if (curt) { curt.classList.add('flash'); sfx.click(); } return e.toDataURL('image/jpeg', .8); } catch { return ''; } }
   function result(good, all, k, lv) {
     const r = me(), D = M(), full = good === all, n3 = full ? k > .995 ? 3 : 2 : 1, first = !r.n && full, pay = Math.round(PAY[lv] * (n3 === 1 ? .5 : n3 === 2 ? 1 : 1.3)) + (first ? 10 : 0); let gift = '', deco = null; r.best = max(r.best || 0, n3); delete r.q; delete r.at; delete r.ok; if (full) { r.n = (r.n || 0) + 1; D.n++; const q = prizes.find(q => q[1] <= D.n && !S.gift[DECOS[q[0]][3]]); if (q) deco = [q[0], tr(c.prize(q[0]))]; if (first) { const L = (used.length ? used : r.it.map(d => d.k)).filter(k => INDOOR[k] && !INDOOR[k].gift); if (L.length) { gift = pick(L); c.home(); S.room.box[gift] = (S.room.box[gift] || 0) + 1; } } }
     curt?.remove(); curt = null; S.love[kind] = (S.love[kind] || 0) + 1; c.did('nest'); c.addStars(pay); c.save(); sfx.cheer(); const u = album()[kind];
@@ -136,7 +137,7 @@ export function makeNest(c) {
     closed() { if (phase === 'wish' || phase === 'free') { box?.remove(); box = null; below(); } },
     // 방 전체가 다 보이게: 위쪽 띠와 아래(옆) 꾸미기 창 사이에 딱 맞춘다
     view(l, e, tall) {
-      const on = c.sheet() === 'room'; if (!on && phase === 'visit' || !on && /^(wish|free)$/.test(phase)) return false; const w = innerWidth, H = innerHeight, q = $('sheet'); if (topT <= 0) { topT = 9; topY = box ? box.getBoundingClientRect().bottom : 0; } topT--;
+      const on = c.sheet() === 'room'; if (!on && phase === 'visit' || !on && /^(wish|free)$/.test(phase)) return false; const w = SCR.w, H = SCR.h, q = $('sheet'); if (topT <= 0) { topT = 9; topY = box ? box.getBoundingClientRect().bottom : 0; } topT--;
       const sh = on && tall ? q.offsetHeight : 0, sw = on && !tall ? q.offsetWidth : 0, up = on ? topY : 0, key = [w, H, sh, sw, up | 0].join(); if (key !== fitK) { fitK = key; fitV = fitRoom(w - sw, H - sh, up, H); } const [d, y] = fitV; l.set(0, y, -.2); e.set(0, y + sin(.5) * d, -.2 + cos(.5) * d); return true;
     },
   };

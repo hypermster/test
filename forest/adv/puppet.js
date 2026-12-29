@@ -1,4 +1,5 @@
 // 내 인형극 만들기: 종이 인형을 무대에 올려 손가락으로 움직이고, 톡 누르면 재주를 부린다. 공연을 시작하면 모든 움직임을 적어 두었다가 그대로 다시 보여 준다
+import { SCR } from '../size.js';
 import { THREE, SHAPES, rnd, pick, clamp, mix, ease, RAIN, shout, seeded, tr } from './kit.js';
 import { SETS } from './shadows.js';
 import { CW, CH, dance, PUFF, theatre } from './stage.js';
@@ -126,9 +127,9 @@ export default function start(c) {
     if (b.dataset.d) { const k = b.dataset.d, i = DOLLS.indexOf(k), q = find(i); if (!has(k)) { c.sfx.no(); c.hint(tr('그림자 극장에서 이 그림자를 살려 내면 나와요!'), 3); } else if (q) { if (!q.held) cmd('out', i); } else cmd('in', i, spot(), -3.9); } else if (b.dataset.s) { const k = +b.dataset.s; if (k !== sc) cmd('scene', k); } else if (b.dataset.u) { dust = +b.dataset.u; cmd('dust', dust, rnd(-2.5, 2.5), rnd(0, 2)); drawTray(); }
   }); tray.addEventListener('contextmenu', e => e.preventDefault());
   /* ---------- 자리 잡기 ---------- */
-  let T0 = 20, was = '', tl = true, U = 40, topY = 5; const wor = (x, y) => [(x - innerWidth / 2) / U, topY - y / U];
+  let T0 = 20, was = '', tl = true, U = 40, topY = 5; const wor = (x, y) => [(x - SCR.w / 2) / U, topY - y / U];
   function layout() {
-    const W = innerWidth, H = innerHeight, key = W + 'x' + H + c.cam.fov + (tl ? tray.offsetHeight : ''); if (key === was) return; tl = W < H; document.body.classList.toggle('pupw', !tl); const tH = tape ? 40 : tl ? tray.offsetHeight : 0, hud = clamp(H * .13, 76, 122), aud = clamp(H * .2 - 30, 84, 190); was = W + 'x' + H + c.cam.fov + (tl ? tray.offsetHeight : '');
+    const W = SCR.w, H = SCR.h, key = W + 'x' + H + c.cam.fov + (tl ? tray.offsetHeight : ''); if (key === was) return; tl = W < H; document.body.classList.toggle('pupw', !tl); const tH = tape ? 40 : tl ? tray.offsetHeight : 0, hud = clamp(H * .13, 76, 122), aud = clamp(H * .2 - 30, 84, 190); was = W + 'x' + H + c.cam.fov + (tl ? tray.offsetHeight : '');
     U = tl ? Math.min(W / 10.3, (H - hud - tH - aud) / 9.1) : Math.min(H / 10.7, W / 18, (W / 2 - 140) / 5.35); topY = CH + .7 + (tl ? hud : Math.max(H * .045, (H - U * 10.7) * .7)) / U; T0 = H / U; th.D = T0 / 2 / Math.tan(c.cam.fov * PI / 360); th.mid = topY - T0 / 2; const bot = topY - T0, gy = th.gy = tl ? bot + (tH + 14) / U : bot + 1.15; put3(th.land, 0, gy, 1.5);
     const seat = (o, x, z) => { put3(o, x, gy, z); return o.position; }, side = W / U / 2, lx = tl ? 0 : -7.1, lp = seat(lamp, lx, tl ? 3 : 2.4); halo.position.set(lp.x, lp.y + 1.05, lp.z + .5); { const p = seat(O, tl ? -1.8 : Math.max(-5.95, 1.1 - side), 3.2); Object.assign(h, { x: p.x, y: p.y, z: p.z, a: tl ? 2.75 : 2.3 }); }
     FR.forEach((a, i) => { const p = seat(O, tl ? [-3.5, 1.7, 3.5][i] : [-Math.min(side - 1.1, 9.6), -8.4, -Math.min(side - 1.6, 7.7)][i], tl ? [2.6, 2.6, 2.9][i] : [2.6, 2.2, 4.6][i]); Object.assign(a, { x: p.x, y: p.y, z: p.z, a: tl ? [2.6, -2.8, -2.5][i] : [2.2, 2.3, 2.2][i] }); });
@@ -183,8 +184,8 @@ export default function start(c) {
     view(l, e) { layout(); l.set(0, th.mid, 0); e.set(0, th.mid, th.D); },
     down(x, y, id) { if (tape || busy() || hands.has(id)) return; const [wx, wy] = wor(x, y), q = hit(wx, wy); if (q) { grab(q, id, x, y); return; } if (Math.abs(wx) < CW && wy < CH - .5 && wy > -CH) { hands.set(id, { lx: wx, ly: wy }); cmd('dust', dust, wx, wy); idle = 0; } }, drag, up,
     pose(m) { if (h.cheer > 0) return; const k = hands.size ? 1 : .55; m.b.armL.rotation.set(-1.7 * k, 0, .5); m.b.armR.rotation.set(-1.7 * k, 0, -.5); },
-    stage4: () => [innerWidth / 2 - CW * U, (topY - CH) * U, innerWidth / 2 + CW * U, (topY + CH) * U],
-    where: q => [innerWidth / 2 + (q.x + q.mx * q.face) * U, (topY - mid(q)) * U],
+    stage4: () => [SCR.w / 2 - CW * U, (topY - CH) * U, SCR.w / 2 + CW * U, (topY + CH) * U],
+    where: q => [SCR.w / 2 + (q.x + q.mx * q.face) * U, (topY - mid(q)) * U],
     dispose() { document.body.classList.remove('pupw'); junk.forEach(o => o.dispose()); },
     bot(dt = .033) {
       if (tape) return {}; if (mode === 'free' && t > .8) begin(); if (mode !== 'live' || !wish || wish.done || (this.bw = (this.bw || 0) - dt) > 0) return {}; this.bw = .3; const w = wish, i = DOLLS.indexOf(w.a), q = find(i); if (w.k === 'dust') cmd('dust', w.b, rnd(-2, 2), rnd(-1, 2)); else if (!q) cmd('in', i, spot(), -3.9); else if (q.rise) return {}; else if (w.k === 'trick') cmd('trick', i); else if (w.k === 'where') { if (sc !== w.b) cmd('scene', w.b); } else if (w.k === 'high') { DO.move(i, q.x, 2); } else { const p = P.find(p => p.id === w.b); if (!p) cmd('in', DOLLS.indexOf(w.b), spot(), -3.9); else DO.move(i, clamp(p.x + (q.x > p.x ? .5 : -.5), -3.4, 3.4), p.y); } for (const p of P) if (p.held && (p.id !== w.a || w.done)) cmd('drop', p.i); return {};

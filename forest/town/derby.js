@@ -1,4 +1,5 @@
 // 호수 낚시 대회: 통통배를 타고 동물 셋과 겨룬다. 그림자를 눌러 줄을 던지고, 찌가 들어가면 톡! 대회마다 규칙이 바뀌고, 컵은 세 가지, 1등을 하면 시상대에서 컵을 받는다
+import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT, ANIMALS, DECOS } from '../models.js';
 import { tr } from '../lang.js';
@@ -173,13 +174,13 @@ export function makeDerby(c) {
     const on = /fly|wait|bite|tug|idle/.test(q.s) && (st === 'race' || st === 'last'), line = on && q.s !== 'idle'; q.rod.visible = on; q.bob.visible = q.cord.visible = line; if (!on) return; const to = q.s === 'tug' ? .3 + sin(T * 22) * .05 : q.s === 'fly' && q.t < .16 ? -.6 : q.s === 'bite' ? .5 : q.s === 'idle' ? .25 : .74; q.ang += (to - q.ang) * min(1, dt * 12); const ca = cos(b.a), sa = sin(b.a), fw = q.i ? .4 : .42, sd = q.i ? .2 : .22, rod = q.rod; rod.position.set(b.x + sa * fw - ca * sd, b.y + (q.i ? .62 : 1), b.z + ca * fw + sa * sd);
     const ya = line ? atan2(q.bx - rod.position.x, q.bz - rod.position.z) : b.a; rod.rotation.set(0, 0, 0); rod.rotateY(ya); rod.rotateX(q.ang); rod.updateMatrix(); if (!line) return; v1.set(0, 2.08, 0).applyMatrix4(rod.matrix); q.bob.position.set(q.bx, q.by, q.bz); v2.copy(q.bob.position); v2.y += .3; v2.sub(v1); q.cord.position.copy(v1).addScaledVector(v2, .5); q.cord.scale.set(1, v2.length(), 1); q.cord.quaternion.setFromUnitVectors(UP, v2.normalize());
   }
-  const keep = (d, x, y, z) => { const k = d.offsetWidth / 2 + 6, p = project(x, y, z), r = innerWidth < innerHeight ? 0 : box?.querySelector('.dc')?.offsetWidth + 14 || 0; d.style.transform = `translate(${clamp(p[0], k + r, innerWidth - k).toFixed(1)}px,${max(d.offsetHeight + (r && abs(p[0] - innerWidth / 2) < 150 ? 60 : 8), p[1]).toFixed(1)}px) translate(-50%,-100%)`; };
+  const keep = (d, x, y, z) => { const k = d.offsetWidth / 2 + 6, p = project(x, y, z), r = SCR.w < SCR.h ? 0 : box?.querySelector('.dc')?.offsetWidth + 14 || 0; d.style.transform = `translate(${clamp(p[0], k + r, SCR.w - k).toFixed(1)}px,${max(d.offsetHeight + (r && abs(p[0] - SCR.w / 2) < 150 ? 60 : 8), p[1]).toFixed(1)}px) translate(-50%,-100%)`; };
 
   /* ---------- 카메라 ---------- */
   function view(l, e, tall, asp) {
-    if (st === 'off' || st === 'wait') return false; const Hh = innerHeight, set = (w, h, up, x, y, z, padT, padB, padL = 0) => { const D = max(w / (T17 * asp * (1 - padL / innerWidth)), h / (T17 * (1 - (padT + padB) / Hh))), u = 2 * D * T17 / Hh; const dy = (padT - padB) / 2 * u, dx = -padL / 2 * u; l.set(x + dx, y + dy * cos(up), z - dy * sin(up)); e.set(l.x, l.y + sin(up) * D, l.z + cos(up) * D); };
+    if (st === 'off' || st === 'wait') return false; const Hh = SCR.h, set = (w, h, up, x, y, z, padT, padB, padL = 0) => { const D = max(w / (T17 * asp * (1 - padL / SCR.w)), h / (T17 * (1 - (padT + padB) / Hh))), u = 2 * D * T17 / Hh; const dy = (padT - padB) / 2 * u, dx = -padL / 2 * u; l.set(x + dx, y + dy * cos(up), z - dy * sin(up)); e.set(l.x, l.y + sin(up) * D, l.z + cos(up) * D); };
     if (st === 'pod' || st === 'card') { const me = H?.place > 2, k = me ? 0 : clamp((t - 3.4) / 1.4, 0, 1); set(mix(4.5, 2.75, k * k * (3 - 2 * k)), 2.6, tall ? .34 : .26, PX, tall ? 1.7 : 2.05, PZ, tall ? 84 : 14, tall ? 30 : 6); return true; }
-    set(4.72, tall ? 5 : 4.15, tall ? .86 : .8, PX, .7, PZ + .1, tall ? innerWidth > 699 ? 200 : 150 : 34, tall ? 74 : 18, tall ? 0 : 124); return true;
+    set(4.72, tall ? 5 : 4.15, tall ? .86 : .8, PX, .7, PZ + .1, tall ? SCR.w > 699 ? 200 : 150 : 34, tall ? 74 : 18, tall ? 0 : 124); return true;
   }
   return {
     start, stop, step, tap, view, go, card, near: () => null, get busy() { return st !== 'off'; }, get st() { return st; }, get H() { return H; }, get A() { return A; }, get fish() { return fish; }, get left() { return left; }, set left(v) { left = v; }, get order() { return order; }, get rule() { return rule; }, get cup() { return cup; }, press: () => [], seek: near, cast,

@@ -1,4 +1,5 @@
 // 별자리 잇기: 반짝이는 선을 눈으로 기억했다가, 별에서 별로 손가락을 그어 하늘에 그림을 그린다.
+import { SCR } from '../size.js';
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, many, shout, puff, tallNow, own, TREES, PROPS, tr } from './kit.js';
 const loop = (n, more = []) => [...Array.from({ length: n }, (_, i) => [i, (i + 1) % n]), ...more];
 // 점은 10×10 판 위의 자리(위가 +y), e = 잇는 줄, f = 색을 채울 둘레, eye = 눈 자리
@@ -46,7 +47,7 @@ export default function start(c) {
   function wrong(a, b) { miss++; streak++; badT = .5; lay(bad, B.p[a], B.p[b]); c.sfx.no(); B.st[b].on = .6; idle = streak > 1 ? 99 : 0; }
   function win() { mode = 'win'; t = 0; cur = -1; held = false; rub.visible = false; B.face.visible = true; c.star(6); c.sfx.win(); shout(c, tr(B.K.n) + '!', 1); h.cheer = 1.8; const f = FR[no]; f.m.visible = true; c.jump(f); for (let k = 0; k < 3; k++) c.after(k * .25, () => c.burst(rnd(-3, 3), rnd(-2, 3), .5, 14, 'star', RAIN, 5, .22)); no++; }
   // 손가락 자리를 하늘 위 자리로 바꾸고, 가까운 별을 찾는다
-  const V = new THREE.Vector3(), at = (x, y) => { V.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(c.cam).sub(c.cam.position); const k = -c.cam.position.z / V.z; return [c.cam.position.x + V.x * k, c.cam.position.y + V.y * k]; }, close = (q, r) => { let b = -1, d = r; B.p.forEach((s, i) => { const e = Math.hypot(s[0] - q[0], s[1] - q[1]); if (e < d) { d = e; b = i; } }); return b; };
+  const V = new THREE.Vector3(), at = (x, y) => { V.set(x / SCR.w * 2 - 1, 1 - y / SCR.h * 2, .5).unproject(c.cam).sub(c.cam.position); const k = -c.cam.position.z / V.z; return [c.cam.position.x + V.x * k, c.cam.position.y + V.y * k]; }, close = (q, r) => { let b = -1, d = r; B.p.forEach((s, i) => { const e = Math.hypot(s[0] - q[0], s[1] - q[1]); if (e < d) { d = e; b = i; } }); return b; };
   sky1();
   return {
     tall: 40, wide: 32, camK: 8, outro: 4.2,

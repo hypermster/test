@@ -1,4 +1,5 @@
 // 와르르 깡통: 누른 곳으로 공이 날아간다. 아래쪽을 맞히면 와르르! 공이 다 떨어지면 끝
+import { SCR } from '../size.js';
 import { THREE, Clay, mesh, rnd, clamp, mix, ease, RAIN, solid, many, shout, tallNow, own, once, race, seeded, tr } from './kit.js';
 import { tent, pops, crowd, make, SHAPES } from './booth.js';
 const { sin, cos, PI, abs, min, max, hypot } = Math, R = .36, H = .84, G = 17, BR = .27, ZT = -1.6, COL = ['#f0604f', '#ffc62e', '#4fb0ea', '#6cc25a', '#ff9340', '#9a7bdc', '#ff7fae'];
@@ -39,7 +40,7 @@ export default function start(c) {
   }
   let got = 0, done0 = false;
   function throwAt(x, y) {
-    if (done || balls <= 0 || cool > 0 || clear || !decks.length || decks.some(d => d.in < 1)) return; const r = innerWidth, k = innerHeight; V3.set(x / r * 2 - 1, 1 - y / k * 2, .5).unproject(c.cam).sub(c.cam.position).normalize(); const t = (ZT + .3 - c.cam.position.z) / V3.z; if (t < 0) return; const tx = clamp(c.cam.position.x + V3.x * t, -5, 5), ty = clamp(c.cam.position.y + V3.y * t, -.6, 6); balls--; thrown++; got = 0; cool = .42; h.throwT = 1; P.throw(); const s = { x: h.x + .45, y: h.y + 1.7, z: h.z - .5 }, F = .4, m = mesh(ballGeo(thrown % 5)); c.g.add(m); m.position.set(s.x, s.y, s.z); fly.push({ m, p: new THREE.Vector3(s.x, s.y, s.z), v: new THREE.Vector3((tx - s.x) / F, (ty - s.y) / F + G * F / 2, (ZT + .3 - s.z) / F), t: 0, hit: 0 });
+    if (done || balls <= 0 || cool > 0 || clear || !decks.length || decks.some(d => d.in < 1)) return; const r = SCR.w, k = SCR.h; V3.set(x / r * 2 - 1, 1 - y / k * 2, .5).unproject(c.cam).sub(c.cam.position).normalize(); const t = (ZT + .3 - c.cam.position.z) / V3.z; if (t < 0) return; const tx = clamp(c.cam.position.x + V3.x * t, -5, 5), ty = clamp(c.cam.position.y + V3.y * t, -.6, 6); balls--; thrown++; got = 0; cool = .42; h.throwT = 1; P.throw(); const s = { x: h.x + .45, y: h.y + 1.7, z: h.z - .5 }, F = .4, m = mesh(ballGeo(thrown % 5)); c.g.add(m); m.position.set(s.x, s.y, s.z); fly.push({ m, p: new THREE.Vector3(s.x, s.y, s.z), v: new THREE.Vector3((tx - s.x) / F, (ty - s.y) / F + G * F / 2, (ZT + .3 - s.z) / F), t: 0, hit: 0 });
   }
   function next() { clear = .01; const gain = stage < 4 ? 3 : stage < 10 ? 2 : 1; shout(c, got >= 7 ? tr('와장창! 한 번에 {0}개', got) : tr(['와르르!', '대단해요!', '싹 쓸었어요!'][stage % 3])); if (got >= 8) { balls = min(12, balls + 1); } balls = min(12, balls + gain); P.win(); h.cheer = 1.6; pals.cheer(1); st.party = 1; pop.add(0, 1.6, ZT + 1, tr('공 +{0}', gain + (got >= 8 ? 1 : 0)), 'big'); c.burst(0, 1.6, ZT, 30, 'star', RAIN, 7, .26); stage++; }
   function end() { done = .01; done0 = true; P.no(); shout(c, tr('공이 다 떨어졌어요!')); h.cheer = n > 20 ? 6 : 0; c.finish(n); }

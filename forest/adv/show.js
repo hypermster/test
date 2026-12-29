@@ -1,4 +1,5 @@
 // 그림자 극장: 등불 앞에 둥둥 뜬 물건 뭉치를 손가락으로 돌리면 무대 천의 그림자가 바뀐다. 딱 맞으면 그림자가 색을 입고 살아나 인형극을 한다.
+import { SCR } from '../size.js';
 import { THREE, MAT, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, shout, tallNow, tr } from './kit.js';
 import { SHOW, SETS } from './shadows.js';
 import { CW, CH, INK, ink, dance, PUFF, theatre } from './stage.js';
@@ -31,7 +32,7 @@ export default function start(c) {
   /* ---------- 화면에 맞춰 자리 잡기 ---------- */
   let T0 = 20, was = '', toyAt = [0, -7, .7], tl = tallNow();
   function layout() {
-    const W = innerWidth, H = innerHeight, key = W + 'x' + H + c.cam.fov; if (key === was) return; was = key; tl = W < H; const u = tl ? Math.min(W / 10.3, H / 20.4) : Math.min(H / 10.7, W / 21.6), top = CH + .7 + (tl ? clamp(H * .135, 84, 128) : Math.max(H * .045, (H - u * 10.7) * .7)) / u; T0 = H / u; th.D = T0 / 2 / Math.tan(c.cam.fov * PI / 360); th.mid = top - T0 / 2; const bot = top - T0, gy = th.gy = bot + (tl ? clamp(T0 * .1, 1.6, 2.4) : 1.15);
+    const W = SCR.w, H = SCR.h, key = W + 'x' + H + c.cam.fov; if (key === was) return; was = key; tl = W < H; const u = tl ? Math.min(W / 10.3, H / 20.4) : Math.min(H / 10.7, W / 21.6), top = CH + .7 + (tl ? clamp(H * .135, 84, 128) : Math.max(H * .045, (H - u * 10.7) * .7)) / u; T0 = H / u; th.D = T0 / 2 / Math.tan(c.cam.fov * PI / 360); th.mid = top - T0 / 2; const bot = top - T0, gy = th.gy = bot + (tl ? clamp(T0 * .1, 1.6, 2.4) : 1.15);
     const lo = gy + (tl ? 2 : 1.9), hi = tl ? -CH - .75 : 3.7, k = clamp((hi - lo) / 2 / 3.55, .4, tl ? .8 : L > 1 ? .78 : .68), lx = tl ? 0 : -8; toyAt = [lx, (lo + hi) / 2, k]; put3(land, 0, gy, 1.5); land.scale.setScalar(1);
     const seat = (o, x, z) => { put3(o, x, gy, z); return o.position; }; const lp = seat(lamp, lx, 3.4); halo.position.set(lp.x, lp.y + 1.05, lp.z + .5); halo.scale.setScalar(4.4); { const p = seat(O, tl ? -2 : lx + 1.7, 3.2); Object.assign(h, { x: p.x, y: p.y, z: p.z, a: tl ? 2.6 : 2.2 }); }
     FR.forEach((a, i) => { const p = seat(O, tl ? [-3.5, 1.5, -4.75][i] : [6, 7.25, -10][i], tl ? [2.4, 2.3, 3.6][i] : [2.4, 3.2, 3][i]); a.x = p.x; a.y = p.y; a.z = p.z; a.a = tl ? [2.5, -2.7, 2.2][i] : [-2.3, -2.5, 2.3][i]; });
@@ -93,7 +94,7 @@ export default function start(c) {
   function finale() { mode = 'bow'; t = 0; wantOpen = 1; kept.forEach((S, i) => { S.root.visible = S.face.visible = true; S.set.visible = i === 0; S.set.children.forEach(m => m.userData.s && m.scale.copy(m.userData.s)); S.hop = 0; S.at = (i - 1) * 2.55; S.root.position.z = .16 + i * .05; S.face.position.z = .2 + i * .05; }); c.sfx.cheer(); c.hint(tr('그림자를 톡톡 눌러 인사해요!'), 4); h.cheer = 9; }
   function bow(dt, T) { kept.forEach((S, i) => { S.hop = Math.max(0, S.hop - dt * 1.6); const [x, y, a, sx, sy] = dance(S, T + i * .7, .5), k = .42, u = Math.sin(S.hop * PI); place(S, mix(S.at - 9 * (i - 1 || 1), S.at, 1 - (1 - clamp(t * 1.2 - i * .15, 0, 1)) ** 2) + x * k, (i === 1 ? -.1 : -.9) + y * k + u * 1.3, a + S.hop * 6.283 * (S.hop > 0 ? 1 : 0), k, sx, sy); S.face.position.z = .2 + i * .05; }); if (T % .8 < dt) { c.burst(rnd(-3.5, 3.5), rnd(-2, 3), 1.2, 8, pick(['star', 'heart', 'flower']), RAIN, 3.6, .2); c.jump(pick(FR)); } if (t > 6.5 && !done) { done = 1; c.star(4); c.finish(hints < 1 ? 3 : hints < 3 ? 2 : 1, hints ? tr('그림자 {0}개를 살려 냈어요!', ROUND) : tr('힌트 없이 그림자 {0}개를 살려 냈어요!', ROUND)); } }
   // 손가락 자리에 가까운 뭉치
-  const which = (x, y) => { if (toys.length < 2) return 0; const d = toys.map(q => { const p = c.project(q.tilt.position.x, q.tilt.position.y, q.tilt.position.z); return p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; }), i = d[0] < d[1] ? 0 : 1; return toys[i].ok ? 1 - i : d[i] < Math.min(innerWidth, innerHeight) * .34 ? i : sel; };
+  const which = (x, y) => { if (toys.length < 2) return 0; const d = toys.map(q => { const p = c.project(q.tilt.position.x, q.tilt.position.y, q.tilt.position.z); return p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; }), i = d[0] < d[1] ? 0 : 1; return toys[i].ok ? 1 - i : d[i] < Math.min(SCR.w, SCR.h) * .34 ? i : sel; };
   const help = () => { const q = toys.find(q => !q.ok && q.i === sel) || toys.find(q => !q.ok); if (!q) return; hints++; guideT = 7; q.nudge = 1; idle = 0; c.sfx.twinkle(); };
   layout();
   return {
@@ -121,7 +122,7 @@ export default function start(c) {
     },
     view(l, e) { layout(); l.set(0, th.mid, 0); e.set(0, th.mid, th.D); },
     down(x, y, id) { if (mode === 'show') { if (t > .8) fast = 1.6; return; } if (mode === 'bow') { let b = null, d = 90; for (const S of kept) { const p = c.project(S.act.position.x, S.act.position.y, .2); if (p) { const q = Math.hypot(p[0] - x, p[1] - y); if (q < d) { d = q; b = S; } } } if (b && b.hop <= 0) { b.hop = 1; c.sfx[b.K.cry]?.(); c.star(1); } return; } if (mode !== 'play' || drag) return; const i = which(x, y); if (i !== sel) { sel = i; tone = 0; c.sfx.soft(72, .08); } const q = toys[i]; drag = { id, on: i, x, y, t: performance.now() }; q.vy = q.vp = 0; q.nudge = 0; },
-    drag(x, y, id) { if (drag?.id !== id || mode !== 'play') return; const q = toys[drag.on]; if (!q || q.ok) { drag = null; return; } const k = PI / (Math.min(innerWidth, innerHeight) * .82), dx = (x - drag.x) * k, dy = (y - drag.y) * k, now = performance.now(), dt = Math.max(.008, (now - drag.t) / 1000); q.yaw += dx; if (L) q.pit = clamp(q.pit + dy, -1.25, 1.25); q.vy = mix(q.vy, clamp(dx / dt, -7, 7), .4); q.vp = L ? mix(q.vp, clamp(dy / dt, -7, 7), .4) : 0; drag.x = x; drag.y = y; drag.t = now; idle = Math.min(idle, 8); },
+    drag(x, y, id) { if (drag?.id !== id || mode !== 'play') return; const q = toys[drag.on]; if (!q || q.ok) { drag = null; return; } const k = PI / (Math.min(SCR.w, SCR.h) * .82), dx = (x - drag.x) * k, dy = (y - drag.y) * k, now = performance.now(), dt = Math.max(.008, (now - drag.t) / 1000); q.yaw += dx; if (L) q.pit = clamp(q.pit + dy, -1.25, 1.25); q.vy = mix(q.vy, clamp(dx / dt, -7, 7), .4); q.vp = L ? mix(q.vp, clamp(dy / dt, -7, 7), .4) : 0; drag.x = x; drag.y = y; drag.t = now; idle = Math.min(idle, 8); },
     up(id) { if (drag?.id !== id) return; const q = toys[drag.on]; if (q && performance.now() - drag.t > 90) q.vy = q.vp = 0; drag = null; },
     pose(m) { if (h.cheer > 0) return; m.b.armL.rotation.set(-1.5, 0, .5); m.b.armR.rotation.set(-1.5, 0, -.5); },
     dispose() { junk.forEach(o => o.dispose()); kept.concat(S1 || []).forEach(S => { S.dark.dispose(); S.blur.dispose(); }); },

@@ -1,4 +1,5 @@
 // 내가 만드는 롤러코스터: 기둥을 위아래로 끌어 길을 만들고, 별을 모두 지나게 한 다음 친구들과 직접 타 본다.
+import { SCR } from '../size.js';
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, many, solid, shout, ride, tallNow, own, once, garden, petals, tr } from './kit.js';
 import { fine } from '../dare.js';
 const GOAL = 280, SP = 16, LP = 44, GR = 3.3, CAR = 1.02, LOOPY = 1;
@@ -104,7 +105,7 @@ export default function start(c) {
   // 타는 동안 맨 앞자리에서 볼 수 있다
   const eyeB = document.createElement('button'); eyeB.className = 'pill eye'; eyeB.hidden = true; const eyeT = () => { eyeB.innerHTML = c.icon('turn') + `<span>${tr(eye ? '밖에서 보기' : '맨 앞자리')}</span>`; }; eyeT(); eyeB.onclick = () => { eye = !eye; eyeT(); c.sfx.pop(); }; c.ui.append(eyeB);
   const flashE = document.createElement('div'); flashE.className = 'flashy'; c.ui.append(flashE);
-  const hit = (x, y) => { const V = new THREE.Vector3(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(c.cam).sub(c.cam.position), k = -c.cam.position.z / V.z; return { x: c.cam.position.x + V.x * k, y: c.cam.position.y + V.y * k }; };
+  const hit = (x, y) => { const V = new THREE.Vector3(x / SCR.w * 2 - 1, 1 - y / SCR.h * 2, .5).unproject(c.cam).sub(c.cam.position), k = -c.cam.position.z / V.z; return { x: c.cam.position.x + V.x * k, y: c.cam.position.y + V.y * k }; };
   function setH(k, y) { const o = hs[k]; hs[k] = clamp(y, .8, pc[k] === 2 ? TOP - R * 2 : TOP); if (Math.abs(hs[k] - o) < .004) return; if (Math.floor(o * 1.5) !== Math.floor(hs[k] * 1.5)) c.sfx.soft(54 + hs[k] / TOP * 26, .08); moved = true; warn = false; idle = 0; plan(); }
   // 기둥을 톡 누를 때마다: 그냥 → 슝 발판 → 한 바퀴 → 그냥 (남은 것이 없으면 건너뛴다)
   function piece(k, to, quiet) {
@@ -149,7 +150,7 @@ export default function start(c) {
       h.sp = 0; if (F) c.num(mode === 'build' ? `<span>${c.hearts(clamp(Math.round(B.est / GOAL * 5), 0, 5), 5)}</span>` : `<span>${c.icon('heart', 'heart')}${score}</span>`); else c.num(`<span>${c.icon('star', 'star')}${mode === 'build' ? B.S.filter(q => q.on).length : B.S.filter(q => q.done).length}/${B.S.length}</span><span>${c.icon('flower')}${Math.min(no + (mode === 'end' || mode === 'done' ? 0 : 1), ROUND)}/${ROUND}</span>`);
     },
     view(l, e, t, asp) {
-      const F = Math.tan(c.cam.fov * Math.PI / 360); if (mode === 'build') { const top = Math.min(.2, 86 / innerHeight), bot = Math.min(.24, (t ? 118 : 26) / innerHeight), fr = 1 - top - bot, w = (XE * 2 + (t ? 2.6 : 5)) / (t ? 1 : 1 - 104 / innerWidth), hh = TOP + 1.6, d = Math.max(w / 2 / (F * asp), hh / 2 / (F * fr)), cy = (TOP + .9) / 2 - .4 + (top - bot) * F * d + (t ? Math.max(0, d * F * fr - hh / 2) * .45 : 0), cx = t ? -.35 : -.9 + 52 / innerWidth * w; l.set(cx, cy, 0); e.set(cx, cy + d * .06, d); return; }
+      const F = Math.tan(c.cam.fov * Math.PI / 360); if (mode === 'build') { const top = Math.min(.2, 86 / SCR.h), bot = Math.min(.24, (t ? 118 : 26) / SCR.h), fr = 1 - top - bot, w = (XE * 2 + (t ? 2.6 : 5)) / (t ? 1 : 1 - 104 / SCR.w), hh = TOP + 1.6, d = Math.max(w / 2 / (F * asp), hh / 2 / (F * fr)), cy = (TOP + .9) / 2 - .4 + (top - bot) * F * d + (t ? Math.max(0, d * F * fr - hh / 2) * .45 : 0), cx = t ? -.35 : -.9 + 52 / SCR.w * w; l.set(cx, cy, 0); e.set(cx, cy + d * .06, d); return; }
       const seat = eye && mode === 'ride', want = seat ? 62 : t ? this.tall : this.wide; if (up0 !== seat) { up0 = seat; c.fov(want); if (!seat) c.cam.up.set(0, 1, 0); }
       if (seat) { const q = at(s), o = seatA(), x = Math.cos(o), y = Math.sin(o), f = t ? -.3 : .08; e.set(q.x - y * 1.42 + x * f, q.y + x * 1.42 + y * f, q.z); l.set(q.x - y * .35 + x * 4, q.y + x * .35 + y * 4, q.z); c.cam.up.set(-y, x, 0); return; }
       const p = at(s - CAR * .8), ca = Math.cos(p.a), sa = Math.sin(p.a), lo = P.l0.findIndex((v, i) => v && p.k > v - 7 && p.k < P.at[i] + 5), loop = lo > 0, d = t ? 1.75 : 1; if (mode === 'end' || mode === 'done') { e.set(p.x + 3.4 * d, p.y + 1.6 * d, p.z + 5.4 * d); l.set(p.x + (t ? .75 : -.2), p.y + (t ? 1.35 : .5), p.z); return; }

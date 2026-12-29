@@ -1,4 +1,5 @@
 // 봄 축제 연날리기: 손가락을 따라 나는 연으로 바람에 날리는 리본을 모아 꼬리를 길게 만든다. 친구 연의 꼬리를 톡 치면 리본이 떨어진다
+import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT, ANIMALS } from '../models.js';
 import { tr } from '../lang.js';
@@ -36,10 +37,10 @@ export function makeKite(c) {
   function card() { if (st !== 'off') return; kit.card(go, pickHtml, k => { const q = MINE.find(q => q[0] === k.slice(2)); if (!q || k === 'x') return false; if (k[0] === 'n') { sfx.no(); hint(tr('{0}번 1등을 하면 「{1}」을 날릴 수 있어요!', q[1], tr(q[2])), 3); } else { me().k = q[0]; sfx.pop(); c.save(); } return true; }); }
 
   /* ---------- 하늘 놀이판: 카메라 앞에 세운 한 장의 하늘. 화면 크기에 맞춰 넓이를 정한다 ---------- */
-  const eye = () => innerWidth < innerHeight ? { x: X, y: 1.45, z: Z + 10.2, up: .2 } : { x: X - 3.3, y: 1.5, z: Z + 8.6, up: .225 };
-  const see = (px, py) => { const E = eye(), a = (px / innerWidth * 2 - 1) * T17 * innerWidth / innerHeight, b = (1 - py / innerHeight * 2) * T17, dy = b * cos(E.up) + sin(E.up), dz = b * sin(E.up) - cos(E.up), k = (Z + 1 - E.z) / dz; return [E.x + a * k, E.y + dy * k]; };
+  const eye = () => SCR.w < SCR.h ? { x: X, y: 1.45, z: Z + 10.2, up: .2 } : { x: X - 3.3, y: 1.5, z: Z + 8.6, up: .225 };
+  const see = (px, py) => { const E = eye(), a = (px / SCR.w * 2 - 1) * T17 * SCR.w / SCR.h, b = (1 - py / SCR.h * 2) * T17, dy = b * cos(E.up) + sin(E.up), dz = b * sin(E.up) - cos(E.up), k = (Z + 1 - E.z) / dz; return [E.x + a * k, E.y + dy * k]; };
   function area() {
-    const w = innerWidth, h = innerHeight, tall = w < h, id = w + 'x' + h; if (size === id) return; size = id; const l = tall ? 26 : 148, r = tall ? 26 : 34, tp = tall ? 170 : 56, b = h * (tall ? .29 : .24), P = [see(l, tp), see(w - r, tp), see(l, h - b), see(w - r, h - b)], x0 = max(P[0][0], P[2][0]), x1 = min(P[1][0], P[3][0]), y1 = P[0][1], y0 = P[2][1], s0 = PL.s;
+    const w = SCR.w, h = SCR.h, tall = w < h, id = w + 'x' + h; if (size === id) return; size = id; const l = tall ? 26 : 148, r = tall ? 26 : 34, tp = tall ? 170 : 56, b = h * (tall ? .29 : .24), P = [see(l, tp), see(w - r, tp), see(l, h - b), see(w - r, h - b)], x0 = max(P[0][0], P[2][0]), x1 = min(P[1][0], P[3][0]), y1 = P[0][1], y0 = P[2][1], s0 = PL.s;
     Object.assign(PL, { cx: (x0 + x1) / 2, y0, z: Z + 1, s: sqrt((x1 - x0) * (y1 - y0)) / 11 }); PL.U = (x1 - x0) / 2 / PL.s; PL.V = (y1 - y0) / PL.s; for (const q of A) { q.u = clamp(q.u, -PL.U, PL.U); q.v = clamp(q.v, 0, PL.V); q.tu = q.u; q.tv = q.v; } return s0;
   }
 
@@ -48,7 +49,7 @@ export function makeKite(c) {
     if (st !== 'off' || !on) return; c.stopWalk(); st = 'wait'; t = 0; lv = level; const w = W = c.world(); document.body.classList.add('inderby', 'inkite'); N = shuffle(Object.keys(FOES)).slice(0, L().n); if (lv && !N.includes('fox') && random() < .6) N[0] = 'fox'; if (S.mate && FOES[S.mate] && !N.includes(S.mate)) N[N.length - 1] = S.mate; await c.need(N); if (c.world() !== w || st !== 'wait') return;
     size = ''; A = []; area(); left = LONG; tip = beat = gust = fresh = big = bump = 0; lead = -1; shot = ''; R = []; O = []; rain = []; drag = false; wind = random() < .5 ? 1 : -1; gustT = rnd(11, 14);
     mats = { line: new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .85, side: THREE.DoubleSide, depthWrite: false }) }; bows = new THREE.InstancedMesh(bowGeo(), MAT.soft, TAIL * 4 + LOOSE); golds = new THREE.InstancedMesh(goldGeo(), MAT.soft, 12); drops = new THREE.InstancedMesh(dropGeo(), MAT.soft, 40); for (const o of [bows, golds, drops]) { o.frustumCulled = false; o.count = 0; W.add(o); } bows.setColorAt(0, col.set('#fff'));
-    from = [hero.x, hero.z]; if (hypot(hero.x - X, hero.z - Z) > 9) from = [X - 3, Z + 1]; hero.y = 0; hero.sp = 0; const tall = innerWidth < innerHeight, HOME = tall ? [[-.62, -3.4], [1.5, -5.7], [-1.95, -6.6], [.55, -7.6]] : [[-4.2, -3.1], [-1.7, -3.5], [.4, -3.2], [-6.4, -3.4]];
+    from = [hero.x, hero.z]; if (hypot(hero.x - X, hero.z - Z) > 9) from = [X - 3, Z + 1]; hero.y = 0; hero.sp = 0; const tall = SCR.w < SCR.h, HOME = tall ? [[-.62, -3.4], [1.5, -5.7], [-1.95, -6.6], [.55, -7.6]] : [[-4.2, -3.1], [-1.7, -3.5], [.4, -3.2], [-6.4, -3.4]];
     A = ['hero', ...N].map((who, i) => { const F = FOES[who], k = i ? kiteGeo(F[0], F[1], F[2]) : myKite(MINE.some(q => q[0] === me().k && me().w >= q[1]) ? me().k : 'ray'), q = { i, who, F, L: [], P: [], u: mix(-.6, .6, (i + .5) / (N.length + 1)) * PL.U, v: -3 - i, vu: 0, vv: 0, tu: 0, tv: 0, r: 0, inv: 0, cool: 0, slow: 0, boost: 0, sz: i ? F[6] : 1.08, cols: i ? [F[1], F[2]] : RAIN, hx: X + HOME[i][0], hz: Z + HOME[i][1], think: 0, say: 0, wet: 0, best: 0, hue: i ? F[1] : '#ff7fa8' }; q.tu = q.u; q.tv = PL.V * rnd(.45, .75); q.m = layered(mesh(k), .05); q.m.renderOrder = 2; W.add(q.m); q.str = strip(16); q.tl = strip(TAIL + 1); if (i) { q.b = c.addAnimal(who, q.hx, q.hz); q.b.a = PI; q.tag = kit.tag(); } return q; }); H = A[0];
     kit.ui('kiteui n' + A.length, `<p class="dt"><b>${LONG}</b><span>${tr(FIELDS[lv])}</span></p><div class="dc">${A.map((q, i) => `<div class="c${i}" style="--k:${i};--c:${q.hue}"><img alt="" src="${i ? c.thumb('a', q.who) : heroFace(c)}">${icon('crown')}<b>0</b></div>`).join('')}</div>`, leave);
     music('spring', true); st = 'in'; t = 0; sfx.rush(); if (sign) sign.visible = false; if (c.flags) c.flags.visible = false; c.save(); kit.note(`<b>${tr(FIELDS[lv])}</b><span>${tr('리본을 모아 꼬리를 길게 만들어요!')}</span>`);
@@ -169,7 +170,7 @@ export function makeKite(c) {
 
   /* ---------- 카메라 ---------- */
   function view(l, e, tall, asp) {
-    if (st === 'off' || st === 'wait' || !H) return false; if (photo()) { const h = 2.1, w = 3.4, P = (tall ? 130 : 20) / innerHeight, Dd = max(w / (T17 * asp), h / (T17 * (1 - P))); l.set(X, 2.05, Z + .6); e.set(X, 2.05 + sin(.09) * Dd, Z + .6 + cos(.09) * Dd); return true; }
+    if (st === 'off' || st === 'wait' || !H) return false; if (photo()) { const h = 2.1, w = 3.4, P = (tall ? 130 : 20) / SCR.h, Dd = max(w / (T17 * asp), h / (T17 * (1 - P))); l.set(X, 2.05, Z + .6); e.set(X, 2.05 + sin(.09) * Dd, Z + .6 + cos(.09) * Dd); return true; }
     const E = eye(); e.set(E.x, E.y, E.z); l.set(E.x, E.y + sin(E.up) * 10, E.z - cos(E.up) * 10); return true;
   }
   return {

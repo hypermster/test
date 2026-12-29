@@ -1,4 +1,5 @@
 // 끝없는 눈썰매: 점점 빨라지는 눈길. 별을 모으면 무지개 질주로 다 뚫고 지나가고, 부딪히면 눈덩이가 되어 데굴데굴!
+import { SCR } from '../size.js';
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, clamp, mix, ease, RAIN, stars, many, shout, ride, solid, once, seeded, race, aimTags, TREES, pick, tr } from './kit.js';
 import { sledGeo, SEATY, ROAD } from './sled.js';
 const ZONE = [      // 400미터마다 바뀌는 길: 하늘, 길 두 가지 색, 길가, 언덕, 나무, 햇빛
@@ -95,7 +96,7 @@ export default function start(c) {
       tail.visible = me.fev > 0; if (tail.visible) { tail.position.copy(sled.position); tail.rotation.y = h.a; tail.scale.set(1, 1, 5.5 + Math.sin(T * 20) * .4); } safe.visible = !!me.safe || me.inv > 0 && me.fev <= 0 && !dead; safe.position.set(h.x, h.y + .95, h.z); safe.scale.setScalar(1.5 + Math.sin(T * 6) * .04); if (h.m) h.m.g.visible = !(me.inv > .3 && !dead && Math.sin(T * 38) > .35);
       const Z = zoneAt(me.s + 25); c.scene.background.lerp(bg.set(Z.sky), Math.min(1, dt * 1.6)); c.scene.fog.color.copy(c.scene.background); for (const [o, k] of lights) o.intensity = ease(o.intensity, Z.sun * k, 1.6, dt);
       for (const t of tags) { const d = t.s - me.s; t.m.visible = d > -12 && d < 150; c.put(t.d, cx(t.s), el(t.s) + 5.9, -t.s, d > 1 && d < 95 && !dead); }
-      me.fov = ease(me.fov, dead ? -8 : clamp((me.v - 17) * .55, 0, 14), 4, dt); c.fov((innerWidth < innerHeight ? 60 : 48) + me.fov); if (!dead) show(Math.floor(me.s)); if (!dead) c.fill(me.g, me.fev > 0);
+      me.fov = ease(me.fov, dead ? -8 : clamp((me.v - 17) * .55, 0, 14), 4, dt); c.fov((SCR.w < SCR.h ? 60 : 48) + me.fov); if (!dead) show(Math.floor(me.s)); if (!dead) c.fill(me.g, me.fev > 0);
     },
     view(l, e, tall) { const s = me.s; if (dead) { const k = Math.min(1, dead * 1.4), y = el(s); e.set(cx(s) + me.o * .8, y + mix(5.2, 2.9, k), -s + mix(9, tall ? 7 : 6, k)); l.set(cx(s) + me.o, y + 1.5, -s); return; } const d = tall ? 9.6 : 7.6, u = tall ? 5.6 : 4; e.set(mix(cx(s - 3), cx(s), .5) + me.o * .7, el(s) + u + me.y * .35, -s + d); l.set(cx(s + 8) + me.o * .55, el(s + 8) + .6 + me.y * .3, -s - 8); },
     pose(m, T) { if (dead) { ride(m, .6, true); m.b.head && (m.b.head.rotation.z = Math.sin(T * 7) * .16); } else ride(m, 0, me.y > .6 || me.fev > 0); },

@@ -1,4 +1,6 @@
 // 마을 박물관: 낚은 물고기가 헤엄치는 수족관, 곤충 온실, 보물 방, 뼈를 하나씩 맞추는 공룡. 손님이 오면 보고 싶어 하는 전시물로 데려간다
+import { SCR } from '../size.js';
+import { wideOf } from '../adv/kit.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT, ANIMALS, DECOS } from '../models.js';
 import { land } from '../lush.js';
@@ -90,7 +92,7 @@ export function makeMuseum(c) {
   function trail(b, dt) { if ((b.tr = (b.tr || 0) - dt) > 0 || b.t < .8) return; b.tr = .07; const u = (b.t * .62) % 1.25; if (u > 1) return; const p = b.home; burst(p.x + (b.to.x - p.x) * u, p.y + (b.to.y - p.y) * u + sin(u * PI) * .5, p.z + (b.to.z + .5 - p.z) * u, 1, 'star', ['#ffe27a', '#ffffff'], .3, .13); }
   const aside = () => { for (const a of pals) if (a !== run?.a && abs(a.x - .5) < 4.5) { a.tx = a.x < .4 ? -5.6 : 4.4; a.tz = .3; a.wait = 9; } };
   const hush = () => { for (const a of [boss, ...pals]) if (a) a.say = 0; };
-  const near2 = b => { const a = project(b.g.position.x, b.g.position.y, b.g.position.z), t = project(b.to.x, b.to.y, b.to.z); return hypot(a[0] - t[0], a[1] - t[1]) < max(34, min(innerWidth, innerHeight) * .085); };
+  const near2 = b => { const a = project(b.g.position.x, b.g.position.y, b.g.position.z), t = project(b.to.x, b.to.y, b.to.z); return hypot(a[0] - t[0], a[1] - t[1]) < max(34, min(SCR.w, SCR.h) * .085); };
 
   /* ---------- 사람들 ---------- */
   const pal = (k, x, z, o) => { const a = c.addAnimal(k, x, z, { state: 'muse', ...o }); a.y = 0; a.tag = c.bubble(''); a.tag.classList.add('talk'); a.say = 0; a.wait = rnd(1, 4); a.sc = 1; return a; };
@@ -124,7 +126,7 @@ export function makeMuseum(c) {
     if (r.q.k === 'thief') { const far = clamp(hereHall() + (hereHall() > 1 ? -1 : 1), 0, 3); thief = { a: pal('puppy', hallX(far), 1.4), t: 0, tire: 0 }; const b = new THREE.Mesh(c.G3('mu_bite', () => { const g = boneGeo(6).clone(); return g; }), BONEM); b.scale.setScalar(.5); G.add(b); thief.b = b; }
     if (baby) { const far = clamp(hereHall() + pick(hereHall() < 2 ? [1, 2] : [-1, -2]), 0, 3); mom = pal(k, hallX(far) + rnd(-3.4, 3.4), 2.2); mom.wait = 99; }
   }
-  function asked() { if (innerHeight < 600) $('msg').classList.add('off'); const r = run; r.st = 'lead'; r.t = 0; sfx.friend(3); jump(r.a); say(r.a, tr(r.q.k === 'find' ? '이걸 보고 싶어요!' : r.q.k === 'thief' ? '도와주세요!' : '부탁이 있어요!'), 2.4); refresh(); }
+  function asked() { if (SCR.h < 600) $('msg').classList.add('off'); const r = run; r.st = 'lead'; r.t = 0; sfx.friend(3); jump(r.a); say(r.a, tr(r.q.k === 'find' ? '이걸 보고 싶어요!' : r.q.k === 'thief' ? '도와주세요!' : '부탁이 있어요!'), 2.4); refresh(); }
   function answer(e) {
     const r = run, q = r.q; if (r.st !== 'lead' || q.k !== 'find') return false; face(e.x, e.z); if (e.t === q.e.t && e.k === q.e.k) { good(e); return true; }
     if (e.hid) { hint(tr('아직 못 찾은 전시물이에요.'), 2.4); return true; } q.miss++; sfx.no(); r.a.shake = .7; say(r.a, tr(pick(NOPE)) + ' ' + tr('이건 {0}!', exName(e)), 3); if (q.miss === 1) hint(tr('{0}에 있을 것 같아요!', tr(HALLS[HALL[q.e.t]].name)), 4); if (q.miss > 1) hint(tr('반짝이는 것을 눌러 봐요!'), 4); refresh(); return true;
@@ -156,13 +158,13 @@ export function makeMuseum(c) {
   function photo() {
     const r = run; if (!r || r.st !== 'lead' || r.q.k !== 'photo') return; ui.cam.hidden = true; walk = null; aside(); const a = r.a; r.st = 'pose'; hero.x = DINO[0] - .75; hero.z = -.1; hero.a = 0; a.x = DINO[0] + .6; a.z = -.05; a.a = 0; hero.sp = 0; hero.cheer = 2; a.moving = false; jump(a); hint(tr('하나, 둘, 셋, 찰칵!'), 2); D.roar = 1.6; let n = 0; const tick = () => { sfx.click(); if (++n < 3) after(.45, tick); else after(.45, () => { shot = snap(); const e = document.createElement('div'); e.className = 'flash'; box.append(e); setTimeout(() => e.remove(), 700); if (run === r) { r.st = 'lead'; good({ x: DINO[0], y: 3, z: -1 }); } }); }; after(.5, tick);
   }
-  function snap() { try { const R = c.renderer, d = R.domElement, k = d.width / innerWidth; R.render(c.scene, c.cam); const p = project(DINO[0] - .1, 2.5, -.6), l = project(DINO[0] - 3.7, 2.5, -.6), w = min(innerWidth, (p[0] - l[0]) * 2), h = w * .82, cv = document.createElement('canvas'); cv.width = 440; cv.height = 361; cv.getContext('2d').drawImage(d, clamp(p[0] - w / 2, 0, innerWidth - w) * k, clamp(p[1] - h * .5, 0, max(0, innerHeight - h)) * k, w * k, h * k, 0, 0, 440, 361); return cv.toDataURL('image/jpeg', .85); } catch { return 'x'; } }
+  function snap() { try { const R = c.renderer, d = R.domElement, k = d.width / SCR.w; R.render(c.scene, c.cam); const p = project(DINO[0] - .1, 2.5, -.6), l = project(DINO[0] - 3.7, 2.5, -.6), w = min(SCR.w, (p[0] - l[0]) * 2), h = w * .82, cv = document.createElement('canvas'); cv.width = 440; cv.height = 361; cv.getContext('2d').drawImage(d, clamp(p[0] - w / 2, 0, SCR.w - w) * k, clamp(p[1] - h * .5, 0, max(0, SCR.h - h)) * k, w * k, h * k, 0, 0, 440, 361); return cv.toDataURL('image/jpeg', .85); } catch { return 'x'; } }
   function stepThief(dt, got) {
     const t = thief, a = t.a, d = hypot(hero.x - a.x, hero.z - a.z); t.t += dt; a.moving = false; if (!got) { if (t.tire > 0) { t.tire -= dt; turn(a, atan2(hero.x - a.x, hero.z - a.z), dt * 5); if (!(a.say > 0)) say(a, tr('헥헥…'), 1); } else { if (t.tx === undefined || abs(a.x - t.tx) < .6 || t.n < 0) { const away = hero.x < a.x ? 1 : -1; let x = a.x + away * rnd(5, 9); if (x > HI - 1.5 || x < LO + 1.5) x = a.x - away * rnd(6, 9); t.tx = clamp(x, LO + 1.5, HI - 1.5); t.tz = rnd(.2, 2.6); t.n = rnd(1.4, 2.6); t.legs = (t.legs || 0) + 1; if (t.legs > 1 && t.legs % 2) { t.tire = 1.7; } } t.n -= d < 6 ? dt : 0; if (d < 7 || t.go) { t.go = d < 10; goTo(a, t.tx, t.tz, 4.7, dt); } else turn(a, sin(T) * 2, dt * 2); }
       if (d < 1.15 && t.t > .5) { sfx.squeak(); say(a, tr('헤헤, 맛있어 보여서 그랬어. 미안!'), 3.4); good({ x: a.x, y: 1.6, z: a.z }); D.tap = 1; } }
     draw(a, dt); t.b.position.set(a.x + sin(a.a) * .52, .78 + (a.hop || 0), a.z + cos(a.a) * .52); t.b.rotation.set(0, a.a, PI / 2 + sin(T * 9) * .12); t.b.visible = !got || run.t < .4;
   }
-  const seat = (d, x, y, z, on) => { c.putTag(d, x, y, z, on); if (d.hidden) return; const p = project(x, y, z), w = d.offsetWidth / 2 + 8, s = clamp(p[0], w, innerWidth - w) - p[0]; if (s) d.style.transform += ` translateX(${s.toFixed(1)}px)`; };
+  const seat = (d, x, y, z, on) => { c.putTag(d, x, y, z, on); if (d.hidden) return; const p = project(x, y, z), w = wideOf(d) / 2 + 8, s = clamp(p[0], w, SCR.w - w) - p[0]; if (s) d.style.transform += ` translateX(${s.toFixed(1)}px)`; };
   const draw = (a, dt) => { if (a.say > 0) a.say -= dt; c.drawAnimal(a, dt); if (a.sc !== 1) a.m.scale.multiplyScalar(a.sc); if (a.shake > 0) a.m.rotation.y += sin(T * 26) * .3 * min(1, a.shake * 2); a.m.visible = abs(a.x - cx) < half + 2; seat(a.tag, a.x, max(2.05 * a.sc, abs(a.x - hero.x) < 2.6 && hero.z > a.z - 1.6 ? 2.5 : 0) + (a.hop || 0) * .5, a.z, a.say > 0 && !quiet() && abs(a.x - cx) < half - .7); };
 
   /* ---------- 물고기와 곤충의 움직임 ---------- */
@@ -245,7 +247,7 @@ export function makeMuseum(c) {
     if (boss) { boss.moving = false; if (abs(hero.x - boss.x) < 5) turn(boss, atan2(hero.x - boss.x, hero.z - boss.z), dt * 4); draw(boss, dt); } if ((chatT -= dt) < 0 && !run && !bn) { chatT = rnd(7, 13); const a = pick(pals.filter(p => abs(p.x - cx) < half)); if (a) say(a, tr(pick(CHAT[HALLS[hallAt(a.x)].k])), 3); }
     for (const a of pals) { wander(a, dt); for (const b of [run?.a, boss, ...pals]) if (b && a !== b) { const dx = a.x - b.x, dz = a.z - b.z, d = hypot(dx, dz); if (d < .95 && d > .01) { a.x += dx / d * dt * 1.4; a.z += dz / d * dt * 1.4; } } draw(a, dt); }
     const i = hereHall(); [[ui.l, i > 0 && i - 1, '‹'], [ui.r, i < 3 && i + 1, '›']].forEach(([b, k]) => { const on = k !== false && !q && !bn && ui.cam.hidden, id = on ? String(k) : ''; if (b.dataset.k !== id) { b.dataset.k = id; b.hidden = !on; if (on) { b.innerHTML = b === ui.l ? `<i>‹</i><span>${tr(HALLS[k].name)}</span>` : `<span>${tr(HALLS[k].name)}</span><i>›</i>`; b.style.setProperty('--c', HALLS[k].col); } } });
-    out.signs.forEach((b, k) => { const p = project(hallX(k), H + .02, B), on = !q && !run && !bn && (tallN || ui.plate.hidden) && p[2] && p[0] > (tallN ? 60 : 210) && p[0] < innerWidth - (tallN ? 60 : 260); b.hidden = !on; if (on) { b.style.left = p[0] + 'px'; b.style.top = max(tallN ? 112 : 40, p[1]) + 'px'; } });
+    out.signs.forEach((b, k) => { const p = project(hallX(k), H + .02, B), on = !q && !run && !bn && (tallN || ui.plate.hidden) && p[2] && p[0] > (tallN ? 60 : 210) && p[0] < SCR.w - (tallN ? 60 : 260); b.hidden = !on; if (on) { b.style.left = p[0] + 'px'; b.style.top = max(tallN ? 112 : 40, p[1]) + 'px'; } });
   }
   function pose() { /* 걷는 모습은 뼈대가 맡는다 */ }
   function view(l, e, tall, asp) {

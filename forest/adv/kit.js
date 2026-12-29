@@ -1,10 +1,13 @@
 // 모험들이 함께 쓰는 도구
+import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { light, Clay, SHAPES, MAT, mesh, prim, TREES, PROPS, decoMesh, animalMesh } from '../models.js';
 import { tr } from '../lang.js';
 import { MEDAL } from '../adv.js';
 export { THREE, Clay, SHAPES, MAT, mesh, prim, TREES, PROPS, decoMesh, animalMesh, tr };
 export const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), int = n => Math.random() * n | 0, pick = a => a[int(a.length)];
+/* 글자나 화면 크기가 바뀌었을 때만 너비를 다시 잰다 (매번 재면 달릴 때 버벅인다) */
+export const wideOf = d => { const k = SCR.w + d.className + d.textContent; if (d.wideK !== k || !d.wideW) { d.wideK = k; d.wideW = d.offsetWidth; } return d.wideW; };
 export const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 export const RAIN = ['#ff7f7a', '#ffb04d', '#ffe27a', '#8fd68a', '#7fc8f0', '#b79af0'];
@@ -42,9 +45,9 @@ export function darkness(c, col = '#1b1f4d') {
 export const over = m => { m.renderOrder = 950; m.material.depthTest = true; m.material.transparent = true; return m; };       // 어둠 위에서도 빛나게
 
 // 셋, 둘, 하나, 출발! 세는 동안 참을 돌려준다
-export function count(c, go) { const d = document.createElement('div'); d.className = 'cnt'; c.ui.append(d); c.ui.classList.add('counting'); let t = 3.2, n = 4; return dt => { if (t <= -.8) return false; t -= dt; const k = Math.max(0, Math.ceil(t)); if (k < n) { n = k; d.textContent = k || go; if (!k) { const u = [...go].reduce((a, q) => a + (q.charCodeAt() > 0x2e7f ? 1.02 : .66), 0), v = Math.min(innerWidth, innerHeight), f = Math.min(clamp(v * .3, 110, 220), Math.max(innerWidth * .84 / u, clamp(v * .11, 40, 70))); d.style.fontSize = f + 'px'; d.style.webkitTextStrokeWidth = Math.max(9, Math.min(18, f * .17)) + 'px'; } d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop'); k ? c.sfx.note(72, .15) : c.sfx.cheer(); } if (t <= 0) c.ui.classList.remove('counting'); if (t <= -.8) d.remove(); return t > 0; }; }
+export function count(c, go) { const d = document.createElement('div'); d.className = 'cnt'; c.ui.append(d); c.ui.classList.add('counting'); let t = 3.2, n = 4; return dt => { if (t <= -.8) return false; t -= dt; const k = Math.max(0, Math.ceil(t)); if (k < n) { n = k; d.textContent = k || go; if (!k) { const u = [...go].reduce((a, q) => a + (q.charCodeAt() > 0x2e7f ? 1.02 : .66), 0), v = Math.min(SCR.w, SCR.h), f = Math.min(clamp(v * .3, 110, 220), Math.max(SCR.w * .84 / u, clamp(v * .11, 40, 70))); d.style.fontSize = f + 'px'; d.style.webkitTextStrokeWidth = Math.max(9, Math.min(18, f * .17)) + 'px'; } d.classList.remove('pop'); void d.offsetWidth; d.classList.add('pop'); k ? c.sfx.note(72, .15) : c.sfx.cheer(); } if (t <= 0) c.ui.classList.remove('counting'); if (t <= -.8) d.remove(); return t > 0; }; }
 // 큰 글씨가 좁은 화면을 넘지 않게
-export function bigFit(d, text, w = innerWidth) { const n = Math.max(...text.split(/[ \u00ad]/).map(q => [...q].reduce((a, k) => a + (k.charCodeAt() > 0x2e7f ? 1.02 : .7), 0))), fs = w * .86 / n; if (fs < clamp(Math.min(innerWidth, innerHeight) * .11, 44, 84)) d.style.fontSize = fs + 'px'; }
+export function bigFit(d, text, w = SCR.w) { const n = Math.max(...text.split(/[ \u00ad]/).map(q => [...q].reduce((a, k) => a + (k.charCodeAt() > 0x2e7f ? 1.02 : .7), 0))), fs = w * .86 / n; if (fs < clamp(Math.min(SCR.w, SCR.h) * .11, 44, 84)) d.style.fontSize = fs + 'px'; }
 // 화면 가운데에 잠깐 뜨는 큰 글씨
 export function shout(c, text, low) { c.ui.querySelectorAll('.cnt.small').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'cnt small pop' + (low ? ' dn' : ''); d.textContent = text; bigFit(d, text); c.ui.append(d); if (c.end) document.getElementById('msg').classList.add('off'); setTimeout(() => under(d)); setTimeout(() => d.remove(), 900); }
 /** 설명 말풍선이 떠 있으면 큰 글씨를 그 바로 아래에 놓는다 */
@@ -54,7 +57,7 @@ export function ride(h, wide = 0, up = 0) { const b = h.b; b.legL.rotation.set(-
 // 너비 w, 앞뒤 d, 높이 hh인 판이 화면에 꼭 들어오게 카메라를 놓는다. a = 내려다보는 각도, up = 위쪽 글자 자리만큼 밀기
 export function frame(c, l, e, x, z, w, d, hh = 1.5, a = 1, up = 0) { const f = Math.tan(c.cam.fov * Math.PI / 360), k = Math.max(w / 2 / (f * c.cam.aspect) + d / 2 * Math.cos(a), (d / 2 * Math.sin(a) + hh / 2 * Math.cos(a)) / f + d / 2 * Math.cos(a) * .5); l.set(x, hh * .3, z - up * k); e.set(x, hh * .3 + Math.sin(a) * k, z - up * k + Math.cos(a) * k); return k; }
 export const own = m => { m.userData.own = true; return m; }, once = m => { m.userData.geo = true; return m; };   // 모험이 끝나면 함께 치울 것: own = 모양과 색, once = 모양만
-export const tallNow = () => innerWidth < innerHeight;
+export const tallNow = () => SCR.w < SCR.h;
 // 둘레에 나무와 꽃 심기: in(x, z)가 참인 자리는 비운다
 export function garden(c, r0, r1, n, trees, skip = () => false) { const P = {}; for (let k = 0; k < n; k++) { const a = rnd(6.283), r = rnd(r0, r1), x = Math.cos(a) * r, z = Math.sin(a) * r * .9; if (skip(x, z)) continue; (P[trees[k % trees.length]] ??= []).push({ x, z, s: rnd(.8, 1.35), a: rnd(6) }); } for (const k in P) many(c, c.G3((TREES[k] ? 't' : 'p') + k, () => (TREES[k] || PROPS[k])().build()), MAT.soft, P[k]); }
 export const petals = (c, r0, r1, n, cols, skip = () => false) => { const L = []; for (let k = 0; k < n; k++) { const a = rnd(6.283), r = rnd(r0, r1), x = Math.cos(a) * r, z = Math.sin(a) * r; if (!skip(x, z)) L.push({ x, y: .1, z, rx: -1.35, a: 0, rz: rnd(6), s: rnd(.13, .24), c: pick(cols) }); } return many(c, SHAPES.flower, new THREE.MeshLambertMaterial(), L, false); };

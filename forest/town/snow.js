@@ -1,4 +1,5 @@
 // 겨울 축제 눈싸움: 요새 뒤에 숨은 동물 친구들과 눈덩이를 주고받는다. 다 맞은 친구는 하하 웃는 눈사람이 된다. 세 판을 이기고 기념사진을 찍는다
+import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT, ANIMALS, DECOS } from '../models.js';
 import { tr } from '../lang.js';
@@ -40,7 +41,7 @@ export function makeSnow(c) {
   /* ---------- 시작과 끝 ---------- */
   async function go(level) {
     if (st !== 'off' || !on) return; c.stopWalk(); st = 'wait'; t = 0; lv = level; const w = W = c.world(); document.body.classList.add('inderby', 'insnow'); const M = S.mate && ANIMALS[S.mate] ? S.mate : pick(['puppy', 'hamster', 'sheep']); N = shuffle(Object.keys(FOES).filter(k => k !== M)).slice(0, 3); await c.need([...N, M]); if (c.world() !== w || st !== 'wait') return;
-    const tall = innerWidth < innerHeight; kx = tall ? .84 : 1; kz = tall ? 1.2 : 1; PZ = Z + 3.3 * (tall ? 1.12 : 1); life = LIFE; inv = cool = trip = streak = idle = 0; next = null; tip = 0; drag = false; round = 0; shot = ''; win = false; B = []; sled = roll = gift = null; tx = 0; vx = 0; me = {};
+    const tall = SCR.w < SCR.h; kx = tall ? .84 : 1; kz = tall ? 1.2 : 1; PZ = Z + 3.3 * (tall ? 1.12 : 1); life = LIFE; inv = cool = trip = streak = idle = 0; next = null; tip = 0; drag = false; round = 0; shot = ''; win = false; B = []; sled = roll = gift = null; tx = 0; vx = 0; me = {};
     from = [hero.x, hero.z]; if (hypot(hero.x - X, hero.z - PZ) > 9) from = [X - 3, PZ + 2]; hero.y = 0; hero.sp = 0;
     P = { who: M, b: c.addAnimal(M, X + 3.75 * kx, PZ + .15), size: .2, ready: 0, go: null, say: 0, m: mesh(ballGeo()) }; P.b.a = PI; W.add(P.m); P.tag = tag();
     ui(); music('jingle', true); build(0); foes(); st = 'in'; t = 0; sfx.boing(); c.save(); note(`<b>${tr(FIELDS[lv])}</b><span>${tr('친구들을 모두 눈사람으로 만들어요!')}</span>`, 'win');
@@ -135,7 +136,7 @@ export function makeSnow(c) {
     if (q.suit) { q.suit.position.set(b.x, b.y + b.hop, b.z); q.suit.rotation.set(b.tilt, b.a, 0, 'YXZ'); } if (q.blob) { q.blob.position.set(b.x, b.y + b.hop, b.z); q.blob.rotation.set(b.tilt, b.a, 0, 'YXZ'); q.blob.visible = !q.suit; }
     q.say = max(0, q.say - dt); c.putTag(q.tag, b.x, 2 + (b.y || 0) * .5, b.z, q.say > 0); if (!q.tag.hidden) keep(q.tag, b.x, 2, b.z);
   }
-  const keep = (d, x, y, z) => { const k = d.offsetWidth / 2 + 6, p = project(x, y, z); d.style.transform = `translate(${clamp(p[0], k, innerWidth - k).toFixed(1)}px,${max(d.offsetHeight + 60, p[1]).toFixed(1)}px) translate(-50%,-100%)`; };
+  const keep = (d, x, y, z) => { const k = d.offsetWidth / 2 + 6, p = project(x, y, z); d.style.transform = `translate(${clamp(p[0], k, SCR.w - k).toFixed(1)}px,${max(d.offsetHeight + 60, p[1]).toFixed(1)}px) translate(-50%,-100%)`; };
 
   /* ---------- 내 친구가 굴리는 큰 눈덩이 ---------- */
   function launch() { if (!P?.ready || P.go) return; const L = Q.filter(q => q.s !== 'man'); if (!L.length) return; const f = L.map(q => q.f).sort((a, b) => L.filter(q => q.f === b).length - L.filter(q => q.f === a).length)[0], q = L.find(q => q.f === f); P.ready = 0; P.go = { t: 0, f, q, x: P.m.position.x, z: P.m.position.z }; jump(P.b); talk(P, tr('데굴데굴, 간다!'), 1.2); sfx.rush(); hero.cheer = .6; tip = 9; }
@@ -170,7 +171,7 @@ export function makeSnow(c) {
     if (st === 'photo') { if (t > 1.5 && tip !== 20) { tip = 20; note(`<b>${tr('하나, 둘, 셋!')}</b>`, 'win'); sfx.friend(5); } if (t > 2.9 && !shot) { snap(); note(''); const e = document.createElement('div'); e.className = 'flash'; box.append(e); sfx.click(); hero.cheer = win ? 9 : 0; } if (t > 3.7) result(); }
   }
   function snap() {
-    try { const r = c.renderer, d = r.domElement, k = d.width / innerWidth; r.render(c.scene, c.cam); const a = project(X - 3.35, 1, Z + 1.3), b = project(X + 3.35, 1, Z + 1.3), w = min(b[0] - a[0], innerWidth, innerHeight * 4 / 3), h = w * .75, x = clamp((a[0] + b[0]) / 2 - w / 2, 0, innerWidth - w), y = clamp(a[1] - h * .56, 0, innerHeight - h), cv = document.createElement('canvas'); cv.width = 480; cv.height = 360; cv.getContext('2d').drawImage(d, x * k, y * k, w * k, h * k, 0, 0, 480, 360); shot = cv.toDataURL('image/jpeg', .85); } catch { shot = 'x'; }
+    try { const r = c.renderer, d = r.domElement, k = d.width / SCR.w; r.render(c.scene, c.cam); const a = project(X - 3.35, 1, Z + 1.3), b = project(X + 3.35, 1, Z + 1.3), w = min(b[0] - a[0], SCR.w, SCR.h * 4 / 3), h = w * .75, x = clamp((a[0] + b[0]) / 2 - w / 2, 0, SCR.w - w), y = clamp(a[1] - h * .56, 0, SCR.h - h), cv = document.createElement('canvas'); cv.width = 480; cv.height = 360; cv.getContext('2d').drawImage(d, x * k, y * k, w * k, h * k, 0, 0, 480, 360); shot = cv.toDataURL('image/jpeg', .85); } catch { shot = 'x'; }
   }
   function result() {
     st = 'card'; c.did('snowy'); const D = S.snowy, was = D.open, n3 = !win ? 0 : life >= 4 ? 3 : life >= 2 ? 2 : 1, real = byDate() === 'wi', n = Math.round((win ? PAY[lv] + life * 2 : 10) * (real ? 1.5 : 1)); let more = null; D.n++; if (win) { D.w++; D.open = min(2, max(D.open, lv + 1)); D.m[lv] = max(D.m[lv] || 0, n3); const q = SNOWPRIZE.find(q => q[1] === D.w); if (q) more = [q[0], tr(c.prize(q[0]))]; } c.addStars(n); c.save();
@@ -190,14 +191,14 @@ export function makeSnow(c) {
       if (tip === 1 && B.some(p => !p.me)) { tip = 2; hint(tr('분홍 동그라미에 눈이 떨어져요! 바닥을 눌러서 피해요.'), 3.6); } if ((idle += dt) > 9) { idle = 0; hint(tr('고개를 내민 친구를 눌러서 눈덩이를 던져요!'), 3); }
     } else if (st === 'gap') { hero.sp = 0; if (t > 1 && t - dt <= 1) { if (round === 2) return photo(true); $('msg').classList.add('off'); note(`<b>${tr('{0}판 이겼어요!', round + 1)}</b>`, 'win'); sfx.cheer(); hero.cheer = 1.4; for (const p of B) kill(p); B = []; } turn(hero, t > 1 && t < 2.4 ? 0 : PI, dt * 9); if (t > 2.6 && t - dt <= 2.6) { note(''); round++; if (life < LIFE) life++; hearts(); if (roll) endRoll(); build(1 + (round + S.snowy.n) % 3); foes(); sfx.puff(); } if (t > 3.3 && Q.length && Q[0].s === 'hide' && Q[0].hp === Q[0].max) begin(); }
     else if (st === 'lost') { hero.sp = 0; turn(hero, 0, dt * 6); if (t > 2.2) return photo(false); }
-    for (const q of Q) stepFoe(q, dt); stepPal(dt); stepBalls(dt); if (!P || st === 'photo') return; stepSled(dt); stepRoll(dt); dressMe(); if (tall0 !== innerWidth < innerHeight) tall0 = innerWidth < innerHeight;
+    for (const q of Q) stepFoe(q, dt); stepPal(dt); stepBalls(dt); if (!P || st === 'photo') return; stepSled(dt); stepRoll(dt); dressMe(); if (tall0 !== SCR.w < SCR.h) tall0 = SCR.w < SCR.h;
   }
   let tall0 = false;
   const dressMe = () => { const k = st === 'lost' ? min(1, t * 2.4) : 1; if (me.suit) { me.suit.position.set(hero.x, hero.y || 0, hero.z); me.suit.rotation.y = hero.a; const s = max(.01, k * (1 + sin(k * PI) * .15)) * 1.28; me.suit.scale.set(s, s * .87, s); } };
 
   /* ---------- 카메라 ---------- */
   function view(l, e, tall, asp) {
-    if (st === 'off' || st === 'wait' || !P) return false; const Hh = innerHeight, set = (w, h, up, x, y, z, padT, padB) => { const D = max(w / (T17 * asp), h / (T17 * (1 - (padT + padB) / Hh))), dy = (padT - padB) / 2 * (2 * D * T17 / Hh); l.set(x, y + dy * cos(up), z - dy * sin(up)); e.set(x, l.y + sin(up) * D, l.z + cos(up) * D); };
+    if (st === 'off' || st === 'wait' || !P) return false; const Hh = SCR.h, set = (w, h, up, x, y, z, padT, padB) => { const D = max(w / (T17 * asp), h / (T17 * (1 - (padT + padB) / Hh))), dy = (padT - padB) / 2 * (2 * D * T17 / Hh); l.set(x, y + dy * cos(up), z - dy * sin(up)); e.set(x, l.y + sin(up) * D, l.z + cos(up) * D); };
     if (st === 'photo' || st === 'card') set(3.45, 1.9, tall ? .46 : .2, X, 1.15, Z + 1.3, tall ? 60 : 8, 8); else set(4.15 * kx + .25, tall ? 5 : 3.3, tall ? .8 : .6, X + .12, .6, Z + .15 * kz, tall ? 150 : 44, tall ? 76 : 50); return true;
   }
   return {

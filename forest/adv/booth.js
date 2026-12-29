@@ -1,4 +1,5 @@
 // 놀이동산 천막 안: 두더지 잡기, 깡통 맞히기, 인형 뽑기가 함께 쓰는 무대와 도구
+import { SCR } from '../size.js';
 import { THREE, Clay, SHAPES, MAT, mesh, many, own, once, tr } from './kit.js';
 import { finely } from '../models.js';
 const { sin, cos, PI, abs, min, max } = Math, TAU = PI * 2;
@@ -24,7 +25,7 @@ export function tent(c, col, o = {}) {
 export function pops(c) {
   const L = []; return {
     add(x, y, z, text, cls = '') { const d = c.tag(`<b>${text}</b>`); d.className = 'tag plus ' + cls; L.push({ d, x, y, z, t: 0 }); if (L.length > 9) L.shift().d.remove(); },
-    step(dt) { for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.t += dt; if (q.t > .8) { q.d.remove(); L.splice(i, 1); continue; } const k = min(1, q.t * 5); const p = c.project(q.x, q.y + (1 - (1 - q.t / .8) ** 2) * 1.1, q.z), hw = (q.w ||= q.d.offsetWidth / 2 + 8); q.d.hidden = false; q.d.style.transform = `translate(${c.clamp(p[0], hw, innerWidth - hw).toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; q.d.firstChild.style.opacity = q.t > .55 ? (.8 - q.t) * 4 : 1; q.d.firstChild.style.scale = .5 + k * .5 + sin(k * PI) * .35; } },
+    step(dt) { for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.t += dt; if (q.t > .8) { q.d.remove(); L.splice(i, 1); continue; } const k = min(1, q.t * 5); const p = c.project(q.x, q.y + (1 - (1 - q.t / .8) ** 2) * 1.1, q.z), hw = (q.w ||= q.d.offsetWidth / 2 + 8); q.d.hidden = false; q.d.style.transform = `translate(${c.clamp(p[0], hw, SCR.w - hw).toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; q.d.firstChild.style.opacity = q.t > .55 ? (.8 - q.t) * 4 : 1; q.d.firstChild.style.scale = .5 + k * .5 + sin(k * PI) * .35; } },
     clear() { L.forEach(q => q.d.remove()); L.length = 0; } };
 }
 // 구경하는 친구들: 잘하면 뛰어오르고 손뼉을 친다

@@ -1,4 +1,5 @@
 // 가을 축제 낙엽 산: 갈퀴로 낙엽을 가운데로 쓸어 산을 쌓는다. 바람과 꼬마 회오리와 못 참는 친구를 달래고, 잠든 고슴도치를 깨우면 도와준다. 다 쌓으면 그루터기에서 뛰어올라 재주를 넘고, 마지막에는 다 같이 풍덩
+import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT } from '../models.js';
 import { tr } from '../lang.js';
@@ -27,7 +28,7 @@ export function makeLeaf(c) {
   let N = 0, F = null, ims = null, n = 0, heapL = [], R = 1, H = .3, mound = null, sway = 0;      /* 낙엽과 산 */
   let rk = null, rakeM = null, hid = [], wind = null, streaks = [], whirl = null, tick = 0;      /* 쓸기 */
   let stump = null, up = null, turnN = 0, marks = [], hat = [];      /* 뛰어들기 */
-  const L = () => LV[lv], tall = () => innerWidth < innerHeight, $b = q => kit.box?.querySelector(q), RX = () => tall() ? 4.15 : 5.7, RZ = () => tall() ? 5.7 : 4, cm = () => round(H * 62);
+  const L = () => LV[lv], tall = () => SCR.w < SCR.h, $b = q => kit.box?.querySelector(q), RX = () => tall() ? 4.15 : 5.7, RZ = () => tall() ? 5.7 : 4, cm = () => round(H * 62);
   const mesh = (g, m = MAT.soft, shade = true) => { const o = new THREE.Mesh(g, m); o.castShadow = shade; o.frustumCulled = false; G.add(o); return o; };
 
   /* ---------- 가을에만 서는 안내판 ---------- */
@@ -123,7 +124,7 @@ export function makeLeaf(c) {
     let hx = hero.x - rk.x, hz = hero.z - rk.z, l = hypot(hx, hz) || 1; const ox = hero.x, oz = hero.z; hero.x = rk.x + hx / l * 1.42; hero.z = rk.z + hz / l * 1.42; const g = hypot(hero.x - X, hero.z - Z), q = R + .42; if (g < q) { hero.x = X + (hero.x - X) / max(.01, g) * q; hero.z = Z + (hero.z - Z) / max(.01, g) * q; } const s = hypot(hero.x - ox, hero.z - oz) / max(.001, dt); hero.sp += (min(9, s) - hero.sp) * min(1, dt * 12); hero.a = atan2(rk.x - hero.x, rk.z - hero.z);
   }
   function found(h) { h.s = 1; h.t = 0; h.m.visible = true; if (h.gold) { sfx.win(); hint(tr('황금 잎이다! 낙엽이 우수수 쏟아져요!'), 2.6); burst(h.x, .6, h.z, 14, 'star', ['#ffd83a', '#fff3a8'], 4, .2); for (let i = L().n, k = 0; i < L().n + 45 && k < 22; i++) if (F.st[i] === 5) { const a = rnd(0, TAU); F.x[i] = h.x + sin(a) * .4; F.z[i] = h.z + cos(a) * .4; F.y[i] = .4; fetch(i, .1 + k++ * .022); } } else { acorns++; sfx.coin(); burst(h.x, .5, h.z, 6, 'leaf', L().cols, 2.6, .18); pop(h.x, 1.4, h.z, tr('도토리 {0}개', acorns)); } }
-  function pop(x, y, z, s) { const p = project(x, y, z), e = document.createElement('div'); e.className = 'fpop'; e.textContent = s; e.style.left = clamp(p[0], 60, innerWidth - 60) + 'px'; e.style.top = max(110, p[1]) + 'px'; kit.box?.append(e); setTimeout(() => e.remove(), 800); }
+  function pop(x, y, z, s) { const p = project(x, y, z), e = document.createElement('div'); e.className = 'fpop'; e.textContent = s; e.style.left = clamp(p[0], 60, SCR.w - 60) + 'px'; e.style.top = max(110, p[1]) + 'px'; kit.box?.append(e); setTimeout(() => e.remove(), 800); }
 
   /* ---------- 바람 ---------- */
   function gust() { const s = random() < .5 ? 1 : -1, a = rnd(-.3, .3); wind = { t: 0, x: s * cos(a), z: sin(a) }; sfx.whee(.6); streaks.forEach((m, i) => { m.userData.o = [rnd(-1, 1), rnd(.6, 2.6), (i / 5 * 2 - 1) * RZ(), i * .13]; m.rotation.y = -atan2(wind.z, wind.x); m.scale.setScalar(rnd(.8, 1.2)); }); if (tip < 3) { tip = 3; hint(tr('바람이 분다! 바람이 가는 쪽으로 쓸면 쉬워요.'), 3.5); } }
@@ -224,13 +225,13 @@ export function makeLeaf(c) {
   /* ---------- 카메라 ---------- */
   // 점들이 화면의 빈 네모에 꽉 차도록 카메라를 놓는다. pit = 내려다보는 각
   function frame(P, pit, r, low, yaw = 0) {
-    const w = innerWidth, h = innerHeight, sp = sin(pit), cp = cos(pit); let D = 20, x = P.reduce((s, p) => s + p[0], 0) / P.length, y = P.reduce((s, p) => s + p[1], 0) / P.length, z = P.reduce((s, p) => s + p[2], 0) / P.length;
+    const w = SCR.w, h = SCR.h, sp = sin(pit), cp = cos(pit); let D = 20, x = P.reduce((s, p) => s + p[0], 0) / P.length, y = P.reduce((s, p) => s + p[1], 0) / P.length, z = P.reduce((s, p) => s + p[2], 0) / P.length;
     for (let k = 0; k < 16; k++) { let a = 1e9, b = -1e9, u = 1e9, v = -1e9; for (const [px, py, pz] of P) { const dx = px - x, dy = py - y, dz = pz - z, f = max(.5, D - dy * sp - dz * cp), sx = dx / f / T17 * h / 2, sy = -(dy * cp - dz * sp) / f / T17 * h / 2; a = min(a, sx); b = max(b, sx); u = min(u, sy); v = max(v, sy); } const s = max((b - a) / (r.r - r.l), (v - u) / (r.b - r.t)), m = D * T17 * 2 / h; x += ((a + b) / 2 - ((r.l + r.r) / 2 - w / 2)) * m; const e = (low ? v - (r.b - h / 2) : (u + v) / 2 - ((r.t + r.b) / 2 - h / 2)) * m; y -= e * cp; z += e * sp; D = clamp(D * mix(1, s, .8), 6, 60); }
     return { l: [x, y, z], e: [x + yaw * D, y + sp * D, z + cp * D] };
   }
   let camK = '', cam = null;
   function view(l, e) {
-    if (st === 'off' || st === 'wait' || !G) return false; const v = tall(), w = innerWidth, h = innerHeight, s = /splash2|photo|card/.test(st) ? 'p' : /walk|ready|fly|splash|hop|all|dive/.test(st) ? 's' : 'r', id = s + w + 'x' + h + (s === 'r' ? '' : round(R * 4) / 4); if (id !== camK) {
+    if (st === 'off' || st === 'wait' || !G) return false; const v = tall(), w = SCR.w, h = SCR.h, s = /splash2|photo|card/.test(st) ? 'p' : /walk|ready|fly|splash|hop|all|dive/.test(st) ? 's' : 'r', id = s + w + 'x' + h + (s === 'r' ? '' : round(R * 4) / 4); if (id !== camK) {
       camK = id; const P = []; if (s === 'r') { for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; P.push([X + sin(a) * (RX() + .35), 0, Z + cos(a) * (RZ() + .3)]); if (cos(a) < -.3) P.push([X + sin(a) * RX(), 1.6, Z + cos(a) * RZ()]); } cam = frame(P, v ? .92 : .86, { l: v ? 6 : clamp(w * .19, 164, 240) + 18, r: w - (v ? 6 : 66), t: v ? 82 : 46, b: h - (v ? 104 : 8) }); }
       else if (s === 's') { const x0 = SX() - .85, x1 = X + R + 1.5, top = v ? 7 : 6.4; for (const x of [x0, x1]) P.push([x, 0, Z + R + 1.6], [x, top, Z]); cam = frame(P, .17, { l: 6, r: w - (v ? 6 : min(250, w * .3)), t: v ? 84 : 10, b: h - (v ? 104 : 14) }, true, v ? .13 : 0); } else { for (const x of [X - R - .7, X + R + .7]) P.push([x, .1, Z + 1], [x, 4.1, Z]); cam = frame(P, .13, { l: 8, r: w - 8, t: v ? 110 : 12, b: h - (v ? 130 : 58) }, true, v ? .13 : 0); }
     } l.set(...cam.l); e.set(...cam.e); return true;

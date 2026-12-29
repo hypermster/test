@@ -1,4 +1,5 @@
 // 여름 축제 불꽃놀이: 가루를 섞어 색을 만들고 손가락으로 그리면, 그 그림이 밤하늘에서 그대로 터진다. 마지막엔 올라오는 불꽃을 톡톡 이어서 터뜨리는 불꽃 잔치
+import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT } from '../models.js';
 import { tr } from '../lang.js';
@@ -22,7 +23,7 @@ export function makeFire(c) {
   let X = 0, Z = 0, W = null, on = false, sign = null, st = 'off', t = 0, T = 0, lv = 0, A = [], H = null, act = null, from = [0, 0], fx = null, glow = null, sky = null, NT = null, size = '', night = 0, flash = 0, fcol = [1, 1, 1], tip = 0;
   let bag = '', parts = [], pi = 0, dots = [], free = false, wish = [], wi = 0, pen = false, last = null, run = 0, err = 0, bad = 0, still = 0, tick = 0, art = null, won = [], mine = null;      /* 그리기 */
   let rk = null, ringM = null, K = [], stars = null, left = 0, born = 0, count = 0, best = 0, shot = '', beat = 0, nth = 0;      /* 쏘기 */
-  const PL = { x: 0, w: 4, y0: 1, h: 6, z: 0 }, L = () => LV[lv], tall = () => innerWidth < innerHeight, $b = q => kit.box?.querySelector(q);
+  const PL = { x: 0, w: 4, y0: 1, h: 6, z: 0 }, L = () => LV[lv], tall = () => SCR.w < SCR.h, $b = q => kit.box?.querySelector(q);
   const mesh = (g, m = MAT.soft) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; return o; };
 
   /* ---------- 여름에만 서는 안내판 ---------- */
@@ -37,9 +38,9 @@ export function makeFire(c) {
 
   /* ---------- 하늘 놀이판 ---------- */
   const eye = () => tall() ? { x: X, y: 1.45, z: Z + 10.2, up: .215 } : { x: X - 3.3, y: 1.5, z: Z + 8.6, up: .235 };
-  const see = (px, py, zp = PL.z) => { const E = eye(), a = (px / innerWidth * 2 - 1) * T17 * innerWidth / innerHeight, b = (1 - py / innerHeight * 2) * T17, dy = b * cos(E.up) + sin(E.up), dz = b * sin(E.up) - cos(E.up), k = (zp - E.z) / dz; return [E.x + a * k, E.y + dy * k]; };
+  const see = (px, py, zp = PL.z) => { const E = eye(), a = (px / SCR.w * 2 - 1) * T17 * SCR.w / SCR.h, b = (1 - py / SCR.h * 2) * T17, dy = b * cos(E.up) + sin(E.up), dz = b * sin(E.up) - cos(E.up), k = (zp - E.z) / dz; return [E.x + a * k, E.y + dy * k]; };
   function area() {
-    const w = innerWidth, h = innerHeight, id = w + 'x' + h; if (size === id) return; size = id; const v = tall(), l = v ? 14 : 24, r = v ? 14 : 24, tp = v ? 74 : 20, b = h * (v ? .3 : .26); PL.z = Z - 7.4; const P = [see(l, tp), see(w - r, tp), see(l, h - b), see(w - r, h - b)], x0 = max(P[0][0], P[2][0]), x1 = min(P[1][0], P[3][0]); Object.assign(PL, { x: (x0 + x1) / 2, w: x1 - x0, y0: P[2][1], h: P[0][1] - P[2][1] });
+    const w = SCR.w, h = SCR.h, id = w + 'x' + h; if (size === id) return; size = id; const v = tall(), l = v ? 14 : 24, r = v ? 14 : 24, tp = v ? 74 : 20, b = h * (v ? .3 : .26); PL.z = Z - 7.4; const P = [see(l, tp), see(w - r, tp), see(l, h - b), see(w - r, h - b)], x0 = max(P[0][0], P[2][0]), x1 = min(P[1][0], P[3][0]); Object.assign(PL, { x: (x0 + x1) / 2, w: x1 - x0, y0: P[2][1], h: P[0][1] - P[2][1] });
     if (sky) { const q = see(w * (v ? .84 : .8), h * (v ? .215 : .25), Z - 48); sky.moon.position.set(q[0], q[1], Z - 48); } if (A.length) homes(true); board(true);
   }
   const spots = () => tall() ? { me: [-.95, -3.4], on: [.95, -3.5], off: [[.1, -5.4], [2.3, -6.4]] } : /fly|boom|party|last/.test(st) ? { me: [-5, .7], on: [-3.5, .4], off: [[-6.5, .3], [-2.1, .1]] } : { me: [-4.35, -3.3], on: [-2.45, -3.4], off: [[-6.2, -4], [-.4, -4]] };
@@ -139,7 +140,7 @@ export function makeFire(c) {
     lightUp(q.c, q.gold ? 1.1 : .5); sfx.boom(q.gold ? 2 : 0); sfx.hit(); const r = PL.h * (q.gold ? .34 : .2); for (const o of K) if (!o.fuse && o.t > .15 && hypot(o.x - q.x, o.y - q.y) < r) { o.fuse = rnd(.12, .22); o.n = n + 1; } if (n > 2) float(q.x, q.y, tr('{0}연속!', n)); if (n === 5) sfx.cheer(); $b('.dt span').textContent = tr('불꽃 {0}개', count); if (random() < .3) { const a = pick(A); if (a.b) jump(a.b); }
   }
   const pool = () => { const D = me().art, a = [mine, ...won.length ? wish.map(w => artDots(w.k, w.cols, .08)) : []].filter(Boolean); return pick(a.length ? a : [thaw(D[0] || [])]); };
-  function float(x, y, s) { const p = project(x, y, PL.z), e = document.createElement('div'); e.className = 'fpop'; e.textContent = s; e.style.left = clamp(p[0], 60, innerWidth - 60) + 'px'; e.style.top = max(110, p[1]) + 'px'; kit.box.append(e); setTimeout(() => e.remove(), 800); }
+  function float(x, y, s) { const p = project(x, y, PL.z), e = document.createElement('div'); e.className = 'fpop'; e.textContent = s; e.style.left = clamp(p[0], 60, SCR.w - 60) + 'px'; e.style.top = max(110, p[1]) + 'px'; kit.box.append(e); setTimeout(() => e.remove(), 800); }
   function stepParty(dt) {
     const was = left; left = max(0, left - dt); if (left > .8 && (born -= dt) < 0) { rise(); born = L().every * rnd(.8, 1.2) * (left < 5 ? .7 : 1.25); }
     for (const q of [...K]) { q.t += dt; if (q.t < 0) continue; if (q.fuse > 0 && (q.fuse -= dt) <= 0) { pop(q, q.n); continue; } const k = min(1, q.t / q.up); q.y = .8 + (q.top - .8) * (1 - (1 - k) ** 1.7) + sin(q.t * 3 + q.w) * .06 * k; if (k < .96) fx.trail(q.x, q.y - .12, PL.z, q.c); if (q.t > q.life) { K.splice(K.indexOf(q), 1); fx.crackle(q.x, q.y, PL.z, .25, q.c, 0, 5); } }
@@ -179,17 +180,17 @@ export function makeFire(c) {
   }
   function draw(dt) {
     const front = /in|draw|done/.test(st), back = /fly|boom|party|last/.test(st); if (front || back) { if (st !== 'in') { hero.sp = 0; hero.x += (H.hx - hero.x) * min(1, dt * 6); hero.z += (H.hz - hero.z) * min(1, dt * 6); turn(hero, back ? PI : act ? .22 : 0, dt * 8); } for (const q of A) if (q.b) { const d = c.goto(q.b, q.hx, q.hz, 6, dt); if (d < .12) { q.b.moving = false; turn(q.b, back ? PI + sin(T * .8 + q.i) * .12 : q === act ? -.25 : 0, dt * 8); if (/party|last/.test(st) && !q.b.hop && random() < dt * .8) jump(q.b); } } }
-    const m = c.$('msg'), top = st === 'draw' && tall() && !m.classList.contains('off') ? m.getBoundingClientRect().bottom + 5 : 64, edge = /draw|done/.test(st) && !tall() ? ($b('.bd')?.getBoundingClientRect().left || innerWidth) - 14 : innerWidth; for (const q of A) if (q.b) { c.drawAnimal(q.b, dt); kit.say(q, q.b.x, 1.95, q.b.z, dt, top, edge); }
+    const m = c.$('msg'), top = st === 'draw' && tall() && !m.classList.contains('off') ? m.getBoundingClientRect().bottom + 5 : 64, edge = /draw|done/.test(st) && !tall() ? ($b('.bd')?.getBoundingClientRect().left || SCR.w) - 14 : SCR.w; for (const q of A) if (q.b) { c.drawAnimal(q.b, dt); kit.say(q, q.b.x, 1.95, q.b.z, dt, top, edge); }
     let n = 0; const put = (x, y, s, a, k) => { m4.compose(v3.set(x, y, PL.z + .1), q4.setFromEuler(e3.set(0, 0, a)), s3.setScalar(s)); stars.setMatrixAt(n, m4); stars.setColorAt(n++, col.setRGB(...k, THREE.SRGBColorSpace)); }; if (rk && rk.t >= 0) put(rk.x, rk.y, PL.h * .1, T * 5, [1, .95, .7]); for (const q of K) if (q.t > 0 && n < 40) put(q.x, q.y, PL.h * (q.gold ? .15 : .1) * (1 + sin(T * 9 + q.w) * .1) * (q.t > q.life - .5 ? .6 : 1), T * 2 + q.w, q.gold ? [1, .85, .3] : q.c); stars.count = n; stars.instanceMatrix.needsUpdate = true; stars.instanceColor.needsUpdate = true;
     ringM.visible = st === 'fly'; if (ringM.visible) { const R = L().ring * PL.h / 6.2, near = rk && rk.t > 0 && abs(rk.y - rk.ry) < R; ringM.position.set(rk.rx, rk.ry, PL.z); ringM.scale.setScalar(R * (1 + sin(T * 6) * .04) * (near ? 1.12 : 1)); ringM.material.color.set(near ? '#7dffa0' : '#fff3b8'); }
   }
 
   /* ---------- 카메라 ---------- */
   function view(l, e, v, asp) {
-    if (st === 'off' || st === 'wait' || !H) return false; if (/photo|card/.test(st)) { const h = 2.75, w = 3.4, P = (v ? 130 : 20) / innerHeight, Dd = max(w / (T17 * asp), h / (T17 * (1 - P))); l.set(X, 2.5, Z + .6); e.set(X, 2.5 + sin(.04) * Dd, Z + .6 + cos(.04) * Dd); return true; }
+    if (st === 'off' || st === 'wait' || !H) return false; if (/photo|card/.test(st)) { const h = 2.75, w = 3.4, P = (v ? 130 : 20) / SCR.h, Dd = max(w / (T17 * asp), h / (T17 * (1 - P))); l.set(X, 2.5, Z + .6); e.set(X, 2.5 + sin(.04) * Dd, Z + .6 + cos(.04) * Dd); return true; }
     if (!/in|draw|done/.test(st)) { const E = eye(); e.set(E.x, E.y, E.z); l.set(E.x, E.y + sin(E.up) * 10, E.z - cos(E.up) * 10); return true; }
     /* 그리는 동안: 그림판이 가리지 않는 빈자리에 나와 친구가 보이게 */
-    const b = $b('.bd')?.getBoundingClientRect(), P = spots(), w = innerWidth, h = innerHeight, r = v ? { l: 0, r: w, t: 60, b: (b?.top || h * .45) - 2 } : { l: 0, r: (b?.left || w * .5) - 4, t: 50, b: h }, low = r.b - r.t < 215, cx = X + (P.me[0] + P.on[0]) / 2, cz = Z + P.me[1], cy = low ? 1.75 : 1.32, m = min((r.r - r.l) / (P.on[0] - P.me[0] + 1.75), (r.b - r.t) / (low ? 1.95 : 2.85)), nx = (r.l + r.r) / w - 1, ny = 1 - (r.t + r.b) / h, yaw = atan(-nx * T17 * asp), D = min(17, h / m / (2 * T17) * (1 + (nx * T17 * asp) ** 2)), p = .06 + atan(ny * T17);
+    const b = $b('.bd')?.getBoundingClientRect(), P = spots(), w = SCR.w, h = SCR.h, r = v ? { l: 0, r: w, t: 60, b: (b?.top || h * .45) - 2 } : { l: 0, r: (b?.left || w * .5) - 4, t: 50, b: h }, low = r.b - r.t < 215, cx = X + (P.me[0] + P.on[0]) / 2, cz = Z + P.me[1], cy = low ? 1.75 : 1.32, m = min((r.r - r.l) / (P.on[0] - P.me[0] + 1.75), (r.b - r.t) / (low ? 1.95 : 2.85)), nx = (r.l + r.r) / w - 1, ny = 1 - (r.t + r.b) / h, yaw = atan(-nx * T17 * asp), D = min(17, h / m / (2 * T17) * (1 + (nx * T17 * asp) ** 2)), p = .06 + atan(ny * T17);
     e.set(cx, cy + sin(.06) * D, cz + cos(.06) * D); l.set(e.x + sin(yaw) * cos(p) * 10, e.y - sin(p) * 10, e.z - cos(yaw) * cos(p) * 10); return true;
   }
   return {

@@ -1,5 +1,6 @@
 // 구름 위 빵집: 구름 반죽을 손가락으로 빚어 구우면, 만든 모양 그대로 빵이 살아나 하늘 손님을 돕는다.
 // 날아가기(fly) → 빚기(shape) → 굽기(bake) → 눈뜨기(wake) → 해 보기(use) → 기뻐하기(joy) 또는 앗(oops) → … → 빵 잔치(party)
+import { SCR } from '../size.js';
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, pick, clamp, mix, ease, shuffle, RAIN, shout, ride, own, stars, tr } from './kit.js';
 import { Dough, Loaf, breadMat, sized } from './dough.js';
 import { sky, isle, puffG, far, CM, prop, shopShip, sunny, faceOf, sprinkG } from './bakeart.js';
@@ -53,9 +54,9 @@ export default function start(c) {
   function paint() { const [a, b] = tools.children; a.firstChild.style.background = TASTE[taste][1]; a.lastChild.textContent = tr(TASTE[taste][0]); for (const e of [a, b]) e.lastChild.classList.toggle('long', e.lastChild.textContent.length > 7); } paint();
 
   /* ---------- 손가락 ---------- */
-  const _v = new THREE.Vector3(), under = (x, y) => { _v.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(c.cam).sub(c.cam.position); const s = -c.cam.position.z / _v.z; return [c.cam.position.x + _v.x * s - (w?.X || 0), c.cam.position.y + _v.y * s]; };
+  const _v = new THREE.Vector3(), under = (x, y) => { _v.set(x / SCR.w * 2 - 1, 1 - y / SCR.h * 2, .5).unproject(c.cam).sub(c.cam.position); const s = -c.cam.position.z / _v.z; return [c.cam.position.x + _v.x * s - (w?.X || 0), c.cam.position.y + _v.y * s]; };
   function down(x, y, id) { if (ph === 'use' || ph === 'bake') { fire = true; return; } if (ph === 'glide') { P.set(id, { gx: x, gy: y, o: gl.want }); return; } if (ph !== 'shape' || w.drop > .3) return; const [a, b] = under(x, y); P.set(id, { x: a, y: b, nx: a, ny: b, sx: a, sy: b, t: 0, far: 0, out: w.D.at(a, b) <= 0 }); idle = 0; if (!site.cut && w.D.at(a, b) > 0) { w.poked = [a, b]; c.sfx.click(); } }
-  function drag(x, y, id) { const p = P.get(id); if (!p) return; if (ph === 'glide') { gl.want = clamp(p.o - (y - p.gy) / innerHeight * dim.hh * 2.6, -1.5, 7.500); return; } if (ph !== 'shape') return; const [a, b] = under(x, y); p.nx = a; p.ny = b; p.far = Math.max(p.far, hyp(a - p.sx, b - p.sy)); }
+  function drag(x, y, id) { const p = P.get(id); if (!p) return; if (ph === 'glide') { gl.want = clamp(p.o - (y - p.gy) / SCR.h * dim.hh * 2.6, -1.5, 7.500); return; } if (ph !== 'shape') return; const [a, b] = under(x, y); p.nx = a; p.ny = b; p.far = Math.max(p.far, hyp(a - p.sx, b - p.sy)); }
   function up(id) {
     const p = P.get(id); P.delete(id); if (!p || ph !== 'shape' || p.sx === undefined) return; if (site.cut) { cutL.visible = false; if (p.far > 1) slice(p.sx, p.sy, p.nx, p.ny); return; } move(p); if (p.far < .22 && p.t < .4) poke(p.sx, p.sy);
   }
@@ -144,11 +145,11 @@ export default function start(c) {
       if (dirty) { dirty = false; D.settle(); soft = Math.max(soft, 14); const m = D.mid(); w.b.x = w.m0.x = m.x; w.b.y = w.m0.y = m.y; w.loaf.mesh.position.set(-m.x, -m.y, 0); judge(); } if (soft > 0) { soft--; D.puff(8); w.loaf.draw(1.5, .8); }
       label(site.cut || F0 ? '' : '굽기'); btn.classList.toggle('pulse', ready); if (fire) bake(); if (F0 && w.drop < dt * 3 && !w.land) { w.land = 1; w.sq = 1; c.sfx.boing(); } if (!F0) w.land = 0;
       // 부탁 말풍선과 따라 하기 손
-      const a = site.who, p = c.project(w.X + a.x, a.y + 1.75 * a.size, a.z), on = t > .3 && (touched === 0 || idle > 7); show(say, on); if (on) { const W = innerWidth, bw = say.offsetWidth / 2, bh = say.offsetHeight, H = innerHeight, tl = tallNow_(), x = clamp(p[0], bw + 8, W - bw - (tl ? 8 : 128)), y = site.over ? Math.max(p[1], bh + 74) : Math.min(c.project(w.X + a.x, a.y, a.z + .6)[1] + 14 + bh, H - (tl ? 118 : 8)); say.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; }
+      const a = site.who, p = c.project(w.X + a.x, a.y + 1.75 * a.size, a.z), on = t > .3 && (touched === 0 || idle > 7); show(say, on); if (on) { const W = SCR.w, bw = say.offsetWidth / 2, bh = say.offsetHeight, H = SCR.h, tl = tallNow_(), x = clamp(p[0], bw + 8, W - bw - (tl ? 8 : 128)), y = site.over ? Math.max(p[1], bh + 74) : Math.min(c.project(w.X + a.x, a.y, a.z + .6)[1] + 14 + bh, H - (tl ? 118 : 8)); say.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; }
       const need = !F0 && site.demo && (touched === 0 && t > (L ? 3.5 : 1.3) || idle > 9 && !ready); show(hand, !!need); if (need) { const d = site.demo, u = t % 2.1 / 2.1, k = smooth((u - .2) / .5), tap = d.length < 3, q = c.project(w.X + (tap ? d[0] : mix(d[0], d[2], k)), tap ? d[1] : mix(d[1], d[3], k), .8); hand.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px) scale(${tap ? 1 - .2 * smooth(1 - Math.abs(u - .5) * 6) : 1 - .12 * smooth(u * 6)})`; hand.style.opacity = Math.min(1, u * 6, (1 - u) * 6).toFixed(2); }
     } else { show(hand, false); show(say, false); cutL.visible = false; }
     if (ph === 'bake') {
-      w.top = w.D.box().y1; w.v += dt * (tries ? .62 : .44) * (w.v > .78 && w.v < 1.24 ? .8 : 1); const v = w.v; U.uBake.value = v; U.uHot.value = .4 * Math.min(1, t * 2); w.b.a = S(T * 3) * .02; w.sq = Math.max(w.sq, .06); label('꺼내기'); btn.classList.toggle('pulse', v > .82 && v < 1.24); show(oven, t > .2); const p = c.project(w.X + w.b.x, w.top + .2, .4); oven.style.transform = `translate(${clamp(p[0], 96, innerWidth - 96).toFixed(1)}px,${Math.max(120, p[1]).toFixed(1)}px) translate(-50%,-100%)`; oven.firstChild.style.left = clamp(v / 1.5, 0, 1) * 100 + '%'; oven.classList.toggle('hot', v > .82 && v < 1.24);
+      w.top = w.D.box().y1; w.v += dt * (tries ? .62 : .44) * (w.v > .78 && w.v < 1.24 ? .8 : 1); const v = w.v; U.uBake.value = v; U.uHot.value = .4 * Math.min(1, t * 2); w.b.a = S(T * 3) * .02; w.sq = Math.max(w.sq, .06); label('꺼내기'); btn.classList.toggle('pulse', v > .82 && v < 1.24); show(oven, t > .2); const p = c.project(w.X + w.b.x, w.top + .2, .4); oven.style.transform = `translate(${clamp(p[0], 96, SCR.w - 96).toFixed(1)}px,${Math.max(120, p[1]).toFixed(1)}px) translate(-50%,-100%)`; oven.firstChild.style.left = clamp(v / 1.5, 0, 1) * 100 + '%'; oven.classList.toggle('hot', v > .82 && v < 1.24);
       if (Math.random() < dt * 9) c.spark({ k: 'puff', x: w.X + w.b.x + rnd(-1.4, 1.4), y: w.top, z: .3, vy: 1.1, s: .13, l: 1, c: v > 1.24 ? '#8d8078' : '#fff4dc' }); if (v > .82 && Math.random() < dt * 12) c.spark({ k: 'star', x: w.X + w.b.x + rnd(-1.8, 1.8), y: w.b.y + rnd(-1, 1), z: 1, vy: .8, s: .16, l: .7, c: '#fff2a0' }); if (fire || v > 1.42) take();
     } else show(oven, false);
     if (ph === 'wake') { U.uBake.value = ease(U.uBake.value, clamp(bv, .72, 1.3), 6, dt); U.uHot.value = ease(U.uHot.value, 0, 4, dt); U.uGold.value = ease(U.uGold.value, w.gold ? .7 : 0, 5, dt); label(''); if (t > .3 && !face.g.visible) wake(); if (t > .3) w.b.y = w.m0.y + Math.abs(S((t - .3) * 7)) * .35 * Math.max(0, 1.2 - t); if (t > 1.35) { Object.assign(w.b, { x: w.m0.x, y: w.m0.y, a: 0 }); site.use(); to('use'); } }
@@ -158,5 +159,5 @@ export default function start(c) {
     if (ph === 'joy') { if (w.k !== 'wings') w.b.bob = 0; if (t > 1.9) { next(); return; } }
     if (w) body(w, dt, T);
   }
-  const tallNow_ = () => innerWidth < innerHeight; return ret;
+  const tallNow_ = () => SCR.w < SCR.h; return ret;
 }

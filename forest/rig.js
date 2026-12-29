@@ -15,13 +15,17 @@ function inflate(src, size) {
   }
   return out;
 }
-export const unpack = (d, n) => { const s = atob(d), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return inflate(b, n); }; const RAW = unpack(DATA, SIZE), cache = {}, _v = new THREE.Vector3(), own = (T, r) => { for (const k in T) if (!Array.isArray(T[k])) T[k].raw = r; };
+const bytes = d => { const s = atob(d), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return b; };
+export const unpack = (d, n) => inflate(bytes(d), n);
+// 노는 중에 받아 온 것은 브라우저가 뒤에서 풀게 한다. 못 하는 브라우저에서는 여기서 푼다
+export async function unzip(d, n) { const b = bytes(d); try { const r = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); if (r.length === n) return r; } catch { } return inflate(b, n); }
+ const RAW = unpack(DATA, SIZE), cache = {}, _v = new THREE.Vector3(), own = (T, r) => { for (const k in T) if (!Array.isArray(T[k])) T[k].raw = r; };
 [CHARS, COATS, TURNS].forEach(T => own(T, RAW));
 /* 동물과 옷의 모양은 하나씩 따로 받아 온다. 받아 온 것은 다시 받지 않고, 못 받으면 false. 한 번 못 받은 주소를 기억하는 브라우저가 있어 다시 할 때는 주소를 조금 바꾼다 */
 const got = {}, tries = {}; export const waits = [];
 export const grab = p => import(`./${p}.js${tries[p] ? '?' + tries[p] : ''}`).catch(e => { tries[p] = (tries[p] || 0) + 1; throw e; });
 export const loaded = L => L.every(k => got[k]?.ok);
-export function need(L) { return Promise.all(L.map(k => { if (got[k]) return got[k].wait; const q = got[k] = {}; q.wait = grab('bodies/' + k).then(({ C, V, SIZE, DATA }) => { const r = unpack(DATA, SIZE); own(C, r); own(V, r); Object.assign(CHARS, C); Object.assign(COATS, V); return q.ok = true; }).catch(() => { delete got[k]; return false; }); waits.push(q.wait); return q.wait; })).then(r => r.every(Boolean)); }
+export function need(L) { return Promise.all(L.map(k => { if (got[k]) return got[k].wait; const q = got[k] = {}; q.wait = grab('bodies/' + k).then(async ({ C, V, SIZE, DATA }) => { const r = await unzip(DATA, SIZE); own(C, r); own(V, r); Object.assign(CHARS, C); Object.assign(COATS, V); return q.ok = true; }).catch(() => { delete got[k]; return false; }); waits.push(q.wait); return q.wait; })).then(r => r.every(Boolean)); }
 // 눌러 담은 숫자를 풀기: 위치, 방향, 색(제곱해서 1.3배), 뼈 번호와 힘, 바꿀 수 있는 색 번호. 모두 앞 꼭짓점과의 차이로 적혀 있다.
 export function raw(k) {
   if (cache[k]) return cache[k]; const d = CHARS[k], RAW = d.raw, n = d.n, t = d.t * 3; let o = d.o; const p = new Float32Array(n * 3), nn = new Float32Array(n * 3), c = new Float32Array(n * 3), w = new Float32Array(n * 4), si = new Uint8Array(n * 4), cls = new Uint8Array(n), f = new Uint16Array(t);

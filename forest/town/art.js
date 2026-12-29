@@ -26,7 +26,7 @@ export function thinOut(g, cell, blind) {
 }
 // 한 덩어리 안에 가까이서 볼 모양, 멀리서 볼 모양, 그림자 모양을 차례로 이어 담는다
 function pack(g, far) { if (g.userData.three) return g; const hi = g.index.array, lo = thinOut(g, far), sh = thinOut(g, .24, true), all = new Uint32Array(hi.length + lo.length + sh.length); all.set(hi); all.set(lo, hi.length); all.set(sh, hi.length + lo.length); g.setIndex(new THREE.BufferAttribute(all, 1)); g.computeBoundingSphere(); g.userData.three = [[0, hi.length], [hi.length, lo.length], [hi.length + lo.length, sh.length]]; g.setDrawRange(0, hi.length); return g; }
-export function layered(m, far = .13, always) { const g = pack(m.geometry, far), [A, B, C] = g.userData.three; let now = A; m.onBeforeShadow = () => g.setDrawRange(...C); m.onAfterShadow = () => g.setDrawRange(...now); m.onBeforeRender = () => g.setDrawRange(...now); if (!always) m.userData.near = on => { now = on ? A : B; }; return m; }
+export function layered(m, far = .13, always) { const g = pack(m.geometry, far), [A, B, C] = g.userData.three; let now = A; m.onBeforeShadow = () => g.setDrawRange(...C); m.onAfterShadow = () => g.setDrawRange(...now); m.onBeforeRender = (r, s, cam) => g.setDrawRange(...(cam.userData.mirror ? B : now)); if (!always) m.userData.near = on => { now = on ? A : B; }; return m; }
 export function block(L, far) { const m = new THREE.Mesh(fuse(L), MAT.soft); m.castShadow = m.receiveShadow = true; m.userData.geo = 1; return layered(m, far); }
 const thins = new Map(); export function thinFlower(g, cell = .075) { let h = thins.get(g); if (!h) { h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(thinOut(g, cell)); h.boundingSphere = g.boundingSphere; thins.set(g, h); } return h; }
 // 나무: 멀리 있으면 잎을 반만 그린다 (같은 점을 함께 쓴다)
@@ -36,6 +36,10 @@ const halves = new Map(); export function half(g) {
   for (let i = c; i < I.length; i += 6) if ((i - c) / 6 % 9 < 4) { const V = [...new Set(I.slice(i, i + 6))], C = [0, 1, 2].map(j => V.reduce((a, v) => a + P[v * 3 + j], 0) / V.length), Q = new Map(); for (const v of V) { const o = put(v); for (let j = 0; j < 3; j++) p[o * 3 + j] = C[j] + (p[o * 3 + j] - C[j]) * 1.5; Q.set(v, o); } for (let j = 0; j < 6; j++) ix.push(Q.get(I[i + j])); }
   h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); h.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); h.setAttribute('color', new THREE.Float32BufferAttribute(k, 3)); h.setIndex(ix); h.boundingSphere = g.boundingSphere; h.userData.core = c; halves.set(g, h); return h;
 }
+
+// 나무 그림자는 잎을 반만 써도 똑같아 보인다: 잎 차례를 골고루 섞어 두고 앞의 반만 그린다
+const mixed = new WeakSet(); function shuffleLeaves(g) { if (mixed.has(g)) return; mixed.add(g); const c = g.userData.core || 0, I = g.index.array, n = (I.length - c) / 6 | 0, T = I.slice(c, c + n * 6); let s = 1; while (s * s < n) s++; let k = 0; for (let a = 0; a < s; a++) for (let q = a; q < n; q += s) { I.set(T.subarray(q * 6, q * 6 + 6), c + k * 6); k++; } g.index.needsUpdate = true; }
+export function lightShade(m) { m.onBeforeShadow = () => { const g = m.geometry, c = g.userData.core; if (!c) return; shuffleLeaves(g); g.setDrawRange(0, c + ((g.index.count - c) / 12 | 0) * 6); }; m.onAfterShadow = () => m.geometry.setDrawRange(0, Infinity); return m; }
 
 /* ---------- 표식 ---------- */
 export const MARK = {

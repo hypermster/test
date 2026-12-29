@@ -1,7 +1,7 @@
 // 그림 껍질: 그려 준 그림을 3D 뼈대에 입힌다. 동물은 보는 쪽에 가장 가까운 그림을 고르고(wear), 주인공은 한 몸이 진짜로 돌면서 그림들이 이어서 섞인다(spin).
 import * as THREE from './vendor/three.module.min.js';
 import { CHARS, COATS, TURNS } from './chars.js';
-import { unpack, waits, grab } from './rig.js';
+import { unzip, waits, grab } from './rig.js';
 
 /* ---------- 그림 불러오기 ---------- */
 const TEX = {}, BLANK = document.createElement('canvas'); BLANK.width = BLANK.height = 1;     // 그림이 오기 전에는 투명하게 두어 받침 몸만 보인다
@@ -35,7 +35,7 @@ const LOOK3D = new Set('h_bag h_bee h_beret h_bob h_bun h_bunny h_butterfly h_ca
 export const turning = look => got[look]?.ok ? parts(look) : null, eyeAt = look => got[look]?.eye;
 export function bring(look) {
   if (!LOOK3D.has(look)) return null; if (got[look]) return got[look].wait; const q = got[look] = {};
-  q.wait = grab('turns/' + look).then(async ({ T, EYE, SIZE, DATA }) => { const t = tex('t_' + look); await t.userData.wait; if (!t.userData.ok) throw 0; const raw = unpack(DATA, SIZE); for (const k in T) TURNS[k] = { ...T[k], raw, thin: 1 }; parts(look).forEach(turn); q.eye = EYE; return q.ok = true; }).catch(() => { delete got[look]; delete TEX['t_' + look]; return false; });
+  q.wait = grab('turns/' + look).then(async ({ T, EYE, SIZE, DATA }) => { const t = tex('t_' + look); await t.userData.wait; if (!t.userData.ok) throw 0; const raw = await unzip(DATA, SIZE); for (const k in T) TURNS[k] = { ...T[k], raw, thin: 1 }; parts(look).forEach(turn); q.eye = EYE; return q.ok = true; }).catch(() => { delete got[look]; delete TEX['t_' + look]; return false; });
   waits.push(q.wait); return q.wait;
 }
 function turn(k) {

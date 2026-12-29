@@ -1,4 +1,5 @@
 // 요술 크레파스: 손가락으로 그린 것이 진짜가 된다. 다리, 공, 배, 방방이, 구름을 그려서 친구를 집까지 데려다준다.
+import { SCR } from '../size.js';
 import { THREE, Clay, SHAPES, mesh, rnd, pick, clamp, mix, ease, RAIN, shout, ride, own, once, race, tallNow, seeded, tr } from './kit.js';
 import { makeSim, tidy, lengthOf, read, write, DT, WOOD, JELLY, CLOUD, INKLEN, FH } from './doodle.js';
 import { book, more } from './pages.js';
@@ -16,7 +17,7 @@ export default function start(c) {
   tools.addEventListener('pointerdown', e => { const b = e.target.closest('[data-k]'); if (!b || done) return; e.preventDefault(); const k = b.dataset.k; k === 'rub' ? rub() : k === 'new' ? again() : use(+k); });
 
   // 긴 낱말은 단추 너비에 맞춰 조금 작게
-  let fitW = 0; const fit = () => { fitW = innerWidth + innerHeight * 7; for (const b of tools.children) { const s = b.lastChild; s.style.cssText = ''; const w = b.clientWidth - 8, k = s.scrollWidth, z = parseFloat(getComputedStyle(s).fontSize) * w / k; if (k > w) s.style.cssText = z < 9.5 ? 'display:none' : `font-size:${z}px`; } };
+  let fitW = 0; const fit = () => { fitW = SCR.w + SCR.h * 7; for (const b of tools.children) { const s = b.lastChild; s.style.cssText = ''; const w = b.clientWidth - 8, k = s.scrollWidth, z = parseFloat(getComputedStyle(s).fontSize) * w / k; if (k > w) s.style.cssText = z < 9.5 ? 'display:none' : `font-size:${z}px`; } };
 
   /* ---------- 요술 크레파스와 주인공 ---------- */
   const crays = [0, 1, 2].map(k => { const g = crayon(k); g.visible = k === 0; return g; }), broom = new THREE.Group(); crays.forEach(g => broom.add(g)); c.g.add(broom); broom.rotation.order = 'ZYX'; const fly = { x: 12, y: 8, z: 2, tilt: .3, w: 0 };
@@ -48,7 +49,7 @@ export default function start(c) {
   const hueOf = k => k === JELLY ? JAM : k === CLOUD ? SKYB : HUES[hueN % 6];
 
   /* ---------- 그리기 ---------- */
-  const _v = new V3(), under = (x, y) => { _v.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(c.cam).sub(c.cam.position); const k = -c.cam.position.z / _v.z; return [c.cam.position.x + _v.x * k, c.cam.position.y + _v.y * k]; };
+  const _v = new V3(), under = (x, y) => { _v.set(x / SCR.w * 2 - 1, 1 - y / SCR.h * 2, .5).unproject(c.cam).sub(c.cam.position); const k = -c.cam.position.z / _v.z; return [c.cam.position.x + _v.x * k, c.cam.position.y + _v.y * k]; };
   const wetAt = (x, y) => (pg.wet || []).findIndex(w => Math.hypot(w[0] - x, w[1] - y) < w[2]), room = (x, y) => !sim.inside(x, y) && !sim.inside(x + .15, y) && !sim.inside(x - .15, y) && !sim.inside(x, y + .15) && !sim.inside(x, y - .15);
   function put(x, y) {
     const P = pen.P, a = P.at(-1); if (pen.dry) return; if (y > 7.6 || x < -6 || x > pg.w + 6) return;
@@ -107,7 +108,7 @@ export default function start(c) {
     key(k) { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(k); if (n >= 0 && n < K) use(n); if (k === 'KeyZ' || k === 'Backspace') rub(); if (k === 'KeyR') again(); },
     peek() { return `${at + 1}/${N > 1e8 ? '∞' : N} ${pg?.k} x${sim?.F.x.toFixed(1)} ${sim?.F.mode} ${sim?.F.why} 별${got}`; },
     step(dt, T) {
-      t += dt; if (fitW !== innerWidth + innerHeight * 7) fit(); if ((cm -= dt) < 0) { cm = .4; document.body.style.setProperty('--cm', (tallNow() ? Math.round(c.project(5.9, 7.3, 1)[1] / 6) * 6 : 0) + 'px'); } if (pen) pen.t += dt; if (sim && !home.on) {
+      t += dt; if (fitW !== SCR.w + SCR.h * 7) fit(); if ((cm -= dt) < 0) { cm = .4; document.body.style.setProperty('--cm', (tallNow() ? Math.round(c.project(5.9, 7.3, 1)[1] / 6) * 6 : 0) + 'px'); } if (pen) pen.t += dt; if (sim && !home.on) {
         // 그리는 동안에는 세상이 천천히 움직인다
         acc += dt * (swap >= 0 && swap < 1.2 ? 0 : done ? .3 : tape ? 1.5 : pen && pen.P.length > 1 ? .12 : 1); let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; if (tape) for (const q of tape[at - S0] || []) if (q[0] === sim.n) q[1] < 0 ? (o => o && wipe(o))(sim.things.find(o => o.id === q[2])) : q[2].len < sim.free(q[1]) + 1.5 && born(sim.make(q[2], q[1])); if (!sim.done || swap < 0) sim.step(); events(); } if (acc > DT * 5) acc = 0;
         const F = sim.F, was = pal.y; pal.x = F.x; pal.y = F.y; pal.z = 0; c.turn(pal, F.mode === 'back' ? -PI / 2 + .3 : F.mode === 'stop' || F.mode === 'ride' ? .55 : F.mode === 'bubble' ? T * 2 : PI / 2 - .12, dt * 7); if (F.mode === 'jump') pal.tilt = clamp(-F.vy * .03, -.25, .25); else pal.tilt = ease(pal.tilt || 0, 0, 10, dt); INK.uFront.value = Math.max(INK.uFront.value, F.x + 1.1 + (sim.done ? 20 : 0));
@@ -115,7 +116,7 @@ export default function start(c) {
         for (const p of parts) p(dt, T); for (const v of live.values()) alive(v, dt); if (sim.star) { star.position.set(sim.star.x, sim.star.y + S(T * 2.2) * .06, 0); star.rotation.set(0, S(T * 1.5) * .5, S(T * 1.1) * .1); star.scale.setScalar(.36 + S(T * 4) * .015); }
         if (bearA) { const q = sim.props.find(p => p.k === 'bear'), b = bearA; if (q.wake && sim.t - q.wake > .4 && !b.up) { b.m.userData.live.off = false; } if (b.up) { b.z = ease(b.z, -1.05, 2.4, dt); c.turn(b, .1, dt * 4); if (b.hop <= 0 && Math.random() < dt * .5) c.jump(b); } c.draw(b, dt); const br = b.up ? 0 : S(T * 1.6) * .03; b.m.scale.multiplyScalar(b.big); b.m.scale.y *= 1 + br; if (!b.up) { b.m.rotation.set(-.12, b.a, .32, 'YXZ'); } zzz.hidden = true; if (!q.wake) c.put(zzz, q.x + .75 + S(T) * .06, 2.05 + S(T * 1.6) * .08, 0); }
         // 막혔을 때: 물음표 → 말 → 점선으로 살짝 보여 주기
-        const lifted = F.foot?.u?.thing?.kind === CLOUD && F.foot.u.thing.v > .1, stop = F.mode === 'stop' && !sim.done && swap < 0 && !tape && !done && !lifted; if (stop && !pen) stuck += dt; if (F.x > best + .6) { best = F.x; calm = stuck = 0; } calm += pen ? 0 : dt; c.put(ask, F.x, F.y + 1.72, 0, stop && stuck < [2.5, 5, 7][L]); const talk = stop && stuck >= [2.5, 5, 7][L]; if (talk) { if (say.for !== at) { say.for = at; say.innerHTML = tr(pg.say); } const p = c.project(F.x, F.y + 1.75, 0), w = say.offsetWidth / 2 + 8; say.hidden = false; say.style.transform = `translate(${clamp(p[0], w, innerWidth - w).toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; } else say.hidden = true;
+        const lifted = F.foot?.u?.thing?.kind === CLOUD && F.foot.u.thing.v > .1, stop = F.mode === 'stop' && !sim.done && swap < 0 && !tape && !done && !lifted; if (stop && !pen) stuck += dt; if (F.x > best + .6) { best = F.x; calm = stuck = 0; } calm += pen ? 0 : dt; c.put(ask, F.x, F.y + 1.72, 0, stop && stuck < [2.5, 5, 7][L]); const talk = stop && stuck >= [2.5, 5, 7][L]; if (talk) { if (say.for !== at) { say.for = at; say.innerHTML = tr(pg.say); } const p = c.project(F.x, F.y + 1.75, 0), w = say.offsetWidth / 2 + 8; say.hidden = false; say.style.transform = `translate(${clamp(p[0], w, SCR.w - w).toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; } else say.hidden = true;
         if (stop && calm > [13, 22, 26][L] && !goal) { goal = show(); helped = 1; } if (goal) trace(T);
         for (const w of wets) w.material.uniforms.uHit.value = ease(w.material.uniforms.uHit.value, pen?.wet ? .5 : 0, 5, dt); for (const d of INK.uDab.value) if (d.z > 0 && d.to) d.z = ease(d.z, d.to, 3, dt); if (tick) tick(cleared); else c.num(tape ? '' : `<span class="stk">${Array.from({ length: N }, (_, i) => c.icon('star', REC[i]?.got ? 'on' : i === at ? 'now' : '')).join('')}</span>`); if (boss) chase(dt, T); c.draw(pal, dt);
       }
