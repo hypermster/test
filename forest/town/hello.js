@@ -8,7 +8,7 @@ const { sin, cos, hypot, atan2, PI, min, max } = Math, T17 = Math.tan(17 * PI / 
 /* 들르는 곳: 자리 이름, 지킴이, 여권 그림, 아이가 설 자리, 토끼가 설 자리 (자리 가운데에서 잰 거리) */
 const STOPS = [
   { k: 'dress', name: '옷 가게', who: 'dress', pic: 'dress', at: [.45, 3.75], by: [-.75, 3.95], say: '먼저 옷 가게로 가자!' },
-  { k: 'lake', name: '낚시 호수', who: 'lake', pic: 'fish', at: [5, 8.7], by: [3.85, 9.2], say: '다음은 호수야. 물고기가 잔뜩 살아!' },
+  { k: 'lake', name: '방울 호수', who: 'lake', pic: 'fish', at: [5, 8.7], by: [3.85, 9.2], say: '다음은 호수야. 물고기가 잔뜩 살아!' },
   { k: 'fair', name: '놀이동산', who: 'fair', pic: 'wheel', at: [-1, 10.7], by: [.35, 10], yaw: .26, say: '이제 놀이동산! 나는 관람차가 제일 좋아!' },
   { k: 'farm', name: '텃밭', who: 'farm', pic: 'crop', at: [-8.1, 2.9], by: [-9.2, 3.3], say: '텃밭에도 가 보자. 당근 냄새가 나!' },
   { k: 'yard', name: '우리 집', who: '', pic: 'home', at: [0, 0], by: [1.3, .35], say: '이제 우리 집으로 가자. 깜짝 선물이 있어!' },
@@ -74,7 +74,7 @@ export function makeHello(c) {
   function arrive() {
     c.stopWalk(); const i = S.hello.at; npc = c.staffOf(STOPS[i].who) || a; if (npc !== a) c.did('talk');
     if (i === 0) talk([[npc, '어서 와, 새 이웃! 반가워서 선물을 준비했어. 하나 골라 봐!']], () => choose(WEARS.map(([s, k]) => [s + ':' + k, tr(LOOKS[s].find(q => q[0] === k)[1]), c.pic(s, k)]), wear));
-    else if (i === 1) talk([[npc, '잘 왔단다. 낚시를 해 볼래? 찌가 물속으로 쏙 들어가면 톡 누르렴.']], () => act('fish'));
+    else if (i === 1) talk([[npc, '잘 왔단다. 물고기들이 하늘 구경을 하고 싶다는구나. 꾹 눌러 방울을 불어 보렴.']], () => act('fish'));
     else if (i === 2) talk([[npc, '놀이동산에 온 걸 환영해!'], [npc, '관람차에 타면 온 마을이 보여!']], () => act('wheel'));
     else if (i === 3) talk([[npc, '안녕! 여기 빈 밭에 당근을 심어 볼래?']], () => act('farm'));
     else talk([[a, '마지막으로 네 마당을 꾸며 보자! 하나 골라 봐.']], () => choose(THINGS.map(k => [k, tr(DECOS[k][0]), `<img alt="" src="${c.thumb('d', k)}">`]), put));

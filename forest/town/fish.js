@@ -9,7 +9,7 @@ export const POND = {
   medaka: ['송사리', 1, 2, 5, 'd', '햇볕이 드는 얕은 물을 좋아해요.', { a: '#e8c98a', b: '#fff6dc', f: '#d9a85a', l: .85, h: .6, w: .6 }],
   crucian: ['붕어', 1, 10, 28, '', '물풀 사이에서 낮잠을 자요.', { a: '#b99a62', b: '#f5e6be', f: '#9a7b48', l: 1, h: .95, w: .7, p: 'scale', pc: '#a3844e' }],
   goldfish: ['금붕어', 1, 6, 16, 'd', '꼬리를 치마처럼 살랑살랑 흔들어요.', { a: '#ff7f3f', b: '#ffe3b8', f: '#ffb27a', l: .8, h: .95, w: .8, tail: 1.6 }],
-  loach: ['미꾸라지', 1, 9, 20, '', '미끌미끌! 진흙 속에 숨는 걸 좋아해요.', { a: '#a88a5c', b: '#efdfb8', f: '#8c6f45', l: 1.7, h: .42, w: .42, p: 'dot', pc: '#7d6240', beard: 1 }],
+  loach: ['미꾸라지', 1, 9, 20, '', '미끌미끌! 진흙 속에 숨는 걸 좋아해요.', { a: '#d2a45c', b: '#fff0c4', f: '#e8b86a', l: 1.55, h: .52, w: .5, p: 'dot', pc: '#a8763a', beard: 1 }],
   puffer: ['통통 복어', 2, 12, 30, 'd', '깜짝 놀라면 공처럼 부풀어요.', { a: '#8fcf7f', b: '#fffbe6', f: '#6fb562', l: .82, h: 1.12, w: 1.05, p: 'dot', pc: '#5fa554', spike: 1 }],
   carp: ['비단잉어', 2, 25, 62, '', '비단옷을 입은 멋쟁이예요.', { a: '#fffaf2', b: '#ffffff', f: '#ffe1d0', l: 1.15, h: .85, w: .72, p: 'patch', pc: '#f0604f', beard: 1 }],
   catfish: ['메기', 2, 30, 80, 'n', '긴 수염으로 어두운 물속도 다 알아요.', { a: '#6f7690', b: '#e8e6f0', f: '#565c78', l: 1.35, h: .72, w: .9, beard: 2 }],
@@ -25,7 +25,7 @@ export const POND = {
   king: ['호수의 왕', 4, 90, 160, '', '호수에서 제일 나이 많은 할아버지예요. 만나서 영광이구나!', { a: '#5f8f86', b: '#e4f3df', f: '#41706a', l: 1.35, h: 1, w: .95, p: 'scale', pc: '#4d7d74', beard: 2, crown: 1, tail: 1.2 }],
 };
 // 물고기가 아닌 것: 헌 장화와 보물 상자
-export const JUNK = { boot: ['헌 장화', '앗, 장화잖아! 속에서 별이 쏟아졌어요.'], chest: ['작은 보물 상자', '우아, 호수 바닥에 보물이 있었어요!'] };
+export const JUNK = { boot: ['헌 장화', '앗, 장화잖아! 속에서 별이 쏟아졌어요.'], chest: ['작은 보물 상자', '우아, 보물 상자가 둥둥 떠내려왔어요!'] };
 const geos = {}; export const pondGeo = k => geos[k] ??= finely(() => build(k), 2.2);
 function build(k) {
   const g = new Clay();
