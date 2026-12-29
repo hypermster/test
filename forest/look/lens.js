@@ -1,5 +1,5 @@
 // 마지막 화면: 그린 그림과 깊이로 틈새 그늘(AO), 빛줄기, 번지는 빛, 모션 블러, 색 보정을 한다.
-import * as THREE from '../vendor/three.module.min.js';
+import * as THREE from '../vendor/three.module.min.js'; import { SHY } from '../size.js';
 const V2 = (x = 0, y = 0) => new THREE.Vector2(x, y), V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w), { min, max, abs, round, hypot } = Math;
 const VERT = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const AIR = `#include <packing>
@@ -19,16 +19,19 @@ void main(){
     for(int i=0;i<9;i++){vec3 X=A+D*mix(t0,1.,(float(i)+ph)/9.);vec3 q=(uS*vec4(X,1.)).xyz;float lit=q.x>.0&&q.x<1.&&q.y>0.&&q.y<1.?step(q.z-.004,unpackRGBAToDepth(textureLod(tS,q.xy,0.))):1.;float m=textureLod(tG,vec3(X.xz*.045+vec2(uT*.012,uT*.005)+X.y*.03,0.),1.).a;float e=smoothstep(.2,.85,m)*exp(-max(X.y-uTop.y,0.)*.24);sh+=lit*e;de+=e;}
     sh=(sh-de*.8)/9.*(1.-t0)*L*uK.z;}
   gl_FragColor=vec4(ao,clamp(.5+sh,0.,1.),sqrt(min(1.,-c.z/120.)),1.);}`;
+// 점무늬(4x4)로 나눠 계산한 그늘을 같은 깊이끼리 꼭 한 무늬만큼 섞는다. 화면에는 이 값을 부드럽게 이어 입혀서 바둑판 자국이 남지 않는다
+const SOFT = 'precision highp float;uniform sampler2D t;varying vec2 v;void main(){ivec2 s=textureSize(t,0)-1,p=ivec2(gl_FragCoord.xy);float z=texelFetch(t,p,0).b,w=0.;vec2 a=vec2(0.);for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){vec3 c=texelFetch(t,clamp(p+ivec2(x,y),ivec2(0),s),0).rgb;float e=1./(1.+2600.*(c.b-z)*(c.b-z));a+=c.rg*e;w+=e;}gl_FragColor=vec4(a/w,z,1.);}';
 const DOWN = 'uniform sampler2D t;uniform vec2 uPx;uniform float uCut;varying vec2 v;vec3 S(vec2 o){vec3 c=texture2D(t,v+o*uPx).rgb;return c;}void main(){vec3 c=(S(vec2(-1.,-1.))+S(vec2(1.,-1.))+S(vec2(-1.,1.))+S(vec2(1.,1.)))*.25;if(uCut>0.){float l=max(c.r,max(c.g,c.b)),m=min(c.r,min(c.g,c.b)),y=mix(l,dot(c,vec3(.3,.59,.11)),smoothstep(.7,.9,uCut)*.65);c*=c*smoothstep(uCut,1.,y)*(.35+.65*smoothstep(.05,.4,l-m));}gl_FragColor=vec4(c,1.);}';
 const UP = 'uniform sampler2D t,t2;uniform vec2 uPx;varying vec2 v;void main(){vec3 c=texture2D(t2,v).rgb;for(int i=0;i<8;i++){float a=float(i)*.7854;c+=texture2D(t,v+vec2(cos(a),sin(a))*uPx*1.6).rgb*.125;}gl_FragColor=vec4(c*.62,1.);}';
 const LAST = `precision highp float;uniform sampler2D tC,tA,tB,tD;uniform vec2 uPx,uNF;uniform vec4 uK,uHero,uTone,uM;uniform vec3 uSun,uLift,uGain,uShade;uniform mat4 uRe;varying vec2 v;
 void main(){
-  vec3 c=textureLod(tC,v,0.).rgb;float d=textureLod(tD,v,0.).r;
+  vec4 c4=textureLod(tC,v,0.);vec3 c=c4.rgb;float d=textureLod(tD,v,0.).r;
+  if(uK.z>0.){vec2 h=1./vec2(textureSize(tC,0));vec3 n=textureLod(tC,v+vec2(0.,h.y),0.).rgb,s=textureLod(tC,v-vec2(0.,h.y),0.).rgb,e=textureLod(tC,v+vec2(h.x,0.),0.).rgb,w=textureLod(tC,v-vec2(h.x,0.),0.).rgb,lo=min(c,min(min(n,s),min(e,w))),hi=max(c,max(max(n,s),max(e,w)));c=clamp(c+(c*4.-n-s-e-w)*uK.z,lo-.02,hi+.02);}
   if(uM.x>0.){vec4 p=uRe*vec4(vec3(v,min(d,.99995))*2.-1.,1.);vec2 m=(v-(p.xy/p.w*.5+.5))*uM.x;float l=length(m*vec2(uM.z,1.));m*=min(1.,uM.y/max(l,1e-5));l=min(l,uM.y);
     float far=smoothstep(1.,1.9,length((v-uHero.xy)/uHero.zw)),k=smoothstep(.0015,.006,l)*far;
     if(k>0.){float j=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),w=1.;vec3 s=c;for(int i=0;i<8;i++){vec2 q=v+m*((float(i)+j)/8.-.5);float o=smoothstep(.9,1.25,length((q-uHero.xy)/uHero.zw));s+=textureLod(tC,q,0.).rgb*o;w+=o;}c=mix(c,s/w,k);}}
   c*=c;
-  if(uK.x>0.){float z=sqrt(min(1.,uNF.x*uNF.y/(uNF.y-(uNF.y-uNF.x)*d)/120.)),w=.0004;vec2 a=vec2(0.),o=(floor(v/uPx-.5)+1.)*uPx;for(int i=0;i<4;i++){vec4 t=textureLod(tA,o+vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*uPx,0.);float e=1./(1.+2600.*(t.b-z)*(t.b-z));a+=t.rg*e;w+=e;}a/=w;
+  if(uK.x>0.){float z=sqrt(min(1.,uNF.x*uNF.y/(uNF.y-(uNF.y-uNF.x)*d)/120.)),w=0.;vec2 a=vec2(0.),o=v/uPx,f=fract(o);ivec2 i0=ivec2(floor(o)),sz=textureSize(tA,0)-1;for(int i=0;i<4;i++){ivec2 k=ivec2(i&1,i>>1);vec4 t=texelFetch(tA,clamp(i0+k,ivec2(0),sz),0);float e=(k.x==1?f.x:1.-f.x)*(k.y==1?f.y:1.-f.y)/(1.+2600.*(t.b-z)*(t.b-z));a+=t.rg*e;w+=e;}a/=w+1e-5;a.x=mix(1.,a.x,c4.a);
     float l=max(c.r,max(c.g,c.b)),gr=smoothstep(.02,.12,c.g-max(c.r,c.b));a.x=mix(a.x,1.,gr*.4);c*=mix(mix(mix(uShade,uShade*c/(l+.001)*1.45,.7),vec3(1.),a.x),vec3(1.),smoothstep(.55,1.,l)*.35);
     c=max(vec3(0.),c+uSun*(a.y-.5)*(.3+1.6*c)*(1.-c*.6));}
   c+=textureLod(tB,v,0.).rgb*uK.y*(1.-c*.6);
@@ -52,36 +55,36 @@ export function makeLens({ renderer, sun, grain }) {
   const mk = (f, u) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: f, uniforms: Object.fromEntries(Object.entries(u).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending });
   const M = {
     air: mk(AIR, { tD: null, tS: null, tG: grain, uPj: V4(), uK: V4(), uNF: V2(), uPx: V2(), uCw: new THREE.Matrix4(), uS: new THREE.Matrix4(), uTop: V3(6.5, 0, 0), uT: 0, uSh: 1 }),
-    down: mk(DOWN, { t: null, uPx: V2(), uCut: 0 }), up: mk(UP, { t: null, t2: null, uPx: V2() }),
+    soft: mk(SOFT, { t: null }), down: mk(DOWN, { t: null, uPx: V2(), uCut: 0 }), up: mk(UP, { t: null, t2: null, uPx: V2() }),
     last: mk(LAST, { tC: null, tA: null, tB: null, tD: null, uPx: V2(), uNF: V2(), uK: V4(), uHero: V4(.5, .5, .1, .1), uTone: V4(), uM: V4(), uSun: V3(), uLift: V3(), uGain: V3(1, 1, 1), uShade: V3(), uRe: new THREE.Matrix4() }),
   };
   const rt = (w, h, o = {}) => { const r = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, ...o }); r.texture.generateMipmaps = false; return r; };
   // 화면에 바로 그릴 때와 똑같은 빛깔로 담는다 (재질을 두 벌 만들지 않아도 된다)
   const asScreen = r => { r.isXRRenderTarget = true; r.texture.colorSpace = THREE.SRGBColorSpace; r.texture.internalFormat = 'RGBA8'; return r; };
   let T = null, w0 = 0, h0 = 0, q0 = -1; const now = { ...structuredClone(GRADES.plain) }, prev = new THREE.Matrix4(), vp = new THREE.Matrix4(), inv = new THREE.Matrix4(), eye = V3(), was = V3(), dir = V3(), dir0 = V3(), size = V2(); let fresh = true;
-  function free() { if (!T) return; T.main.depthTexture.dispose(); for (const r of [T.main, T.air, ...T.b, ...T.u]) r.dispose(); T = null; }
+  function free() { if (!T) return; T.main.depthTexture.dispose(); for (const r of [T.main, T.air, T.soft, ...T.b, ...T.u]) r.dispose(); T = null; }
   function fit(w, h, q) {
     if (T && w === w0 && h === h0 && q === q0) return; free(); w0 = w; h0 = h; q0 = q;
     const main = asScreen(rt(w, h, { depthBuffer: true, samples: 4 })); main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
-    const a = q > 2 ? 2 : 2.6, dim = k => [max(8, round(w / k)), max(8, round(h / k))]; T = { main, air: rt(...dim(a)), b: [4, 8, 16, 32].map(k => rt(...dim(k))), u: [4, 8, 16].map(k => rt(...dim(k))) };
+    const a = q > 2 ? 2 : 2.6, dim = k => [max(8, round(w / k)), max(8, round(h / k))]; T = { main, air: rt(...dim(a)), soft: rt(...dim(a)), b: [4, 8, 16, 32].map(k => rt(...dim(k))), u: [4, 8, 16].map(k => rt(...dim(k))) };
   }
   const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(S, O); };
   const lerp = (a, b, k) => Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * k) : a + (b - a) * k;
   return {
     M, now, free, cut() { fresh = true; }, get main() { return T?.main; }, asScreen,
     // hero = 화면에서 주인공이 있는 자리 [x, y, 너비, 높이] (0~1), motion = 빠를 때 번지는 정도
-    draw(scene, cam, { q, dt, grade, time, hero, motion = 0, base = 0 }) {
+    draw(scene, cam, { q, dt, grade, time, hero, motion = 0, base = 0, sharp = 0 }) {
       renderer.getDrawingBufferSize(size); fit(size.x, size.y, q);
       const g = GRADES[grade] || GRADES.plain, k = fresh ? 1 : 1 - Math.exp(-dt * 2.5); for (const e in now) now[e] = lerp(now[e], g[e], k);
-      renderer.setRenderTarget(T.main); renderer.render(scene, cam);
+      renderer.setRenderTarget(T.main); SHY.value = .42; renderer.render(scene, cam); SHY.value = 1;
       const clear = renderer.autoClear; renderer.autoClear = false; const P = cam.projectionMatrix.elements;
       const A = M.air.uniforms, map = sun.shadow.map?.texture, rays = map && renderer.shadowMap.enabled && sun.castShadow ? now.ray * .013 : 0;
-      A.tD.value = T.main.depthTexture; A.tS.value = map || null; A.uPj.value.set(P[0], P[5], P[8], P[9]); A.uNF.value.set(cam.near, cam.far); A.uPx.value.set(1 / T.air.width, 1 / T.air.height); A.uCw.value.copy(cam.matrixWorld); A.uS.value.copy(sun.shadow.matrix); A.uK.value.set(1.15, .62, rays, 0); A.uTop.value.set(base + 6.5, base, 0); A.uT.value = time; pass(M.air, T.air);
+      A.tD.value = T.main.depthTexture; A.tS.value = map || null; A.uPj.value.set(P[0], P[5], P[8], P[9]); A.uNF.value.set(cam.near, cam.far); A.uPx.value.set(1 / T.air.width, 1 / T.air.height); A.uCw.value.copy(cam.matrixWorld); A.uS.value.copy(sun.shadow.matrix); A.uK.value.set(1.15, .62, rays, 0); A.uTop.value.set(base + 6.5, base, 0); A.uT.value = time; pass(M.air, T.air); M.soft.uniforms.t.value = T.air.texture; pass(M.soft, T.soft);
       const D = M.down.uniforms, U = M.up.uniforms; let src = T.main; T.b.forEach((r, i) => { D.t.value = src.texture; D.uPx.value.set(1 / src.width, 1 / src.height); D.uCut.value = i ? 0 : now.cut; pass(M.down, r); src = r; });
       for (let i = 2; i >= 0; i--) { U.t.value = src.texture; U.t2.value = T.b[i].texture; U.uPx.value.set(1 / src.width, 1 / src.height); pass(M.up, T.u[i]); src = T.u[i]; }
       const L = M.last.uniforms; vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); inv.copy(vp).invert(); eye.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(dir);
       const jump = fresh || eye.distanceTo(was) > 3.2 || dir.dot(dir0) < .9; L.uRe.value.multiplyMatrices(prev, inv); L.uM.value.set(jump || !motion ? 0 : motion * min(1.6, .0167 / max(dt, .004)), .045, size.x / size.y, 0); prev.copy(vp); was.copy(eye); dir0.copy(dir); fresh = false;
-      L.tC.value = T.main.texture; L.tA.value = T.air.texture; L.tB.value = src.texture; L.tD.value = T.main.depthTexture; L.uPx.value.set(1 / T.air.width, 1 / T.air.height); L.uNF.value.set(cam.near, cam.far); L.uK.value.set(1, now.glow, 0, 0); if (hero) L.uHero.value.set(...hero); L.uTone.value.set(now.sat, now.con, now.vig, 0); L.uSun.value.set(sun.color.r, sun.color.g, sun.color.b); L.uLift.value.set(...now.lift); L.uGain.value.set(...now.gain); L.uShade.value.set(...now.shade); pass(M.last, null);
+      L.tC.value = T.main.texture; L.tA.value = T.soft.texture; L.tB.value = src.texture; L.tD.value = T.main.depthTexture; L.uPx.value.set(1 / T.air.width, 1 / T.air.height); L.uNF.value.set(cam.near, cam.far); L.uK.value.set(1, now.glow, sharp, 0); if (hero) L.uHero.value.set(...hero); L.uTone.value.set(now.sat, now.con, now.vig, 0); L.uSun.value.set(sun.color.r, sun.color.g, sun.color.b); L.uLift.value.set(...now.lift); L.uGain.value.set(...now.gain); L.uShade.value.set(...now.shade); pass(M.last, null);
       renderer.autoClear = clear;
     },
   };

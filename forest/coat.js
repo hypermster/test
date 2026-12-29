@@ -4,6 +4,7 @@ import { CHARS, COATS, TURNS } from './chars.js';
 import { unzip, waits, grab, faceFit } from './rig.js';
 import { shape, VERT, LIDS } from './face.js';
 import { FLAP } from './bare.js';
+import { SHY } from './size.js';
 
 /* ---------- 그림 불러오기 ---------- */
 const TEX = {}, BLANK = document.createElement('canvas'); BLANK.width = BLANK.height = 1;     // 그림이 오기 전에는 투명하게 두어 받침 몸만 보인다
@@ -95,13 +96,17 @@ function mat(o, U, extra = {}) {
 const LOW = { pony: [1.75, 1.27, .74, .09], curl: [1.57, 1.25, .84, 0] } /* 머리 뼈, 눈 뼈 */, HEADS = ['head', 'eyeL'].map(n => CHARS.hero_base.b.findIndex(b => b[0] === n)), TAILS = ['hairL', 'hairR', 'hairB'].map(n => CHARS.hero_base.b.findIndex(b => b[0] === n));
 /* 그림에서 얼굴이 있던 자리는 투명하게 비워 두었다 (색은 머리카락 색으로 이어 놓았다). 머리카락은 그 자리를 그리지 않고, 그림에 안 보이던 점은 bare.js가 알려 준다 (얼굴은 face.js) */
 const BARE = cls => cls === 2 ? ' vec2 bare( vec4 c ) { float t = clamp( ( 1. - c.a ) * 1.335, 0., 1. ), l = smoothstep( .16, .26, c.g ), k = step( .48 * c.r, c.g ) * step( c.g, .86 * c.r ) * step( .5 * c.g, c.b ) * step( c.b, .92 * c.g ); return vec2( l, max( t, l * k ) ); }' : '';      // [머리카락 색이 아닌 만큼, 얼굴인 만큼]
+/* 캐릭터에는 틈새 그늘을 옅게: 그림의 투명 칸에 세기를 적는다 (size.js의 SHY) */
+const shyly = s => { s.uniforms.uShy = SHY; s.fragmentShader = 'uniform float uShy;\n' + s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a = uShy;'); };
+const shy = M => { const v = SHY.value; if (M.blending !== THREE.CustomBlending || M.blendAlpha === v) return; M.blendAlpha = v; M.blendSrcAlpha = v < 1 ? THREE.ConstantAlphaFactor : THREE.OneFactor; M.blendDstAlpha = v < 1 ? THREE.ZeroFactor : THREE.OneFactor; };
 function spinMat(map, U, dye, cut, cls, thin, moved, low, hairy) {
   hairy = dye && hairy;
   const m = new THREE.MeshBasicMaterial({ toneMapped: false, map });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); s.vertexShader = HEAD + (moved ? 'uniform vec3 uSize, uPut; ' : '') + (hairy || cls === 2 ? 'varying vec3 vOwn; ' : '') + 'uniform float uMix; attribute vec3 ea, eb, ta, tb, col; attribute float lay; varying vec3 vTa, vTb, vCol; varying float vY, vL;' + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat tail = 0.;' + (hairy || cls === 2 ? ' vOwn = position;' : '') + ' transformed += mix( ea, eb, uMix );' + (moved ? ' transformed = transformed * uSize + uPut;' : '') + (low ? ` { vec4 k_ = step( abs( skinIndex - ${TAILS[1]}. ), vec4( 1.1 ) ); float t_ = dot( k_, skinWeight ); tail = t_; transformed.y = mix( transformed.y, ${low[1]} + ( transformed.y - ${low[0]} ) * ${low[2]}, t_ ); transformed.z += ${low[3].toFixed(2)} * t_; }` : '') + ` vTa = ta; vTb = tb; vCol = col; vY = ${Array.isArray(cut) ? `transformed.y - ${cut[1].toFixed(4)} * transformed.z - 9. * tail` : `dot( step( abs( skinIndex - ${HEADS[0]}. ), vec4( .1 ) ) + step( abs( skinIndex - ${HEADS[1] + .5} ), vec4( .6 ) ), skinWeight )`}; vL = lay;`).replace('#include <project_vertex>', TURN);
     s.fragmentShader = 'uniform float uMix, uKeep, uRow; uniform vec3 uTint; varying vec3 vTa, vTb, vCol; varying float vY, vL;' + BARE(cls) + (dye ? DYE.replace('varying float vCls;', `const float vCls = ${cls}.;`) : '') + (hairy ? STRAY : cls === 2 ? 'varying vec3 vOwn;' : '') + '\n' + s.fragmentShader.replace('void main() {', 'void main() {' + (!cut ? '' : cut === 'head' ? ' if ( vY < .3 ) discard;' : cut === 'body' ? ' if ( vY > .7 ) discard;' : ` if ( vY > ${cut[0].toFixed(4)} ) discard;`)).replace('#include <map_fragment>', `{ float a_ = max( vTa.z, 0. ) * ( 1. - uMix ), b_ = max( vTb.z, 0. ) * uMix, e_ = 6e-4 + .12 * uMix * ( 1. - uMix )${thin && cls === 1 ? ' * ( 1. - .95 * smoothstep( .0012, .004, a_ + b_ ) )' : ''}, ${thin ? 'ka_ = uKeep * ( 1. - smoothstep( .025, .28, uMix ) ), kb_ = uKeep * ( 1. - smoothstep( .025, .28, 1. - uMix ) )' : 'ka_ = uKeep * ( 1. - smoothstep( .1, .8, 4. * uMix * ( 1. - uMix ) ) ), kb_ = ka_'}; vec2 o_ = vec2( 0., vL * uRow );
-      vec4 ta_ = mix( texture2D( map, vTa.xy ), texture2D( map, vTa.xy - o_ ), ka_ ), tb_ = mix( texture2D( map, vTb.xy ), texture2D( map, vTb.xy - o_ ), kb_ ); vec3 pa_ = ta_.rgb, pb_ = tb_.rgb; ${cls === 2 ? 'vec2 qa_ = bare( ta_ ), qb_ = bare( tb_ ); float w_ = smoothstep( .03, .09, vOwn.z ) * ( 1. - smoothstep( 1.29, 1.33, vOwn.y ) ); float d_ = mix( e_, 8e-4, w_ ); if ( a_ * qa_.y + b_ * qb_.y + d_ * max( w_, clamp( - vCol.r, 0., 1. ) ) > .5 * ( a_ + b_ + d_ ) ) discard; a_ *= 1. - qa_.x; b_ *= 1. - qb_.x;' : ''} diffuseColor.rgb = ( pa_ * a_ + pb_ * b_ + ${cls === 2 ? 'vec3( 2.4, 1., .62 ) * clamp( vCol.g, .012, .042 )' : 'clamp( vCol, 0., 1. )'} * e_ ) / ( a_ + b_ + e_ ); }`).replace('#include <color_fragment>', (hairy ? 'diffuseColor.rgb = stray( diffuseColor.rgb, dye( diffuseColor.rgb ) );' : dye ? 'diffuseColor.rgb = dye( diffuseColor.rgb );' : '') + 'diffuseColor.rgb *= uTint;');
+      vec4 ta_ = mix( texture2D( map, vTa.xy ), texture2D( map, vTa.xy - o_ ), ka_ ), tb_ = mix( texture2D( map, vTb.xy ), texture2D( map, vTb.xy - o_ ), kb_ ); vec3 pa_ = ta_.rgb, pb_ = tb_.rgb; ${cls === 2 ? 'vec2 qa_ = bare( ta_ ), qb_ = bare( tb_ ); float w_ = smoothstep( .03, .09, vOwn.z ) * ( 1. - smoothstep( 1.29, 1.33, vOwn.y ) ); float d_ = mix( e_, 8e-4, w_ ), n_ = smoothstep( .284, .292, abs( vOwn.x ) ) * smoothstep( 1.1, 1.12, vOwn.y ); /* 얼굴보다 바깥, 귀보다 위는 언제나 머리카락 */ if ( ( a_ * qa_.y + b_ * qb_.y + d_ * max( w_, clamp( - vCol.r, 0., 1. ) ) ) * ( 1. - n_ ) > .5 * ( a_ + b_ + d_ ) ) discard; a_ *= 1. - qa_.x; b_ *= 1. - qb_.x;' : ''} diffuseColor.rgb = ( pa_ * a_ + pb_ * b_ + ${cls === 2 ? 'vec3( 2.4, 1., .62 ) * clamp( vCol.g, .012, .042 )' : 'clamp( vCol, 0., 1. )'} * e_ ) / ( a_ + b_ + e_ ); }`).replace('#include <color_fragment>', (hairy ? 'diffuseColor.rgb = stray( diffuseColor.rgb, dye( diffuseColor.rgb ) );' : dye ? 'diffuseColor.rgb = dye( diffuseColor.rgb );' : '') + 'diffuseColor.rgb *= uTint;');
+    shyly(s);
   };
   if (thin) m.side = THREE.DoubleSide;
   m.customProgramCacheKey = () => 'spin' + (thin ? 't' : '') + cls + (dye ? 'd' : '-') + (cut || '') + (moved ? 'm' : '') + (low || '') + (hairy ? 'h' : ''); return m;
@@ -113,6 +118,7 @@ function faceMat(U, dye) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); s.vertexShader = HEAD + VERT + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed = transformed * uSize + uPut + uOff; vF = uv2_; vBrown = brown;').replace('#include <project_vertex>', TURN + '\n { vec3 n_ = normalize( transformedNormal ); float c_ = cos( uTilt ), s_ = sin( uTilt ); n_.yz = vec2( n_.y * c_ + n_.z * s_, n_.z * c_ - n_.y * s_ ); vEdge = dot( n_, normalize( -mvPosition.xyz ) ); }');
     s.fragmentShader = 'uniform vec3 uTint;' + (dye ? DYE.replace('varying float vCls;', 'const float vCls = 1.;') : '') + s.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\n' + LIDS).replace('#include <map_fragment>', 'diffuseColor.rgb = lids( texture2D( map, vF ).rgb );').replace('#include <color_fragment>', (dye ? '{ vec3 c_ = diffuseColor.rgb; float l_ = lum_( c_ ), h_ = vBrown * ( 1. - smoothstep( .12, .26, l_ ) ); diffuseColor.rgb = mix( dye( c_ ), uDye[ 2 ] < .5 ? c_ : uTo[ 2 ] * pow( shine_( l_ ) / lum_( uRef[ 2 ] ) + .001, lum_( uTo[ 2 ] ) > .2 ? .62 : .85 ), h_ ); }' : '') + ' { float e_ = 1. - smoothstep( 0., .62, vEdge ); diffuseColor.rgb *= mix( vec3( 1. ), vec3( .8, .66, .6 ), e_ * e_ * .55 ); } diffuseColor.rgb *= uTint;');
+    shyly(s);
   };
   m.customProgramCacheKey = () => 'face' + (dye ? 'd' : ''); return m;
 }
@@ -139,7 +145,7 @@ export function wear(m, keys, o = {}) {
     const c = Math.cos(a); for (const q of L) if (q.bias) q.own.value = -(LIFT + (c < 0 ? -c * q.bias[0] : c * q.bias[1])) * Z * fit.lift;       // 등에 멘 것은 뒤에서 볼 때, 모자는 늘 머리보다 앞에 보이게
     const n = near(V0, a, st.v, U.uMove.value); if (n !== st.v) { st.next = n; st.old = st.v; st.f = 0; for (const q of L) { put(q, 'b', st.v); q.b.visible = true; put(q, 'a', n); } }
   };
-  const all = [m, ...L.flatMap(q => [q.a, q.b])]; for (const s of all) { const f = s === m ? m.onBeforeRender : null; s.onBeforeRender = (r, sc, cam, ...z) => { aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
+  const all = [m, ...L.flatMap(q => [q.a, q.b])]; for (const s of all) { const f = s === m ? m.onBeforeRender : null; s.onBeforeRender = (r, sc, cam, ...z) => { shy(z[1]); aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
   m.userData.coat = {
     all, z: Z, fit, tint: c => tint.value.set(c), move: v => U.uMove.value = v ? 1 : 0, dispose: () => mats.forEach(q => q.dispose()),
     snap(cam) { cam.updateMatrixWorld(); m.updateWorldMatrix(true, false); eye(cam); st.v = st.next = near(V0, Math.atan2(p.x, p.z), -1); st.old = -1; st.f = 1; U.uFade.value = 1; for (const q of L) { put(q, 'a', st.v); q.b.visible = false; } aim(cam); },
@@ -161,7 +167,7 @@ function spin(m, keys, o) {
       q.U.uMix.value = t; q.U.uTilt.value = Math.max(0, el - A.e * (1 - t) - B.e * t) * fit.lift; q.U.uBack.value = q.bias ? -(LIFT + q.bias[2] + (c < 0 ? -c * q.bias[0] : c * q.bias[1])) * Z * fit.lift : -fit.back; q.i = n; q.s.geometry = q.c.G[n];
     }
   };
-  const all = [m, ...L.map(q => q.s), ...(face ? [face.s] : [])]; for (const s of all) { const f = s === m ? m.onBeforeRender : null; s.onBeforeRender = (r, sc, cam, ...z) => { aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
+  const all = [m, ...L.map(q => q.s), ...(face ? [face.s] : [])]; for (const s of all) { const f = s === m ? m.onBeforeRender : null; s.onBeforeRender = (r, sc, cam, ...z) => { shy(z[1]); aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
   m.userData.coat = { all, z: Z, fit, tint: c => tint.value.set(c), move() { }, dispose: () => mats.forEach(q => q.dispose()), snap(cam) { cam.updateMatrixWorld(); m.updateWorldMatrix(true, false); aim(cam, undefined, true); }, spin: true, face: face && { size: face.U.uSize.value, put: face.U.uPut.value } };
   return m;
 }

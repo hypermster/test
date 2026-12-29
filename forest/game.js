@@ -61,9 +61,11 @@ const hemi = new THREE.HemisphereLight('#ffffff', '#e6c6d2', 1.85), sun = new TH
 sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 70 }); sun.shadow.bias = -.0008; sun.shadow.normalBias = .04;
 scene.add(hemi, sun, sun.target);
 const LOOK = makeLook({ renderer, scene, cam, sun, hemi });
-let W = 1, H = 1, ratio = Math.min(devicePixelRatio || 1, 2), stale = false;
+let W = 1, H = 1, ratio = Math.min(devicePixelRatio || 1, 2), stale = false, close = false;
+// 옷장처럼 가까이 보는 화면에서는 휴대폰 화면만큼 촘촘하게 그린다 (느린 휴대폰은 그대로)
+const crisp = () => close ? Math.min(devicePixelRatio || 1, 2.6) : ratio;
 // 아이폰은 주소창이 나타나거나 돌릴 때 innerHeight가 늦게 바뀌므로, 화면에 실제로 놓인 크기를 잰다
-function resize() { stale = false; const c = renderer.domElement; W = c.clientWidth || innerWidth; H = c.clientHeight || innerHeight; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+function resize() { stale = false; const c = renderer.domElement; W = c.clientWidth || innerWidth; H = c.clientHeight || innerHeight; renderer.setPixelRatio(crisp()); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
 const newSize = () => { const c = renderer.domElement; stale ||= c.clientWidth !== W || c.clientHeight !== H; };
 new ResizeObserver(newSize).observe(renderer.domElement); for (const n of ['resize', 'orientationchange', 'pageshow']) addEventListener(n, () => { newSize(); setTimeout(newSize, 350); }); resize();
 // 아이폰: 두 손가락으로 쪽이 커지거나, 글자판을 닫은 뒤 쪽이 밀려 있지 않게
@@ -827,11 +829,15 @@ let last = performance.now(), slow = 0, lawn = 1;
 // 느리면 한 단계씩 가볍게: 물에 비침 → 해상도 조금 → 빛 번짐 → 해상도 → 풀 → 그림자. 흐릿해 보이는 해상도는 되도록 나중에 낮추고, 한동안 부드러우면 서 있을 때 다시 올려 본다
 // 절전 모드인 휴대폰은 무엇을 줄여도 늘 똑같이 1초에 30장이다. 두 번 줄여도 그대로면 느린 게 아니므로 모두 되돌린다
 const top = ratio; let limit = .028, sum = 0, cnt = 0, same = 0, first = null, calmT = 0, good = 0, hold = 25, rose = -99;
-const sizeTo = v => { ratio = v; stale = true; };
+const sizeTo = v => { ratio = v; stale = true; }; let closeUp = true;
+function comeNear() {
+  const D = devicePixelRatio || 1, on = closeUp && D > 2 && ratio === top && LOOK.q > 1 && (sheet === 'closet' || sheet === 'pet' || sheet === 'deco' && V.zoom < .75 || FA.live); if (on !== close) { close = on; stale = true; slow = sum = cnt = 0; }
+  LOOK.sharp = Math.min(.16, .04 + Math.max(0, D / crisp() - 1) * .22);
+}
 function ease(raw) {
   if ((calmT += raw) < 2) return; if (raw > limit) { slow++; sum += raw; cnt++; } else slow = Math.max(0, slow - .5); good = slow < 5 ? good + raw : 0;
   if (good > hold && ratio < top && hero.sp < .3 && sheet === null) { good = 0; rose = calmT; return sizeTo(Math.min(top, ratio + .35)); } if (slow <= 70) return;
-  const m = sum / cnt, even = m > .032 && m < .0348, was = same; same = 0; first ||= [ratio, LOOK.q]; if (calmT - rose < 15) hold = Math.min(900, hold * 3);
+  if (close) { closeUp = false; return; } const m = sum / cnt, even = m > .032 && m < .0348, was = same; same = 0; first ||= [ratio, LOOK.q]; if (calmT - rose < 15) hold = Math.min(900, hold * 3);
   if (even && was > 1 && limit < .03) { limit = .05; sizeTo(first[0]); LOOK.back(first[1]); }
   else if (LOOK.q > 2 && LOOK.slower()) { /* 물에 비친 모습을 쉰다 */ } else if (ratio > 1.65) sizeTo(1.65); else if (LOOK.q > 1 && LOOK.slower()) { /* 그림을 한 단계 가볍게 */ } else if (ratio > 1) sizeTo(Math.max(1, ratio - .3));
   else if (land.m && lawn > .3) { if (slow <= 110) return; lawn = thin(); } else if (renderer.shadowMap.enabled) { if (slow <= 160) return; renderer.shadowMap.enabled = false; sun.castShadow = false; }
@@ -851,7 +857,7 @@ function paint(dt) {
 }
 const _w = new THREE.Vector3();
 function frame(now) {
-  requestAnimationFrame(frame); if (stale) resize(); const raw = (now - last) / 1000; last = now; update(Math.min(raw, .05)); const hc = hero.m?.g.visible && hero.m.m.userData.coat; if (hc?.spin) hc.snap(cam); /* 확 돌아서는 순간에도 맞는 그림으로 */ paint(Math.min(raw, .05));
+  requestAnimationFrame(frame); comeNear(); if (stale) resize(); const raw = (now - last) / 1000; last = now; update(Math.min(raw, .05)); const hc = hero.m?.g.visible && hero.m.m.userData.coat; if (hc?.spin) hc.snap(cam); /* 확 돌아서는 순간에도 맞는 그림으로 */ paint(Math.min(raw, .05));
   // 느린 기기에서는 해상도를 조금씩 낮춘다 (크기를 바꾸면 그림이 지워지니, 다음 번 그리기 바로 앞에서 바꾼다)
   if (raw < .5) ease(raw);
 }
