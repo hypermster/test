@@ -2253,7 +2253,6 @@ export default {
   "밤에 낚시 호수에서 만날 수 있어요.": "Sale de noche en el lago de pesca.",
   "낮에 낚시 호수에서 만날 수 있어요.": "Sale de día en el lago de pesca.",
   "낚시 호수에서 만날 수 있어요.": "Vive en el lago de pesca.",
-  "가장 큰 것 {0} cm": "El más grande: {0} cm",
   "{0}번 낚음": "Pescado {0} {0|vez|veces}",
   "물고기 도감 {0}/{1}": "Peces {0}/{1}",
   "인형 뽑기에서 뽑기": "Atrápalo con la garra",

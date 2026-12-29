@@ -1,6 +1,7 @@
 // 여러 나라 말: 한국어 글을 그대로 열쇠로 쓰고, 다른 말은 lang/*.js 사전에서 찾는다. 사전에 없으면 한국어가 나온다.
 // 사전 글의 {0}은 끼워 넣을 자리, {0|star|stars}는 그 수가 하나일 때와 여럿일 때 다른 낱말이다.
-export const LANGS = { en: 'English', ko: '한국어', es: 'Español', ja: '日本語', pt: 'Português', de: 'Deutsch', fr: 'Français', zh: '简体中文' };
+export const LANGS = { en: 'English', ko: '한국어', ja: 'にほんご', jk: '日本語', es: 'Español', pt: 'Português', de: 'Deutsch', fr: 'Français', zh: '简体中文' };
+export const NOTE = { ja: 'ひらがな', jk: '漢字' };   // 일본어는 두 가지: 어린아이는 히라가나, 초등학생 이상은 한자를 섞은 글
 export const MISS = new Set();                 // 사전에 빠진 글 (시험에서 확인)
 const KO = /[가-힣]/, KEY = 'forest-rescue-lang', SRC = [];
 let D = {}, cur = 'ko';
@@ -18,8 +19,9 @@ export function keepPage(root) {
 }
 export async function setLang(l) {
   if (!LANGS[l]) l = 'en'; try { D = l === 'ko' ? {} : (await import(`./lang/${l}.js`)).default; cur = l; } catch (e) { console.warn(e.message); return; }
-  document.documentElement.lang = l; for (const [o, k, s] of SRC) o[k] = tr(s); document.title = tr('숲속 마을 구조대');
+  const H = document.documentElement; H.lang = l === 'jk' ? 'ja' : l; H.classList.toggle('jk', l === 'jk'); for (const [o, k, s] of SRC) o[k] = tr(s); document.title = tr('숲속 마을 구조대').replace(/\u200b/g, '');
 }
+export const chosen = () => { try { return !!localStorage.getItem(KEY); } catch { return true; } };
 export const pickLang = l => { try { localStorage.setItem(KEY, l); } catch { /* 저장소를 못 쓰면 이번만 */ } return setLang(l); };
 // 고른 적이 있으면 그 말, 예전부터 하던 사람은 한국어, 처음이면 기기에서 쓰는 말
 export const firstLang = played => { try { const l = localStorage.getItem(KEY); if (l) return l; } catch { /* 무시 */ } return played ? 'ko' : (navigator.languages || [navigator.language || 'en']).map(l => l.slice(0, 2).toLowerCase()).find(l => LANGS[l]) || 'en'; };

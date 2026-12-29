@@ -206,7 +206,7 @@ export function makeMuseum(c) {
     ui.ask.innerHTML = `<img class="who" alt="" src="${thumb('a', r.kin[r.i])}"><div><p>${txt}</p>${dots}</div>${pic ? `<span class="what ${r.st === 'yay' ? '' : 'dark'}"><img alt="" src="${thumb(TH[q.e.t], q.e.k)}"></span>` : ''}`; document.body.style.setProperty('--mm', ui.ask.offsetTop + ui.ask.offsetHeight + 12 + 'px');
   }
   function plate(e, sec = 6) {
-    if (!box) return; if (!e || !SETP[e.t]) { ui.plate.hidden = true; plateT = 0; return; } plateT = sec; plateX = hero.x; const f = S.fish[e.k], sub = !e.own ? tr('다른 마을에서 빌려 왔어요. 직접 찾으면 우리 것이 돼요!') : e.t === 'fish' ? tr('가장 큰 것 {0} cm', f[1]) : e.t === 'gem' ? tr(SETS[GEMS[e.k][1]]) : ''; ui.plate.innerHTML = `<img alt="" src="${thumb(TH[e.t], e.k)}"><span><b>${exName(e)}</b><em>${fact(e)}</em>${sub ? `<small>${sub}</small>` : ''}</span>`; ui.plate.hidden = false; ui.plate.classList.remove('in'); void ui.plate.offsetWidth; ui.plate.classList.add('in');
+    if (!box) return; if (!e || !SETP[e.t]) { ui.plate.hidden = true; plateT = 0; return; } plateT = sec; plateX = hero.x; const f = S.fish[e.k], sub = !e.own ? tr('다른 마을에서 빌려 왔어요. 직접 찾으면 우리 것이 돼요!') : e.t === 'fish' ? tr('가장 큰 것 {0} cm', f[1]).replace(' cm', '\u00a0cm') : e.t === 'gem' ? tr(SETS[GEMS[e.k][1]]) : ''; ui.plate.innerHTML = `<img alt="" src="${thumb(TH[e.t], e.k)}"><span><b>${exName(e)}</b><em>${fact(e)}</em>${sub ? `<small>${sub}</small>` : ''}</span>`; ui.plate.hidden = false; ui.plate.classList.remove('in'); void ui.plate.offsetWidth; ui.plate.classList.add('in');
   }
   // 전시물을 눌렀을 때
   function view1(e) {

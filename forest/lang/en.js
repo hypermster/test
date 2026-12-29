@@ -2253,7 +2253,6 @@ export default {
   "밤에 낚시 호수에서 만날 수 있어요.": "You can meet it at the fishing lake at night.",
   "낮에 낚시 호수에서 만날 수 있어요.": "You can meet it at the fishing lake by day.",
   "낚시 호수에서 만날 수 있어요.": "You can meet it at the fishing lake.",
-  "가장 큰 것 {0} cm": "Biggest: {0} cm",
   "{0}번 낚음": "Caught {0} {0|time|times}",
   "물고기 도감 {0}/{1}": "Fish {0}/{1}",
   "인형 뽑기에서 뽑기": "Catch it in the claw game",
