@@ -5,6 +5,7 @@ import { MAT, decoMesh } from '../models.js';
 import { land } from '../lush.js';
 import { tr } from '../lang.js';
 import { wideOf, rnd, clamp, mix, pick } from '../adv/kit.js';
+import { makeHead, bodyGeo, hullGeo, NECK } from './tort.js';
 import { hillGeo, fuse, block, half, thinFlower, lightShade, mark, shopGeo, homeGeo, nameGeo, postGeo, bigSign, padStone } from './art.js';
 import { makeLake } from './lake.js'; import { FISHPRIZE } from './fish.js';
 import { makeFarm } from './farm.js'; import { boardGeo } from './nestart.js'; import { standGeo, rugGeo, rugMat } from './fashionart.js';
@@ -18,8 +19,8 @@ const STAFF = {
   dress: ['cat', { h: 'beret', hc: 0, n: 'tie', nc: 0 }, ['어서 와! 새 옷이 가득 들어왔어.', '거울 앞에서 빙글 돌아 봐!', '오늘 날씨엔 어떤 옷이 어울릴까?', '안 사도 괜찮아. 마음껏 입어 봐!']],
   deco: ['hamster', { h: 'straw', hc: 3 }, ['마당에 무엇을 놓을까?', '꽃 한 송이만 놓아도 기분이 달라져.', '새 물건은 마을 등급이 오르면 들어와!', '나는 울타리 고르는 게 제일 재밌어.']],
   post: ['duck', { n: 'scarf', nc: 0 }, ['편지 왔어요, 편지!', '친구들이 네 답장을 기다려.', '부탁을 들어주면 선물이 와!', '오늘도 편지가 한 가방이야.']],
-  dex: ['hedgehog', { n: 'tie', nc: 4 }, ['마을 박물관에 온 걸 환영해!', '방울을 탔던 물고기들이 큰 수조에 놀러 와 있어.', '공룡 뼈를 맞춰 볼래? 아주 커다래!', '손님들이 너를 기다리고 있어!']],
-  lake: ['turtle', { h: 'straw', hc: 1 }, ['천천히, 노란 띠에 닿을 때까지 불면 돼.', '밤에만 나오는 물고기도 있단다.', '큰 물고기는 방울을 여러 겹 불어야 해.', '물고기들은 하늘 구경을 아주 좋아한단다.', '방울 대회에 나가 볼래? 안내판을 눌러 봐!']],
+  dex: ['hedgehog', { n: 'tie', nc: 4 }, ['거북 박물관에 온 걸 환영해!', '방울을 탔던 물고기들이 큰 수조에 놀러 와 있어.', '공룡 뼈를 맞춰 볼래? 아주 커다래!', '손님들이 너를 기다리고 있어!']],
+  lake: ['turtle', { h: 'straw', hc: 1 }, ['천천히, 노란 띠에 닿을 때까지 불면 돼.', '밤에만 나오는 물고기도 있단다.', '큰 물고기는 방울을 여러 겹 불어야 해.', '물고기들은 하늘 구경을 아주 좋아한단다.', '방울 대회에 나가 볼래? 안내판을 눌러 봐!', '저 커다란 박물관 말이지, 사실은 우리 할아버지란다!']],
   farm: ['squirrel', { h: 'straw', hc: 0 }, ['씨앗을 심고 물을 주면 쑥쑥 자라!', '게임을 꺼도 채소는 계속 자라.', '다 자라면 반짝반짝 빛이 나.', '친구가 좋아하는 채소를 선물해 봐!']],
   fair: ['puppy', { h: 'party', hc: 2 }, ['놀이동산에 온 걸 환영해!', '관람차에 타면 온 마을이 보여!', '인형 뽑기, 자신 있어?', '오늘은 무슨 놀이부터 할까?']],
   shop: ['fox', { h: 'beret', hc: 3, n: 'scarf', nc: 2 }, ['반짝반짝 새 물건이 왔어요!', '오늘의 물건은 별을 조금만 받아요!', '사기 전에 꼭 해 보고 골라요.', '내일은 또 다른 물건이 와요.']],
@@ -27,7 +28,7 @@ const STAFF = {
   fash: ['sheep', { h: 'flower', hc: 0, n: 'tie', nc: 2 }, ['패션쇼를 보러 왔니?', '심사위원의 바람을 잘 들어 봐!', '네 사진이 잡지 표지가 된대!', '빌려 입는 옷은 공짜야. 마음껏 골라 봐!']],
   plaza: ['seal', { h: 'party', hc: 1, n: 'tie', nc: 2 }, ['모험을 떠날 준비 됐니?', '커다란 조형물마다 모험이 숨어 있어!', '별 셋을 다 모으면 최고야!', '모험을 끝내면 기념품을 받을 수 있어.']],
 };
-export const NAMES = { yard: '우리 집', dress: '옷 가게', deco: '꾸미기 가게', post: '우체국', dex: '마을 박물관', lake: '방울 호수', farm: '텃밭', fair: '놀이동산', plaza: '모험 광장', homes: '친구네 골목', picnic: '소풍 숲', camp: '별빛 야영장', shop: '반짝 가게', stage: '선물 극장', fest: '계절 광장', fash: '패션쇼 무대', nest: '친구 부탁판' };
+export const NAMES = { yard: '우리 집', dress: '옷 가게', deco: '꾸미기 가게', post: '우체국', dex: '거북 박물관', lake: '방울 호수', farm: '텃밭', fair: '놀이동산', plaza: '모험 광장', homes: '친구네 골목', picnic: '소풍 숲', camp: '별빛 야영장', shop: '반짝 가게', stage: '선물 극장', fest: '계절 광장', fash: '패션쇼 무대', nest: '친구 부탁판' };
 
 export function makeTown(c) {
   const { S, $, hero, hint, sfx, burst, icon, modal, input, turn, goto, jump, addAnimal, drawAnimal, bubble, putTag, project } = c;
@@ -63,10 +64,10 @@ export function makeTown(c) {
 
   /* ---------- 시작 ---------- */
   function start(wood) {
-    live = true; hard = []; spots = []; staff = []; tags = []; own = []; walk = null; zone = ''; act = null; pic = null; worn = 0; w = 0; woods = wood.trees.flat(); const W0 = c.world(), S1 = 1.35;
+    live = true; hard = []; spots = []; staff = []; old = null; tags = []; own = []; walk = null; zone = ''; act = null; pic = null; worn = 0; w = 0; woods = wood.trees.flat(); const W0 = c.world(), S1 = 1.35;
     hard.push(...wood.trees.flat().map(p => ({ x: p.x, z: p.z, r: .5 * p.s })), ...wood.props[0].map(p => ({ x: p.x, z: p.z, r: .55 })));
     // 가게 넷
-    for (const [k, [x, z]] of ['dress', 'post', 'deco', 'dex'].map(k => [k, at[k]])) { const m = block([[shopGeo(k), x, z, 0, S1]], .16); W0.add(m); for (const [a, b, r] of k === 'dex' ? [[-1.4, -.3, 1.6], [1.4, -.3, 1.6], [0, -.3, 1.8], [-1.95, 1.7, .4], [-.9, 1.7, .4], [.9, 1.7, .4], [1.95, 1.7, .4], [1.9, 2.72, .6]] : [[-1, -.3, 1.35], [1, -.3, 1.35], [0, -.3, 1.5], [-1.35, 2.55, .42], [1.35, 2.55, .42]]) hard.push({ x: x + a, z: z + b, r }); spots.push({ id: k, x, z: z + 3.1, r: 2.1, y: 2.5, m, tx: x, tz: z, h: 3.4, label: { dress: '옷 보기', deco: '꾸미기 물건 보기', post: '편지 보기', dex: '들어가기' }[k], icon: { dress: 'dress', deco: 'house', post: 'mail', dex: 'door' }[k], name: NAMES[k], run: () => { sfx.knock(2); k === 'dex' ? c.museum() : c.openSheet({ dress: 'closet', deco: 'deco', post: 'mail' }[k]); } }); }
+    for (const [k, [x, z]] of ['dress', 'post', 'deco', 'dex'].map(k => [k, at[k]])) { const m = block([[shopGeo(k), x, z, 0, S1]], .16); W0.add(m); if (k === 'dex') gramps(x, z, S1); for (const [a, b, r] of k === 'dex' ? [[-1.4, -.3, 1.6], [1.4, -.3, 1.6], [0, -.3, 1.8], [-2.2, 1.7, .6], [-1.05, 1.9, .5], [1.05, 1.9, .5], [2, 1.7, .6], [2.9, 1, .85], [3.5, 1.5, .7]] : [[-1, -.3, 1.35], [1, -.3, 1.35], [0, -.3, 1.5], [-1.35, 2.55, .42], [1.35, 2.55, .42]]) hard.push({ x: x + a, z: z + b, r }); spots.push({ id: k, x, z: z + 3.1, r: 2.1, y: 2.5, m, tx: x, tz: z, h: 3.4, label: { dress: '옷 보기', deco: '꾸미기 물건 보기', post: '편지 보기', dex: '들어가기' }[k], icon: { dress: 'dress', deco: 'house', post: 'mail', dex: 'door' }[k], name: NAMES[k], run: () => { sfx.knock(2); k === 'dex' ? c.museum() : c.openSheet({ dress: 'closet', deco: 'deco', post: 'mail' }[k]); } }); }
     // 패션쇼 야외 무대
     { const [x, z] = at.fash, m = block([[standGeo(), x, z, 0, 1]], .14), rug = new THREE.Mesh(rugGeo(), rugMat()); rug.position.set(x, 0, z); rug.receiveShadow = true; W0.add(m, rug); for (const q of [-2.4, -1.2, 0, 1.2, 2.4]) hard.push({ x: x + q, z: z - 2.3, r: 1.15 }); for (const s of [1, -1]) for (const q of [-.1, 1.5]) hard.push({ x: x + s * 2.5, z: z + q, r: .42 }); spots.push({ id: 'fash', x, z: z + 1.6, r: 2.4, y: 3, m, tx: x, tz: z - 2, h: 4.4, label: '패션쇼 하기', icon: 'dress', name: NAMES.fash, run: () => { sfx.friend(3); c.fashion(); } }); }
     // 친구 방 꾸며 주기 부탁판
@@ -79,7 +80,7 @@ export function makeTown(c) {
     const stone = padStone(); own.push(stone); const P1 = [], P2 = [], P3 = [], seen = (x, z) => abs(x - at.stage[0]) < 6 && z > at.stage[1]; ctx.front.length = 0; ridesAt().forEach(([x, z, id, g, s, a], i) => { const m = decoMesh(g), P = seen(x, z) ? P3 : i % 2 ? P1 : P2; P.push([stone, x, z, a, 1.02]); P.push([m.geometry, x, z, a, s, .14]); hard.push({ x, z, r: 1.55 }); spots.push({ id, x: x - sin(a * 2) * 1.2, z: z < at.plaza[1] - 4 ? z + 2 : z + (at.plaza[1] > z ? 1.4 : -1.6), r: 2, y: 3, tx: x, tz: z, h: 2.6, name: c.ADV[id].name, raw: 1, label: '모험 하기', icon: 'star', run: () => { c.adv(id); } }); });
     for (const P of [P1, P2, P3]) if (P.length) { const m = block(P); W0.add(m); if (P === P3) ctx.front.push(m); } { const [x, z] = [at.plaza[0] - 3.6, at.plaza[1] - 5]; const sg = block([[bigSign(), x, z, .25, 1.1]]); W0.add(sg); if (seen(x, z)) ctx.front.push(sg); hard.push({ x: x - 1, z, r: .5 }, { x: x + 1, z, r: .5 }, { x, z, r: .5 }); spots.push({ id: 'signs', x, z: z + 1.5, r: 1.8, y: 2.8, tx: x, tz: z, h: 1.6, name: tr('모험 안내판'), raw: 1, label: '모든 모험 보기', icon: 'star', run: () => { c.openSheet('map'); } }); }
     // 갈림길 표지판
-    const arms = { 0: [['star', 1, '#ff9fc0'], ['paw', -1, '#a9c6f5']], 2: [['crop', 1, '#9bdc8f'], ['star', -1, '#ffd98a']], 4: [['star', 1, '#ff9fc0'], ['map', -1, '#ffd98a']], 6: [['fish', -1, '#8fd0f5'], ['map', 1, '#ffd98a']] }; for (const k in arms) { const [x0, z] = p8(+k, Q - 2.3), x = x0 + (k === '2' ? .7 : 0), o = k % 4 ? 2.6 : 0; W0.add(block([[postGeo(arms[k]), x + (o ? 0 : 2.6), z - o * 1.1, 0, 1]])); hard.push({ x: x + (o ? 0 : 2.6), z: z - o * 1.1, r: .3 }); }
+    const arms = { 0: [['star', 1, '#ff9fc0'], ['paw', -1, '#a9c6f5']], 2: [['crop', 1, '#9bdc8f'], ['star', -1, '#ffd98a']], 4: [['star', 1, '#ff9fc0'], ['map', -1, '#ffd98a']], 6: [['fish', -1, '#8fd0f5'], ['map', 1, '#ffd98a']] }; for (const k in arms) { const [x0, z] = p8(+k, Q - 2.3), x = x0 + (k === '2' ? .7 : 0), o = k === '2' ? -2.7 : k % 4 ? 2.6 : 0; W0.add(block([[postGeo(arms[k]), x + (o ? 0 : 2.6), z - o * 1.1, 0, 1]])); hard.push({ x: x + (o ? 0 : 2.6), z: z - o * 1.1, r: .3 }); }
     // 길가의 등불과 쉼터
     const lamps = [], lamp = decoMesh('lamp').geometry; for (let k = 0; k < 16; k++) { const a = k + .5, [x, z] = p8(a / 2, Q + (k % 2 ? 2 : -2)); lamps.push({ x, z, s: 1.1, a: 0 }); hard.push({ x, z, r: .22 }); } ctx.lamps = lamps; c.scatter(lamp, MAT.soft, lamps, true);
     { const [u, v] = at.camp, d = k => decoMesh(k).geometry; W0.add(block([[d('tent'), u - .6, v - 1.4, .25, 1.55], [d('mushroom'), u + 1.9, v + .4, 0, 1], [d('mushroom'), u - 1.9, v + 1.3, 1, .9], [d('lamp'), u + 2.6, v - 1.6, 0, 1.1]])); hard.push({ x: u - .6, z: v - 1.4, r: 1.6 }, { x: u + 1.9, z: v + .4, r: .4 }); }
@@ -96,6 +97,19 @@ export function makeTown(c) {
   function stop() { if (!live) return; fly.ground(); back = w > .5 ? fair.ride ? { x: fair.ride.back[0], z: fair.ride.back[1], a: 0 } : { x: hero.x, z: hero.z, a: hero.a } : null; live = false; for (const m of mods) m.stop?.(); $('act').hidden = $('mini').hidden = $('bTodo').hidden = true; document.body.classList.remove('stroll', 'fishing', 'title', 'acting', 'town'); own.forEach(g => g.dispose()); own = []; }
   function knock(i, k, x, z) { sfx.knock(); setTimeout(() => sfx.knock(2), 220); if (!k) return hint(tr('빈집이에요. 모험에서 새 친구를 만나면 이사 와요!'), 4); const a = c.homeA().find(q => q.kind === k); todo.did('talk'); if (a && mate.isMate(a)) { a.face = 2; a.say = 3; jump(a); a.tag.textContent = tr('여기 우리 집이에요!'); a.tag.classList.add('talk'); sfx.friend(4); } else if (a) { a.x = x; a.z = z; a.tx = x; a.tz = z + .6; a.wait = 5; jump(a); a.say = 5; a.tag.textContent = tr(pick(['똑똑! 누구세요? 아, 너구나!', '놀러 와 줘서 고마워!', '마침 심심했는데 잘 왔어!'])); a.tag.classList.add('talk'); burst(x, 1.6, z, 10, 'heart', ['#ff6f91', '#ffb3c6'], 2.8, .18); sfx.friend(4); } setTimeout(() => { if (live && !busy() && $('modal').hidden && c.sheet() === null) c.nest.door(k); }, 620); }
 
+  /* ---------- 거북 할아버지: 자다가 가까이 가면 눈을 뜨고 바라본다 ---------- */
+  let old = null;
+  const OLDSAY = ['허허, 어서 오렴. 내 등딱지 안이 박물관이란다.', '드르렁… 응? 안 잤단다!', '나는 삼백 살이란다. 그래도 아직 튼튼하지!', '등 위의 꽃밭은 바람이 심어 주었단다.', '네가 만난 친구들 덕분에 옛일이 새록새록 떠오르는구나.'];
+  function gramps(x, z, S1) {
+    c.world().add(block([[bodyGeo(), x, z, 0, S1], [hullGeo(), x, z, 0, S1]], .16, MAT.hide)); const h = makeHead(MAT.hide), [a, b, d, r, s] = NECK; h.g.position.set(x + a * S1, b * S1, z + d * S1); h.g.rotation.y = r; h.g.scale.setScalar(S1 * s); c.world().add(h.g);
+    const tag = bubble(''); tag.classList.add('talk'); old = { h, tag, x: x + (a + sin(r) * s) * S1, z: z + (d + cos(r) * s) * S1, r, say: 0, nod: 0, line: -1, met: 0, pop: 0, t: 0 };
+  }
+  function oldTalk() { const q = old; q.line = (q.line + 1) % OLDSAY.length; q.say = 4.6; q.nod = 1; q.tag.textContent = tr(OLDSAY[q.line]); q.h.say(2.2); sfx.friend(-7); }
+  function stepOld(dt, t, open, b) {
+    const q = old, d = hypot(q.x - hero.x, q.z - hero.z); q.h.g.visible = d < 46; if (!q.h.g.visible) { q.tag.hidden = true; return; } const up = q.say > 0 || d < 6.4 && !fly.up; q.say = max(0, q.say - dt); q.nod = max(0, q.nod - dt * 1.6); if (up !== q.up) { q.up = up; if (up && q.h.puff > .3 && d < 9) { sfx.pop(); burst(q.x, 2.1, q.z + .6, 7, 'puff', ['#ffffff', '#dff4ff'], 1.6, .14); } }
+    let look = atan2(hero.x - q.x, hero.z - q.z) - q.r; look = atan2(sin(look), cos(look)); q.h.step(dt, t, up, clamp(look, -.75, .75), sin(q.nod * PI * 2) * q.nod);
+    if (up && d < 3.6 && open && !b && !walk && !q.met && performance.now() > named) { q.met = 1; oldTalk(); } if (d > 9) q.met = 0; const Y = 3.35; putTag(q.tag, q.x, Y, q.z, q.say > 0 && open && !fly.up); if (!q.tag.hidden) keepIn(q.tag, q.x, q.z, Y - 1.95);
+  }
   /* ---------- 걸어가기: 길을 따라 가장 짧게 ---------- */
   function route(x, z) {
     const N = [], id = []; samp.forEach((P, r) => { id[r] = P.map(p => (N.push({ p, e: [], d: 1e9, from: -1 }), N.length - 1)); id[r].forEach((n, i) => { if (i) { const m = id[r][i - 1], d = hypot(N[n].p[0] - N[m].p[0], N[n].p[1] - N[m].p[1]); N[n].e.push([m, d]); N[m].e.push([n, d]); } }); });
@@ -137,6 +151,7 @@ export function makeTown(c) {
     if (walk) { const s = hypot(hero.x - (walk.px ?? 1e9), hero.z - (walk.pz ?? 1e9)); stuck = s < .02 ? stuck + dt : 0; walk.px = hero.x; walk.pz = hero.z; if (stuck > .25) { if (walk.soft) { walk = null; stuck = 0; } else walk.ghost = 1; } if (walk) { const d = hypot(walk.L[0][0] - hero.x, walk.L[0][1] - hero.z), k = walk.L.length; if (walk.bk !== k || d < walk.bd - .05) { walk.bk = k; walk.bd = d; walk.bt = 0; } else if ((walk.bt += dt) > (walk.ghost ? 5 : 1.3) || stuck > 1.5) { if (walk.soft || walk.ghost) walk = null; else { walk.ghost = 1; walk.bt = 0; } stuck = 0; } } }
     if ((farT -= dt) < 0) { farT = .25; const e = c.cam.position; for (const q of far) { const on = hypot(q.x - e.x, q.z - e.z, e.y) - q.r * .7 < q.lim * (SCR.h > SCR.w ? 1.35 : 1); if (on !== q.on) { q.on = on; q.f(on); } } }
     for (const m of mods) m.step(dt, t, open);
+    if (old) stepOld(dt, t, open, b);
     for (const a of staff) { const d = hypot(a.x - hero.x, a.z - hero.z); a.m.visible = d < 42 && !c.solo() && !((snow.busy || kite.busy || fire.busy || leaf.busy) && a.job === 'fest'); if (!a.m.visible) { a.tag.hidden = true; continue; } if (d < 5) turn(a, atan2(hero.x - a.x, hero.z - a.z), dt * 5); else turn(a, a.face, dt * 2); if (d < 3.3 && open && !b && !walk && !a.met && performance.now() > named) { a.met = 1; a.say = 4.2; a.line = (a.line + 1) % a.L.length; a.tag.textContent = tr(a.L[a.line]); jump(a); sfx.friend(3); todo.did('talk'); } if (d > 9) a.met = 0; a.say = max(0, a.say - dt); a.moving = false; drawAnimal(a, dt); putTag(a.tag, a.x, 1.95, a.z, a.say > 0 && open && !(fly.up && project(a.x, 1.95, a.z)[1] > SCR.h - 104)); if (!a.tag.hidden) keepIn(a.tag, a.x, a.z); }
     // 가까운 곳의 이름표와 단추
     let best = null; const L1 = []; if (open && !b) for (const s of spots) { const d = hypot(s.x - hero.x, s.z - hero.z); s.d = d; if (d < s.r && (!best || d < best.d)) best = s; if (d < 9 && s.id !== 'lake' && project(s.tx, s.h * 1.18 + .4, s.tz)[1] > (SCR.h > SCR.w ? 190 : 122)) L1.push(s); } L1.sort((p, q) => p.d - q.d); const show = new Set(w > .2 && !best ? L1.slice(0, 3) : []); for (const s of spots) { if (s.on || show.has(s)) { s.on = show.has(s); putTag(s.tag, s.tx, s.h * 1.18 + .4, s.tz, s.on); } }
@@ -154,6 +169,7 @@ export function makeTown(c) {
   // 톡 누르기: 가까우면 바로, 멀면 걸어가서 한다
   function tap(e) {
     if (!live) return false; for (const m of mods) if (m.tap?.(e)) return true; const y = c.ray(e), hit = s => { const o = y.origin, d = y.direction, px = s.tx - o.x, py = s.h * .5 - o.y, pz = s.tz - o.z, k = px * d.x + py * d.y + pz * d.z; return hypot(px - d.x * k, py - d.y * k, pz - d.z * k) < (s.hit || s.h * .55) ? k : 1e9; };
+    if (old?.h.g.visible && hypot(old.x - hero.x, old.z - hero.z) < 14 && hit({ tx: old.x, tz: old.z, h: 3.8, hit: 1 }) < 1e9) { oldTalk(); burst(old.x, 2.9, old.z, 6, 'heart', ['#ff6f91', '#ffb3c6'], 2.4, .17); return true; }
     for (const a of staff) if (a.m.visible && hit({ tx: a.x, tz: a.z, h: 1.7 }) < 1e9) { jump(a); a.say = 4.2; a.line = (a.line + 1) % a.L.length; a.tag.textContent = tr(a.L[a.line]); sfx.friend(3); burst(a.x, 1.6, a.z, 5, 'heart', ['#ff6f91', '#ffb3c6'], 2.4, .17); return true; }
     let b = null, bk = 1e9; for (const s of spots) { const k = hit(s); if (k < bk) { bk = k; b = s; } } if (b) { sfx.pop(); if (!fly.up && hypot(b.x - hero.x, b.z - hero.z) < b.r + .4) b.run(); else goTo(b.x, b.z, b.run, PI); return true; }
     return false;

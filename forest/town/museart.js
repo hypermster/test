@@ -1,10 +1,11 @@
-// 마을 박물관의 모양: 네 전시실(수족관, 로비, 곤충 온실, 보물 방)과 큰 수조, 조각조각 맞추는 공룡 뼈
+// 거북 할아버지 박물관의 속: 등딱지 안에 난 네 전시실(수족관, 로비, 곤충 온실, 보물 방)과 큰 수조, 조각조각 맞추는 공룡 뼈
 import { Clay, SHAPES, MAT, TREES, THREE, many, own, mix, clamp } from '../adv/kit.js';
 import { finely, DECOS } from '../models.js';
 import { soft } from '../shop/indoor.js';
 import { up, dn } from '../shop/base.js';
 import { PLANT, CORAL } from '../adv/reef.js';
 import { skyMats, blob, halo } from '../rooms.js';
+import { roofGeo } from './tort.js';
 const { sin: S, cos: C, PI, min, max, abs } = Math, X = PI / 2, TAU = PI * 2, GOLD = '#ffd24a', GOLD2 = '#eab040', INK = '#3a2a33', WHITE = '#fffaf2', WOOD = '#c98f5e', WOOD2 = '#a8703f';
 const R = s => () => (s = s * 16807 % 2147483647) / 2147483647, ring = (n, f, o = 0) => { for (let k = 0; k < n; k++) f(k / n * TAU + o, k); };
 
@@ -12,7 +13,7 @@ const R = s => () => (s = s * 16807 % 2147483647) / 2147483647, ring = (n, f, o 
 export const HW = 14, H = 6.4, B = -4.2, F = 3.5, LO = -21, HI = 35;
 export const HALLS = [{ k: 'fish', name: '수족관', x: -14, col: '#3f8fd0' }, { k: 'hall', name: '로비', x: 0, col: '#e8963f' }, { k: 'bug', name: '곤충 온실', x: 14, col: '#4fae62' }, { k: 'gem', name: '보물 방', x: 28, col: '#9a6fd0' }];
 export const hallAt = x => clamp(Math.floor((x - LO) / HW), 0, 3);
-export const TANK = { x0: -20.3, x1: -7.7, y0: .7, y1: 5.35, z0: B + .12, z1: -1.95 }, DINO = [.55, .42, -2.25], DOOR = [-5.35, B + .06], DESK = [5.35, -2.1], CRATE = [-3.75, -.55], POOL = [18.7, 1.35, 1.55], TREE = [11.4, -2.35];
+export const TANK = { x0: -20.3, x1: -7.7, y0: .7, y1: 5.35, z0: B + .12, z1: -1.95 }, DINO = [.55, .42, -2.25], DOOR = [-5.35, B + .06], PEEP = [-2.75, 3.98], DESK = [5.35, -2.1], CRATE = [-3.75, -.55], POOL = [18.7, 1.35, 1.55], TREE = [11.4, -2.35];
 export const CASES = Array.from({ length: 6 }, (_, i) => [28 + (i - 2.5) * 2.24, B + .55]), SETC = ['#7cc668', '#5fb8ea', '#e0a45a', '#ff8fb0', '#8f86f0', '#ffb04d'];
 export const slotAt = (set, n) => [CASES[set][0] + (n % 2 ? .47 : -.47), n < 2 ? 2.42 : 1.3, CASES[set][1] + .2], plushAt = i => [28 + (i - 5.5) * 1.1, 3.98, B + .48];
 // 걸어 다닐 수 없는 자리 [가운데 x, z, 반너비, 반깊이]
@@ -22,7 +23,7 @@ export const WALLS = [[-14, -3, 6.4, 1.35], [.55, -2.35, 3.25, 1.35], [5.35, -2.
 const dot = (g, x, y, r, q = r) => { g.beginPath(); g.ellipse(x, y, r, q, 0, 0, 7); g.fill(); };
 export const TILE = {
   wfish: [2.6, (g, n) => { g.fillStyle = '#3a7fc0'; g.fillRect(0, 0, n, n); g.lineWidth = 5; for (let y = -1; y < 6; y++) for (let x = -1; x < 5; x++) { const r = n / 8, u = (x + (y % 2 ? .5 : 0)) * n / 4 + r, v = y * n / 6 + r; g.fillStyle = (x + y) % 2 ? '#4189ca' : '#4791d1'; g.beginPath(); g.arc(u, v, r, 0, PI); g.fill(); g.strokeStyle = '#6fb0e6'; g.stroke(); } }],
-  whall: [2.4, (g, n) => { g.fillStyle = '#84cbbd'; g.fillRect(0, 0, n, n); g.fillStyle = '#78c0b2'; for (const x of [0, n / 2]) g.fillRect(x, 0, n / 4, n); g.fillStyle = '#9ddccd'; for (const [x, y] of [[.125, .25], [.625, .75]]) { const u = x * n, v = y * n; dot(g, u, v + 10, 21, 17); for (const [a, b] of [[-23, -8], [-9, -23], [9, -23], [23, -8]]) dot(g, u + a, v + b, 7.5, 9); } g.fillStyle = '#c4f0e4'; for (const x of [.375, .875]) for (const y of [0, .5, 1]) dot(g, x * n, y * n, 6); }],
+  whall: [2.6, (g, n) => { g.fillStyle = '#c9a877'; g.fillRect(0, 0, n, n); const hex = (x, y, q, c) => { g.fillStyle = c; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + X; g[k ? 'lineTo' : 'moveTo']((x + C(a) * q * .2887) * n, (y + S(a) * q * .3333) * n); } g.closePath(); g.fill(); }; for (const [x, y, t] of [[.25, 0, 0], [.75, 0, 1], [.25, 1, 0], [.75, 1, 1], [0, .5, 2], [1, .5, 2], [.5, .5, 1]]) { const c = ['#f0d9ae', '#dfe2b4', '#f0cfa8'][t]; hex(x, y, .95, dn(c, .93)); hex(x, y, .8, c); hex(x, y, .46, up(c, .2)); } }],
   wgem: [2, (g, n) => { g.fillStyle = '#7d5bb0'; g.fillRect(0, 0, n, n); const d = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * .72, y); g.lineTo(x, y + r); g.lineTo(x - r * .72, y); g.fill(); }; for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1], [.5, .5]]) { d(x * n, y * n, n * .4, '#8a68bd'); d(x * n, y * n, n * .3, '#7552a8'); d(x * n, y * n, 13, '#ffd97a'); } }],
   ffish: [2.8, (g, n) => { g.fillStyle = '#4f98d0'; g.fillRect(0, 0, n, n); const q = n / 4; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#5aa4da' : ['#4690c9', '#4a95ce', '#4f9ad2'][(i * 3 + j) % 3]; g.beginPath(); g.roundRect(i * q + 3, j * q + 3, q - 6, q - 6, 12); g.fill(); } g.fillStyle = '#a5dbf5'; for (const [x, y] of [[1.5, .5], [3.5, 2.5]]) { dot(g, x * q, y * q, 17, 11); g.beginPath(); g.moveTo(x * q + 14, y * q); g.lineTo(x * q + 31, y * q - 12); g.lineTo(x * q + 31, y * q + 12); g.fill(); } }],
   fhall: [2.6, (g, n) => { g.fillStyle = '#fff4e2'; g.fillRect(0, 0, n, n); const d = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.fill(); }; for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) d(x * n, y * n, n / 2 - 5, '#f6d3a4'); d(n / 2, n / 2, n / 2 - 5, '#fff9ee'); for (const [x, y] of [[.5, 0], [.5, 1], [0, .5], [1, .5]]) d(x * n, y * n, 30, '#e0a060'); }],
@@ -101,13 +102,16 @@ export function build(c, day) {
 
   /* 뼈대: 칸막이와 기둥, 바닥판, 앞마당 */
   clay(g, 'shell', b => {
-    const pillar = (x, z, h = H) => { b.add('cyl', WHITE, [x, h / 2, z], [.27, h, .27]).add('ring', GOLD, [x, .52, z], [.29, .29, .3], [X, 0, 0]).add('ring', GOLD, [x, h - .52, z], [.29, .29, .3], [X, 0, 0]).add(soft(.82, .34, .82, .09), '#fff2df', [x, .17, z]).add(soft(.86, .34, .86, .09), '#fff2df', [x, h - .1, z]); ring(8, a => b.add('tube', '#f3e2cb', [x + C(a) * .255, h / 2, z + S(a) * .255], [.035, h - 1.2, .035])); };
-    for (const x of [-7, 7, 21]) { b.add(soft(.3, H + .02, 2.1, .1), '#fff6ea', [x, H / 2, B + 1.05]).add(soft(.4, .2, 2.14, .07), GOLD, [x, .1, B + 1.06]).add(soft(.42, .22, 2.2, .08), '#fff2df', [x, H + .02, B + 1.08]); pillar(x, B + 2.25); }
+    /* 기둥 대신 등딱지를 받치는 둥근 갈비뼈. 위로 갈수록 안으로 휜다 */
+    const rib = x => { const z = B + 2.2; b.limb('#fff3dc', [[x, .1, z + .1, .4, .34], [x, H * .3, z + .16, .27, .24], [x, H * .68, z - .02, .25, .23], [x, H + .05, z - .85, .36, .3]], 26, 16); for (const [y, u, q] of [[.62, .13, .38], [2.5, .15, .285], [4.4, 0, .27]]) b.add('ring', '#ecc98e', [x, y, z + u], [q, q, .42], [X, 0, 0]); b.add('ball', '#e0a868', [x, .1, z + .1], [.52, .2, .5]); };
+    for (const x of [-7, 7, 21]) { b.add(soft(.3, H + .02, 2.1, .1), '#fff6ea', [x, H / 2, B + 1.05]).add(soft(.4, .2, 2.14, .07), '#e0a868', [x, .1, B + 1.06]); rib(x); }
     for (const [x, s] of [[LO, -1], [HI, 1]]) b.add(soft(.36, H + .1, F - B + .2, .12), '#fbe3c6', [x + s * .17, H / 2, (F + B) / 2]).add(soft(.46, .2, F - B + .3, .08), WHITE, [x + s * .17, H + .1, (F + B) / 2]);
-    b.add(soft(HI - LO + .8, .5, F - B + .7, .14), '#ecc9a4', [(LO + HI) / 2, -.262, (F + B) / 2]).add(soft(HI - LO + .82, .14, .2, .06), WHITE, [(LO + HI) / 2, -.06, F + .26]); for (let k = 0; k < 28; k++) b.add('mini', k % 2 ? GOLD : '#ffffff', [LO + 1 + k * 2, -.3, F + .37], [.13, .13, .06]);
+    b.add(soft(HI - LO + .8, .5, F - B + .7, .14), '#ecc9a4', [(LO + HI) / 2, -.262, (F + B) / 2]).add(soft(HI - LO + .82, .14, .2, .06), WHITE, [(LO + HI) / 2, -.06, F + .26]);
     for (const x of [LO + HW, LO + HW * 2, LO + HW * 3]) b.add(soft(.1, .05, F - B - 2.4, .02), GOLD, [x, .015, (F + B) / 2 + 1.2]);
-    b.add(soft(HI - LO + 1, .34, .7, .1), WHITE, [(LO + HI) / 2, H + .18, B - .1]).add(soft(HI - LO + 1.1, .14, .84, .06), GOLD, [(LO + HI) / 2, H + .4, B - .1]);
+    b.add(soft(HI - LO + 1, .34, .7, .1), '#fff3dc', [(LO + HI) / 2, H + .18, B - .1]);
   }, undefined, false);
+  /* 등딱지 테두리: 앞바닥 끝과 지붕 아래에 동글동글 */
+  clay(g, 'scute', b => { for (let k = 0; k < 58; k++) { const x = LO - .15 + k * .986, c = ['#e6b170', '#d99b5c', '#cfa964'][k % 3]; b.add('mid', c, [x, -.3, F + .3], [.56, .27, .2]).add('mid', c, [x, H + .5, B - .05], [.56, .25, .34]); } }, MAT.hide, false);
   roofs(c, g, clay);
   const lc = document.createElement('canvas'), lg = lc.getContext('2d'), r2 = R(33); lc.width = lc.height = 256; lg.fillStyle = '#a3d97c'; lg.fillRect(0, 0, 256, 256); for (let i = 0; i < 90; i++) { lg.fillStyle = i % 2 ? '#98d070' : '#afe08a'; lg.globalAlpha = .5; dot(lg, 30 + r2() * 196, 26 + r2() * 204, 6 + r2() * 20, 4 + r2() * 11); } const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace; lt.wrapS = lt.wrapT = THREE.RepeatWrapping; lt.repeat.set(20, 11); const lawn = own(new THREE.Mesh(new THREE.PlaneGeometry(160, 84), new THREE.MeshLambertMaterial({ map: lt }))); lawn.rotation.x = -X; lawn.position.set(7, -.5, -12); lawn.receiveShadow = true; g.add(lawn);
   const wood = {}; for (let i = 0; i < 46; i++) { const x = LO - 8 + (HI - LO + 16) * (i % 23 + .5) / 23 + r2() * 1.6 - .8, back = i < 23; (wood[['cherry', 'green', 'bloom', 'green'][i * 7 % 4]] ??= []).push({ x, y: -.5, z: back ? B - 4.6 - r2() * 1.4 : B - 8.6 - r2() * 3, a: r2() * 6, s: (back ? 1 : 1.35) + r2() * .4 }); } for (const [x, z, s] of [[LO - 4.4, .4, 1.1], [LO - 7.6, -2, 1.4], [HI + 4.4, .4, 1.1], [HI + 7.6, -2, 1.4]]) (wood.cherry ??= []).push({ x, y: -.5, z, a: z, s }); for (const t in wood) many({ g }, c.G3('t' + t, () => TREES[t]().build()), MAT.sway, wood[t], false);
@@ -118,11 +122,13 @@ export function build(c, day) {
 // 지붕마다 무엇이 있는 방인지 큰 조각이 말해 준다: 고래 꼬리, 공룡 발바닥, 유리 돔, 큰 보석
 function roofs(c, g, clay) {
   clay(g, 'roof', b => {
-    const z = B - .55, y = H + .45; for (const [x, col] of [[-14, '#4f98d8'], [0, '#ff9f6a'], [28, '#9b7ad6']]) { b.add(soft(12.8, .3, 2.6, .1), dn(col, .8), [x, y + .72, z - .62], [.95, 0, 0]); for (let j = 0; j < 4; j++) for (let k = 0; k < 20 + j % 2; k++) b.add('mid', [col, up(col, .12), up(col, .24)][(k * 2 + j) % 3], [x - 6.2 + (k + (j % 2 ? 0 : .5)) * .62, y + .16 + j * .47, z + .18 - j * .34], [.33, .36, .1], [-.62, 0, 0]); b.add('tube', up(col, .35), [x, y + 1.92, z - 1.3], [.17, 12.9, .17], [0, 0, X]); for (const e of [1, -1]) b.add('mid', GOLD, [x + e * 6.45, y + 1.92, z - 1.3], .26); }
-    b.add('disc', '#ffffff', [0, y + .7, z + .75], [1.72, .3, 1.72], [X - .16, 0, 0]).add('ring', GOLD, [0, y + .7, z + .92], [1.6, 1.6, .7], [-.16, 0, 0]).add('ball', '#ff8f5a', [0, y + .42, z + .98], [.62, .5, .16], [-.16, 0, 0]); for (const [u, v, q] of [[-.78, .95, .24], [-.28, 1.38, .27], [.28, 1.38, .27], [.78, .95, .24]]) b.add('ball', '#ff8f5a', [u, y + v, z + .93 - v * .02], [q, q * 1.15, .15], [-.16, 0, -u * .3]);
+    const z = B - .55, y = H + .45;
+    b.add('disc', '#ffffff', [0, y + .7, z + .75], [1.72, .3, 1.72], [X - .16, 0, 0]).add('ring', GOLD, [0, y + .7, z + .92], [1.6, 1.6, .7], [-.16, 0, 0]); /* 할아버지 표시: 동그란 안경과 콧수염 */ for (const e of [1, -1]) b.add('ring', '#e08a2c', [e * .5, y + .98, z + .93], [.42, .42, .5], [-.16, 0, 0]).add('ball', INK, [e * .5, y + .98, z + .93], [.15, .19, .06]).add('mini', '#ffffff', [e * .5 + .05, y + 1.06, z + .985], .045).limb('#c98f5e', [[e * .04, y + .36, z + 1.02, .12], [e * .42, y + .24, z + 1.02, .17], [e * .86, y + .42, z + 1, .05]], 14, 10); b.add('tube', '#e08a2c', [0, y + 1.02, z + .95], [.05, .2, .05], [0, 0, X]);
     b.limb('#7fc3f2', [[-14, y + .5, z + .4, .55], [-14, y + 1.5, z + .35, .36], [-14, y + 2.1, z + .3, .2]], 14, 12); for (const e of [1, -1]) b.add('ball', '#7fc3f2', [-14 + e * .72, y + 2.42, z + .3], [.86, .3, .22], [0, 0, e * .5]).add('ball', '#a8dafa', [-14 + e * .74, y + 2.48, z + .42], [.6, .17, .14], [0, 0, e * .5]); ring(7, (a, k) => b.add('mid', '#e9f8ff', [-14 + C(a) * 1.25, y + 1.28 + (k % 2) * .1, z + .45 + S(a) * .4], [.24, .17, .2]));
     const gem = [28, y + 1.75, z + .4]; b.add('hex', '#ff7fb0', [gem[0], gem[1] + .42, gem[2]], [1.05, .62, .75]).add('hex', '#ff9cc4', [gem[0], gem[1] - .52, gem[2]], [1.05, 1.24, .75], [PI, 0, 0]).add('cyl', '#ffc3da', [gem[0], gem[1] + .1, gem[2]], [1.07, .1, .77]).add('mini', '#ffffff', [gem[0] - .42, gem[1] + .4, gem[2] + .55], [.16, .22, .06]).add('ring', GOLD, [gem[0], y + .78, gem[2]], [.55, .4, .9], [X, 0, 0]); ring(5, a => b.add('mini', GOLD, [gem[0] + C(a) * 1.5, gem[1] + S(a) * 1.15 + .1, gem[2] + .1], .1), .3);
   }, undefined, false);
+  /* 네 방을 하나로 덮는 커다란 등딱지 */
+  { const m = new THREE.Mesh(c.G3('mu_hull', () => roofGeo(LO - .8, HI + .8, H + .55, B - .35)), MAT.hide); m.castShadow = false; m.receiveShadow = true; g.add(m); }
   // 온실의 둥근 유리 지붕
   clay(g, 'dome', b => { const x = 14, y = H + .4, z = B - .3, r = 5.4, h = 3.1, d = 1.6; for (let k = 0; k <= 8; k++) { const a = k / 8 * PI, L = []; for (let j = 0; j <= 6; j++) { const u = j / 6 * X; L.push([x - C(a) * r * C(u), y + S(a) * h * C(u), z - S(u) * d, .07]); } if (k && k < 8) b.limb('#ffffff', L, 10, 6); } for (const [u, w] of [[0, .13], [.55, .07], [1.05, .07]]) { const L = []; for (let j = 0; j <= 12; j++) { const a = j / 12 * PI; L.push([x - C(a) * r * C(u), y + S(a) * h * C(u), z - S(u) * d, w]); } b.limb(u ? '#ffffff' : '#7fcf92', L, 30, 7); } b.add('ball', GOLD, [x, y + h + .2, z], .2).add(SHAPES.heart, '#ff8fb0', [x, y + h + .72, z], .36); }, undefined, false);
   const m = new THREE.Mesh(c.G3('mu_pane', () => new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, X).scale(5.4, 3.1, 1.6)), flat('#c9f3f0', .34)); m.userData.mat = 1; m.position.set(14, H + .4, B - .3); g.add(m);
@@ -155,11 +161,15 @@ function aquarium(c, q, out, add, clay) {
   clay(q, 'fishrug', b => { b.add('disc', '#ffffff', [-14, .02, 1.25], [2.5, .04, 1.55]).add('disc', '#8fd0f5', [-14, .03, 1.25], [2.3, .05, 1.38]).add('disc', '#c4e9fb', [-14, .035, 1.25], [1.75, .055, 1]); for (const [x, a] of [[-.75, 0], [.75, PI]]) b.add('ball', '#ff9f6a', [-14 + x, .06, 1.25], [.42, .02, .22]).add('ball', '#ff9f6a', [-14 + x * 1.62, .06, 1.25], [.14, .02, .2]); }, undefined, false);
 }
 
+const PEEPG = new THREE.TorusGeometry(1, .13, 14, 72);
 function lobby(c, q, out, add, clay, day) {
-  // 아치 창문 둘과 하늘
-  for (const x of [-2.55, 3.6]) { const s = new THREE.Mesh(c.G3('mu_win', () => { const g = new THREE.PlaneGeometry(1.75, 3.3); return g; }), skyMats()[day]); s.position.set(x, 3.65, B + .035); q.add(s); }
+  // 아치 창문과 둥근 창, 하늘
+  { const s = new THREE.Mesh(c.G3('mu_peepsky', () => new THREE.CircleGeometry(1.45, 48)), skyMats()[day]); s.position.set(PEEP[0], PEEP[1], B + .03); q.add(s); }
+  for (const x of [3.6]) { const s = new THREE.Mesh(c.G3('mu_win', () => { const g = new THREE.PlaneGeometry(1.75, 3.3); return g; }), skyMats()[day]); s.position.set(x, 3.65, B + .035); q.add(s); }
+  /* 할아버지가 얼굴을 넣는 둥근 창: 등딱지 조각을 두른 꽃잎 모양 */
+  clay(q, 'peep', b => { const [x, y] = PEEP; b.add(PEEPG, '#fff0cf', [x, y, B + .12], [1.4, 1.4, 1.6]); ring(18, (a, k) => b.add('ball', ['#e6b170', '#a9b86c', '#d98f68'][k % 3], [x + C(a) * 1.68, y + S(a) * 1.68, B + .12], [.31, .24, .17], [0, 0, a + X])); }, MAT.hide);
   clay(q, 'lobby', b => {
-    for (const x of [-2.55, 3.6]) { b.add(soft(.16, 3.4, .2, .05), WHITE, [x - .93, 3.65, B + .08]).add(soft(.16, 3.4, .2, .05), WHITE, [x + .93, 3.65, B + .08]).add(soft(2.3, .18, .42, .07), WHITE, [x, 1.95, B + .16]).add(soft(2.2, .2, .26, .07), WHITE, [x, 5.36, B + .1]); for (const e of [1, -1]) b.limb('#ff9f8a', [[x + e * 1.06, 5.4, B + .24, .2, .1], [x + e * .92, 4.4, B + .26, .3, .1], [x + e * 1.1, 3.3, B + .24, .13, .09], [x + e * 1.12, 2.3, B + .24, .24, .1]], 18, 10).add('ring', GOLD, [x + e * 1.1, 3.3, B + .25], [.16, .12, .4], [X, 0, 0]); b.add('cyl', GOLD, [x, 5.52, B + .26], [.06, 2.7, .06], [0, 0, X]); }
+    for (const x of [3.6]) { b.add(soft(.16, 3.4, .2, .05), WHITE, [x - .93, 3.65, B + .08]).add(soft(.16, 3.4, .2, .05), WHITE, [x + .93, 3.65, B + .08]).add(soft(2.3, .18, .42, .07), WHITE, [x, 1.95, B + .16]).add(soft(2.2, .2, .26, .07), WHITE, [x, 5.36, B + .1]); for (const e of [1, -1]) b.limb('#ff9f8a', [[x + e * 1.06, 5.4, B + .24, .2, .1], [x + e * .92, 4.4, B + .26, .3, .1], [x + e * 1.1, 3.3, B + .24, .13, .09], [x + e * 1.12, 2.3, B + .24, .24, .1]], 18, 10).add('ring', GOLD, [x + e * 1.1, 3.3, B + .25], [.16, .12, .4], [X, 0, 0]); b.add('cyl', GOLD, [x, 5.52, B + .26], [.06, 2.7, .06], [0, 0, X]); }
     b.add(soft(HW - .5, .22, .14, .05), WHITE, [0, .11, B + .06]).add(soft(HW - .5, .16, .16, .05), GOLD, [0, 1.15, B + .06]);
     // 공룡이 서 있는 둥근 무대
     b.add(soft(6.7, .22, 2.9, .1), '#d99a62', [.55, .11, -2.35]).add(soft(6.4, .22, 2.66, .1), '#fff2dc', [.55, .32, -2.35]).add(soft(6.72, .06, 2.92, .03), GOLD, [.55, .215, -2.35]); for (let k = 0; k < 14; k++) b.add('mid', ['#e8d2a4', '#d9bf8c'][k % 2], [-2.2 + k * .42, .43, -2.35 + S(k * 2.2) * .85], [.38, .05, .26]);
