@@ -3735,4 +3735,5 @@ export default {
   "나는 삼백 살이란다. 그래도 아직 튼튼하지!": "Ich bin dreihundert Jahre alt und noch gut in Form!",
   "등 위의 꽃밭은 바람이 심어 주었단다.": "Den Garten auf meinem Rücken hat der Wind gepflanzt.",
   "네가 만난 친구들 덕분에 옛일이 새록새록 떠오르는구나.": "Dank deiner neuen Freunde fällt mir vieles wieder ein.",
+  "박물관": "Museum",
 };

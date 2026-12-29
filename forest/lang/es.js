@@ -296,7 +296,7 @@ export default {
   "뽀글머리": "Rizos",
   "원피스": "Vestido",
   "멜빵바지": "Overol",
-  "우비": "Impermeable",
+  "우비": "Imper­meable",
   "한복": "Hanbok",
   "요정 옷": "Traje de hada",
   "공주 드레스": "Vestido de princesa",
@@ -3735,4 +3735,5 @@ export default {
   "나는 삼백 살이란다. 그래도 아직 튼튼하지!": "Tengo trescientos años, ¡y sigo muy fuerte!",
   "등 위의 꽃밭은 바람이 심어 주었단다.": "El jardín de mi espalda lo plantó el viento.",
   "네가 만난 친구들 덕분에 옛일이 새록새록 떠오르는구나.": "Gracias a las amistades que hiciste, recuerdo los viejos tiempos.",
+  "박물관": "Museo",
 };

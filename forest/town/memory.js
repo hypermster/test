@@ -113,7 +113,7 @@ const AIR = ['day', 'spring', 'night', 'rain', 'spring', 'snow', 'day', 'dusk', 
 export function makeTale(c) {
   const { sfx, burst, icon } = c; let on = null, box = null, bub = null, shown = null;
   const heard = i => !!((c.M().t || 0) >> i & 1), have = () => c.M().b, fresh = () => { for (let i = 0; i < have(); i++) if (!heard(i)) return i; return -1; };
-  function open(i = fresh()) { if (on || !have()) return false; if (i < 0) i = max(0, min(have() - 1, c.M().tl ?? 0)); on = { i, p: 0, t: 0, r: 0, v: 0 }; bub = ball(c); bub.renderOrder = 8; c.G().add(bub); scene(); panel(); return true; }
+  function open(i = fresh()) { if (on || !have()) return false; if (i < 0) i = max(0, min(have() - 1, c.M().tl ?? 0)); on = { i, p: 0, t: 0, r: 0, v: 0 }; document.getElementById('msg').classList.add('off'); bub = ball(c); bub.renderOrder = 8; c.G().add(bub); scene(); panel(); return true; }
   function scene() { shown?.g.removeFromParent(); shown = new Play(AIR[on.i]); SHOW[on.i](shown); c.G().add(shown.g); on.r = .02; on.v = 0; for (let k = 0; k < 40; k++) shown.step(1 / 30, k / 30); sfx.bloom(); talk(); }
   const talk = () => { sfx.friend(-7 + on.p); c.speak(1.4 + TALES[on.i][1][on.p].length * .045); };
   function panel() {
