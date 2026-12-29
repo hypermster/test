@@ -1,5 +1,6 @@
 import { wideOf } from './adv/kit.js'; import { sizeUp } from './size.js';
 import * as THREE from './vendor/three.module.min.js';
+import { sharpen } from './coat.js';
 import { light as lightly, flush, Clay, SHAPES, life, lifeMat, MAT, ANIMALS, animalMesh, posed, cloudMesh, smile, mood, snap, ready, tex, PIC, clock, CAST, loaded, need, files, HAIR_COLORS, CLOTH_COLORS, SKINS, LOOKS, heroModel, poseHero, soles, TREES, PROPS, houseGeo, grassGeo, flowerGeo, bedModel, heartTree, DECOS, decoMesh, SNACKS, snackMesh, mesh } from './models.js';
 import { PUZZLES, PNAME, SIGN, CRAVE } from './puzzles.js';
 import { sfx, music, pace, setSound, wakeSound, onHear, playing } from './sound.js'; import { makeShelf, tuneAt } from './music/shelf.js';
@@ -859,7 +860,7 @@ const _w = new THREE.Vector3();
 function frame(now) {
   requestAnimationFrame(frame); comeNear(); if (stale) resize(); const raw = (now - last) / 1000; last = now; update(Math.min(raw, .05)); const hc = hero.m?.g.visible && hero.m.m.userData.coat; if (hc?.spin) hc.snap(cam); /* 확 돌아서는 순간에도 맞는 그림으로 */ paint(Math.min(raw, .05));
   // 느린 기기에서는 해상도를 조금씩 낮춘다 (크기를 바꾸면 그림이 지워지니, 다음 번 그리기 바로 앞에서 바꾼다)
-  if (raw < .5) ease(raw);
+  if (raw < .5) ease(raw); sharpen(renderer, LOOK.q > 1, hero.sp < .05 || sheet !== null, now, LOOK.q > 2 ? 150e6 : 90e6);
 }
 /* ---------- 동물 친구 꾸며 주기 ---------- */
 let petTry = {}, petA = null, petT = 0;
