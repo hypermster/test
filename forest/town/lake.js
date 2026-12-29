@@ -14,6 +14,19 @@ export function makeLake(c) {
   let X = 0, Z = 0, st = 'off', t = 0, pond = [], F = null, bx = 0, bz = 0, by = 0, fx = 0, fz = 0, rod, cord, bob, wave, wt = 1, got = null, pull = 0, dip = 0, ang = 0, quiet = false, mats, card = null, wait = 0, tries = 0, boat, bang = null; const tip = new THREE.Vector3(), dv = new THREE.Vector3(), time = { value: 0 };
   const inDock = (x, z) => Math.abs(x - X - 2.4) < 1.05 && z > Z + 2.2 && z < Z + 8.4, stand = () => [X + 2.4, Z + 4];
   const edge = (x, z) => { const dx = x - X, dz = z - Z; return hypot(dx, dz) - rim(atan2(dx, dz)); };
+  // 서쪽 물가는 마을 끝이라 지나갈 수 없다: 늘 동쪽으로 돈다. 남서쪽 안내판은 물가 쪽으로 지난다
+  const turnOf = (x, z) => { const a = atan2(x - X, z - Z); return a < -1.6 ? a + TAU : a; };
+  // 저절로 걷는 길이 물을 가로지르지 않게: 물가를 따라 돌고, 나루에는 앞쪽으로만 오르내린다
+  function skirt(x, z, L) {
+    const out = [], off = (x, z) => { const a = atan2(x - X, z - Z), r = rim(a) + 1.5; return hypot(x - X, z - Z) < r && !inDock(x, z) ? [X + sin(a) * r, Z + cos(a) * r] : [x, z]; }, P = [];
+    let was = inDock(x, z); if (!was) [x, z] = off(x, z); for (const q of L) { const on = inDock(q[0], q[1]); if (on && !was) P.push([X + 2.4, Z + 10], [X + 2.4, Z + 8.3]); else if (was && !on) P.push([X + 2.4, Z + 9.6]); P.push(on ? q : off(q[0], q[1])); was = on; }
+    for (const q of P) {
+      const dx = q[0] - x, dz = q[1] - z, n = dx * dx + dz * dz, k = n ? clamp(((X - x) * dx + (Z - z) * dz) / n, 0, 1) : 0, mx = x + dx * k, mz = z + dz * k;
+      if (!inDock(x, z) && !inDock(q[0], q[1]) && edge(mx, mz) < 1) { const a = turnOf(x, z), d = turnOf(q[0], q[1]) - a, m = Math.ceil(Math.abs(d) / .4); for (let i = 1; i < m; i++) { const w = a + d * i / m, r = w > -.65 && w < -.05 ? rim(w) + 1.05 : max(rim(w) + 1.6, Math.abs(w - .28) < .3 ? 9.5 : 0); out.push([X + sin(w) * r, Z + cos(w) * r]); } }
+      out.push(q); [x, z] = q;
+    }
+    return out;
+  }
   function start() {
     [X, Z] = c.at.lake; st = 'off'; quiet = false; pond = []; F = null; got = null; const W = c.add(lakeMesh(rim, time, c.look?.mirror)); if (c.look) c.look.pool = { o: W, r: 8, y: .05, k: 1, every: 2 }; W.position.set(X, .045, Z); W.renderOrder = 1;
     const stones = [], reeds = [], pads = [[], []]; for (let k = 0; k < 46; k++) { const a = k / 46 * TAU, x = X + sin(a) * (rim(a) + .22), z = Z + cos(a) * (rim(a) + .22); if (Math.abs(x - X - 2.4) < 1.5 && z > Z) continue; stones.push({ x, z, a: a * 3, s: rnd(.75, 1.25) }); } for (let k = 0; k < 26; k++) { const a = 1.2 + k / 26 * 3.9 + rnd(.12), d = rim(a) + rnd(-.55, .5); reeds.push({ x: X + sin(a) * d, z: Z + cos(a) * d, a: rnd(6), s: rnd(.75, 1.25) }); }
@@ -76,8 +89,11 @@ export function makeLake(c) {
     near() { if (st !== 'off') return null; const e = edge(hero.x, hero.z); return e < 1.7 || inDock(hero.x, hero.z) ? { id: 'lake', label: '낚시하기', icon: 'fish', run: begin } : null; },
     tap() { if (st === 'off') return false; press(); return true; },
     pose(m) { if (st === 'off' || st === 'got' || hero.throwT > 0) return; m.b.armR.rotation.set(-1.15, 0, .2); m.b.armL.rotation.set(-1.15, 0, -.2); },
+    skirt, by: (x, z) => hypot(x - X, z - Z) < 12,
+    // 따라다니는 친구도 물 위에 서지 않게: 아이가 나루에 있으면 나루 위로, 아니면 물가로
+    dry(q) { const z = q.z - Z, dx = q.x - X - 2.4, up = inDock(hero.x, hero.z) && Math.abs(dx) < 3 && z > 1.6 && z < 8.3 || Math.abs(dx) < 1.05 && z > 2.2 && z < 8.3; if (up) { q.x = X + 2.4 + clamp(dx, -.62, .62); q.z = max(q.z, Z + 3.9); q.y = .26; q.dock = 1; return; } if (q.dock) { q.dock = 0; q.y = 0; } const e = edge(q.x, q.z); if (e < .8 && e > -5) { const a = atan2(q.x - X, z), r = rim(a) + .8; q.x = X + sin(a) * r; q.z = Z + cos(a) * r; } },
     // 물에는 들어가지 못한다. 나루 위로는 걸어갈 수 있다
-    fix() { const d = inDock(hero.x, hero.z); hero.y = d && hero.z < Z + 8.3 ? .26 : 0; if (d) { if (hero.z < Z + 3.92) hero.z = Z + 3.92; if (hero.z < Z + 7) hero.x = clamp(hero.x, X + 1.65, X + 3.15); return; } const e = edge(hero.x, hero.z); if (e < .55) { const a = atan2(hero.x - X, hero.z - Z), r = rim(a) + .55; if (e < -3) return; hero.x = X + sin(a) * r; hero.z = Z + cos(a) * r; } },
+    fix() { const d = inDock(hero.x, hero.z); hero.y = d && hero.z < Z + 8.3 ? .26 : 0; if (d) { if (hero.z < Z + 3.92) hero.z = Z + 3.92; if (hero.z < Z + 7) hero.x = clamp(hero.x, X + 1.65, X + 3.15); return; } const e = edge(hero.x, hero.z); if (e < .95) { const a = atan2(hero.x - X, hero.z - Z), r = rim(a) + .95; if (e < -3) return; hero.x = X + sin(a) * r; hero.z = Z + cos(a) * r; } },
     view(l, e, tall, asp) { if (st === 'off') return false; const g = st === 'got', d = g ? (tall ? 11.4 : 7.6) : tall ? 14 : 10.5, mx = g ? hero.x : mix(hero.x, bx || fx, .45), mz = g ? hero.z : mix(hero.z, bz || fz, .4); l.set(mx + (g && !tall ? .9 : 0), g ? (tall ? .9 : 1.75) : .6, mz); e.set(mx, g ? 3.4 : d * .62, mz + d * .82); return true; },
   };
 }
