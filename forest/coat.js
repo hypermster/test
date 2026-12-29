@@ -33,6 +33,14 @@ const crisp = (r, M) => { const t = M.map; if (!t) return; const low = t.userDat
 
 /* ---------- 껍질 모양 풀기 ---------- */
 const cache = {}, swap = n => n.endsWith('L') ? n.slice(0, -1) + 'R' : n.endsWith('R') ? n.slice(0, -1) + 'L' : n;
+/* 앉은 고양이의 앞모습은 오른쪽 앞발이 뒷다리 깊이에 붙어 있어 바닥 밑으로 숨었다: 그림 속 자리는 그대로 두고, 왼쪽 앞발을 비춰 본 깊이와 뼈로 옮긴다 */
+function pawed(p, uv, si, w, n, names, sw, M) {
+  const id = b => names.indexOf(b), L = id('legFL'), R = id('legFR'), BR = id('legBR'), top = i => { let b = 0, q = -1; for (let j = 0; j < 4; j++) if (w[i * 4 + j] > q) { q = w[i * 4 + j]; b = si[i * 4 + j]; } return b; }, row = (r, x, y, z) => M[r] * x + M[r + 1] * y + M[r + 2] * z + M[r + 3], c = row(0, 0, .3, .2) / row(8, 0, .3, .2), tall = M[5] / M[0], A = [], P = p.slice(), S = si.slice(), Q = w.slice();
+  for (let i = 0; i < n; i++) if (top(i) === L) A.push(i);
+  for (let i = 0; i < n; i++) { const b = top(i); if (p[i * 3] > 0 || b !== R && b !== BR && b !== id('body')) continue; const u = uv[i * 2], v = uv[i * 2 + 1], N = []; for (const a of A) { const d = Math.hypot(2 * c - u - uv[a * 2], (v - uv[a * 2 + 1]) / tall); if (N.length < 3 || d < N[2][0]) { N.push([d, a]); N.sort((x, y) => x[0] - y[0]); N.length = Math.min(3, N.length); } }
+    if (N[0][0] > (b === BR ? 1 : .0032)) continue; let z = 0, t = 0; for (const [d, a] of N) { const k = 1 / (d + 1e-5); z += P[a * 3 + 2] * k; t += k; } z /= t;
+    const a1 = M[0] - u * M[8], b1 = M[1] - u * M[9], c1 = (M[2] - u * M[10]) * z + M[3] - u * M[11], a2 = M[4] - v * M[8], b2 = M[5] - v * M[9], c2 = (M[6] - v * M[10]) * z + M[7] - v * M[11], D = a1 * b2 - a2 * b1; p[i * 3] = (b1 * c2 - b2 * c1) / D; p[i * 3 + 1] = (a2 * c1 - a1 * c2) / D; p[i * 3 + 2] = z; for (let j = 0; j < 4; j++) { si[i * 4 + j] = sw[S[N[0][1] * 4 + j]]; w[i * 4 + j] = Q[N[0][1] * 4 + j]; } }
+}
 function coat(k) {
   if (cache[k] !== undefined) return cache[k]; let c = COATS[k], W; if (!c) return null; if (Array.isArray(c)) { W = c[1]; c = COATS[c[0]]; } if (!c) return null; const RAW = c.raw, names = (CHARS[k] || CHARS.hero_base).b.map(b => b[0]), sw = names.map(n => Math.max(0, names.indexOf(swap(n)))), V = [];
   for (const v of c.v) {
@@ -40,6 +48,7 @@ function coat(k) {
     const wide = (out, m, fn) => { for (let a = 0; a < m; a++) for (let i = 0, s = 0, q = o + a * n; i < n; i++) { const z = RAW[q + i] | RAW[q + n * m + i] << 8; s += (z >> 1) ^ -(z & 1); out[i * m + a] = fn(s, a); } o += n * m * 2; }, row = (out, m, fn) => { for (let a = 0; a < m; a++) for (let i = 0, s = 0; i < n; i++) { s = (s + RAW[o++]) & 255; out[i * m + a] = fn(s); } };
     wide(p, 3, s => s * c.s); wide(uv, 2, (s, a) => s / 8 / (a ? c.h : c.w)); row(si, 4, s => s); row(w, 4, s => s / 30); row(cls, 1, s => s); for (let i = 0, h = 0; i < nt; i++) { const s = h - (RAW[o + i] | RAW[o + nt + i] << 8); f[i] = s; if (s === h) h++; }
     if (W) for (let i = 0; i < n; i++) { const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2]; let X = 0, Y = 0, Z = 0; for (let j = 0; j < 4; j++) { const q = w[i * 4 + j], b = si[i * 4 + j] * 6; if (q) { X += q * (W[b] * x + W[b + 3]); Y += q * (W[b + 1] * y + W[b + 4]); Z += q * (W[b + 2] * z + W[b + 5]); } } p[i * 3] = X; p[i * 3 + 1] = Y; p[i * 3 + 2] = Z; }   // 다른 그림의 옷을 기본 소녀의 몸에 맞춘다
+    if (k === 'cat' && v.m && Math.abs(v.a) < .1) pawed(p, uv, si, w, n, names, sw, v.m);
     const make = flip => { const P = p.slice(), S = si.slice(), F = f.slice(); if (flip) { for (let i = 0; i < n; i++) P[i * 3] *= -1; for (let i = 0; i < n * 4; i++) S[i] = sw[S[i]]; } else for (let i = 0; i < nt; i += 3) { F[i] = f[i + 1]; F[i + 1] = f[i]; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(S, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4)); g.setAttribute('cls', new THREE.BufferAttribute(cls, 1)); g.setIndex(new THREE.BufferAttribute(F, 1)); const plain = g; plain.setDrawRange(0, v.k * 3); let full = plain; if (v.k < t) { full = new THREE.BufferGeometry(); for (const a in g.attributes) full.setAttribute(a, g.attributes[a]); full.setIndex(g.index); } const q = v.m; return { a: flip ? -v.a : v.a, e: v.e, sit: v.r, g: [plain, full], see: q && { m: [0, 4, 8].map(i => new THREE.Vector4(flip ? -q[i] : q[i], q[i + 1], q[i + 2], q[i + 3])), b: new THREE.Vector4(...v.b) } }; };
     V.push(make(false)); if (Math.abs(v.a) > .2 && Math.abs(v.a) < 2.95) V.push(make(true));
   }
