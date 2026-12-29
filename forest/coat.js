@@ -162,7 +162,7 @@ function spin(m, keys, o) {
     }
   };
   const all = [m, ...L.map(q => q.s), ...(face ? [face.s] : [])]; for (const s of all) { const f = s === m ? m.onBeforeRender : null; s.onBeforeRender = (r, sc, cam, ...z) => { aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
-  m.userData.coat = { all, z: Z, fit, tint: c => tint.value.set(c), move() { }, dispose: () => mats.forEach(q => q.dispose()), snap(cam) { cam.updateMatrixWorld(); m.updateWorldMatrix(true, false); aim(cam, undefined, true); }, spin: true };
+  m.userData.coat = { all, z: Z, fit, tint: c => tint.value.set(c), move() { }, dispose: () => mats.forEach(q => q.dispose()), snap(cam) { cam.updateMatrixWorld(); m.updateWorldMatrix(true, false); aim(cam, undefined, true); }, spin: true, face: face && { size: face.U.uSize.value, put: face.U.uPut.value } };
   return m;
 }
 // 몸에 다는 물건의 재질: 껍질과 똑같이 눕히고 돌려서 그림 겉면에 딱 붙어 보이게 한다
