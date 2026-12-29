@@ -35,15 +35,30 @@ export const PETS = {
   bell: ['방울 목걸이', 'n', 40, '', RED, (b, c, h, r) => b.add(torus(r, .03, 30), c, [0, .02 + r * .24, -r * .95], 1, [1.82, 0, 0]).add('mid', '#ffd24a', [0, -.045, .035], .062).add('mini', '#a8791e', [0, -.07, .085], [.022, .014, .012]).add('bit', '#fff3c0', [-.02, -.02, .085], [.02, .014, .01])],
   scarf: ['목도리', 'n', 60, '', RED, (b, c, h, r, low) => { b.add(torus(r * .98, .065, 30), c, [0, .02 + r * .2, -r * .95], 1, [1.78, 0, 0]).add('mid', c, [.1, -.02, .02], [.075, .06, .05]); for (let k = 0; k < (low ? 2 : 4); k++) b.add('box', k % 2 ? up(c, .55) : c, [.13, -.07 - k * .055, .045 - k * .004], [.1, .058, .04], [-.1, 0, .12]); return b; }],
 };
+/* 왕관: 물결치는 테두리를 둥글게 두른 진짜 입체. 어느 쪽에서 봐도 머리에 꼭 앉는다. 고르는 물건이 아니라 「왕관 친구」만 쓴다 */
+const wall = () => {
+  const N = 80, P = [], I = [], tip = a => .115 + .15 * Math.pow(.5 + .5 * C(a * 5), 1.35), at = (a, f, d) => { const h = tip(a) * f, r = .178 + .052 * Math.pow(h / .265, 1.3) + d; return [S(a) * r, h, C(a) * r]; };
+  const ring = [[0, .012], [.3, .013], [.6, .013], [.86, .011], [.97, .007], [1, 0], [.97, -.007], [.86, -.011], [.6, -.013], [.3, -.013], [0, -.012]];
+  for (let k = 0; k <= N; k++) for (const [f, d] of ring) P.push(...at(k / N * TAU, f, d));
+  for (let k = 0; k < N; k++) for (let j = 0; j < ring.length - 1; j++) { const a = k * ring.length + j, b = a + ring.length; I.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+};
+const CROWN = ['왕관', 't', 0, '', null, b => {
+  b.add(wall(), '#f2b632').add(torus(.186, .021, 40), '#ffd35c', [0, .018, 0], 1, FLAT);
+  for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; b.add('mini', '#ffdf7c', [S(a) * .236, .287, C(a) * .236], .036); if (k) b.add('mini', '#ffe9a6', [S(a) * .2, .1, C(a) * .2], [.02, .026, .02]); }
+  return b.add('mini', '#ffdf7c', [0, .1, .19], [.04, .05, .02]).add('mini', '#e63b55', [0, .1, .2], [.029, .038, .022]).add('bit', '#ffc3cc', [-.009, .114, .219], [.008, .009, .005]);
+}];
+const SEAT = { rabbit: [1.02, .17, .74, .05], deer: [1.17, .13, .74], cat: [1.22, .13, .82, .13], fox: [1.2, .11, .78], squirrel: [1.33, .09, .8, .2], hamster: [1.17, .06, .88, .2], unicorn: [1.23, -.06, .8], bear: [1.2, .05, .8], sheep: [1.27, .13, .95, .16] };      // 왕관만의 자리 [높이, 앞뒤, 크기, 앞으로 당김]. 없으면 모자 자리
+const item = id => id === '_crown' ? CROWN : PETS[id];
 export const spotOf = id => PETS[id][1] === 'n' ? 'n' : 'h', petIds = s => Object.keys(PETS).filter(k => spotOf(k) === s);
-const geos = {}, geo = (id, i, r, low) => { const P = PETS[id], c = P[4]?.[(i || 0) % P[4].length] || '#fff'; return geos[id + c + (P[1] === 'n' ? r + '' + low : '')] ??= finely(() => P[5](new Clay(), c, up(c), r, low), 2.5).build(); };
+const geos = {}, geo = (id, i, r, low) => { const P = item(id), c = P[4]?.[(i || 0) % P[4].length] || '#fff'; return geos[id + c + (P[1] === 'n' ? r + '' + low : '')] ??= finely(() => P[5](new Clay(), c, up(c), r, low), 2.5).build(); };
 export const petItem = (id, i) => { const m = new THREE.Mesh(geo(id, i, .3), MAT.soft); return m; };
 export const hasPet = (V, id) => !PETS[id][2] && !PETS[id][3] || !!V.hats?.[id];
 // 친구에게 씌운다. L = { h, hc, n, nc }. 이미 쓴 것은 벗기고 다시 씌운다
 export function dressPet(m, kind, L) {
   for (const o of m.userData.wearing || []) { o.removeFromParent(); o.material.dispose(); } const on = m.userData.wearing = [], P = SPOT[kind], fit = m.userData.coat?.fit; if (!P || !fit || !L) return m;
-  for (const s of ['h', 'n']) { const id = L[s]; if (!PETS[id]) continue; const t = PETS[id][1], o = new THREE.Mesh(geo(id, L[s + 'c'], P.neck[2], P.neck[0] < .3), worn(fit, .07)), bone = t === 'n' ? m.bones.body : m.bones.head, a = bone.userData.at; o.castShadow = t !== 'n'; o.frustumCulled = false; o.userData.worn = true; o.onBeforeRender = (r, sc, cam) => o.material.userData.aim(cam);
-    if (t === 't') { o.position.set(0, P.top[0] - a.y, P.top[1] - a.z); o.scale.setScalar(P.top[2]); } else if (t === 's') { o.position.set(P.side[0] - a.x, P.side[1] - a.y, P.side[2] - a.z); o.rotation.set(-.35, .35, -.5); } else { o.position.set(0, P.neck[0] - a.y, P.neck[1] - a.z); }
+  for (const s of ['h', 'n']) { const id = L[s], it = item(id); if (!it) continue; const t = it[1], seat = it === CROWN ? SEAT[kind] || [P.top[0] - .03, P.top[1], P.top[2] * .95] : 0, at = seat || P.top, o = new THREE.Mesh(geo(id, L[s + 'c'], P.neck[2], P.neck[0] < .3), worn(fit, seat ? seat[3] || .12 : .07)), bone = t === 'n' ? m.bones.body : m.bones.head, a = bone.userData.at; o.castShadow = t !== 'n'; o.frustumCulled = false; o.userData.worn = true; o.onBeforeRender = (r, sc, cam) => o.material.userData.aim(cam);
+    if (t === 't') { o.position.set(0, at[0] - a.y, at[1] - a.z); o.scale.setScalar(at[2]); } else if (t === 's') { o.position.set(P.side[0] - a.x, P.side[1] - a.y, P.side[2] - a.z); o.rotation.set(-.35, .35, -.5); } else { o.position.set(0, P.neck[0] - a.y, P.neck[1] - a.z); }
     bone.add(o); on.push(o); }
   return m;
 }
