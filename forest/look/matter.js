@@ -76,7 +76,7 @@ vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffu
 // 부드러운 그림자: 가린 물건이 바닥에서 멀수록 넓게 번진다
 const SOFT = `
   vec2 gt=1./shadowMapSize;float gr=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),zb=0.,nb=0.;mat2 gm=mat2(cos(gr),sin(gr),-sin(gr),cos(gr));
-  for(int i=0;i<5;i++){float f=float(i),s=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+gm*vec2(cos(f*2.39996),sin(f*2.39996))*sqrt((f+.5)/5.)*gt*9.));if(s<shadowCoord.z){zb+=s;nb+=1.;}}
+  for(int i=0;i<5;i++){float f=float(i),s=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+gm*vec2(cos(f*2.39996),sin(f*2.39996))*sqrt(f*.25)*gt*8.6));if(s<shadowCoord.z){zb+=s;nb+=1.;}}
   if(nb>0.){float w=clamp((shadowCoord.z-zb/nb)*150.,1.3,9.);shadow=0.;for(int i=0;i<10;i++){float f=float(i);shadow+=texture2DCompare(shadowMap,shadowCoord.xy+gm*vec2(cos(f*2.39996),sin(f*2.39996))*sqrt((f+.5)/10.)*gt*w,shadowCoord.z-w*.00012);}shadow*=.1;}
 `;
 let done = false;
