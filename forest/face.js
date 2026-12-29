@@ -32,7 +32,7 @@ export function shape() {
 
 /* 얼굴 재질: 그림 색 그대로에, 가장자리만 살짝 어두워져 둥글게 보인다. 눈은 눈꺼풀이 내려와 감긴다 */
 const EYE_ = [[384, 424], [640, 424]].map(([x, y]) => `vec2( ${(x / 1024).toFixed(5)}, ${(y / 832).toFixed(5)} )`);
-export const VERT = 'attribute vec2 uv2_; attribute float brown; uniform vec3 uSize, uPut, uOff; varying vec2 vF; varying float vBrown, vEdge;\n';
+export const VERT = 'attribute vec2 uv2_; attribute float brown; uniform vec3 uSize, uPut, uOff; uniform vec4 uLug[ 2 ]; varying vec2 vF; varying float vBrown, vEdge;\n';
 export const LIDS = `
   uniform float uLid; varying vec2 vF; varying float vBrown, vEdge;
   vec3 lids( vec3 c ) { if ( uLid < .01 ) return c; for ( int k = 0; k < 2; k ++ ) { vec2 o = k == 0 ? ${EYE_[0]} : ${EYE_[1]}, d = ( vF - o ) * vec2( 1024. / 66., 832. / 80. ); if ( dot( d, d ) > 1. ) continue;
