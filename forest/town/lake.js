@@ -13,7 +13,7 @@ const rim = a => 7.1 * (1 + .07 * sin(a * 3 + .6) + .045 * sin(a * 5 + 2));
 
 export function makeLake(c) {
   const { S, hero, sfx, burst, input, turn, hint } = c; S.fish ??= {};
-  let X = 0, Z = 0, st = 'off', t = 0, pond = [], F = null, wand, bub, wrap, band, mark, wave, wt = 1, got = null, quiet = false, card = null, boat, box = null, cry = null, down = false, q = 0, step1 = 0, layer = 0, need = .5, verdict = 0, late = 0, outs = [], due = [], now = 0, miss = 0, glow = 0, side = 0; const tip = new THREE.Vector3(), up = new THREE.Vector3(), at0 = new THREE.Vector3(), p = new THREE.Vector3(), time = { value: 0 };
+  let X = 0, Z = 0, st = 'off', t = 0, pond = [], F = null, wand, bub, wrap, band, mark, wave, wt = 1, got = null, quiet = false, card = null, boat, box = null, cry = null, pal = 0, down = false, q = 0, step1 = 0, layer = 0, need = .5, verdict = 0, late = 0, outs = [], due = [], now = 0, miss = 0, glow = 0, side = 0; const tip = new THREE.Vector3(), up = new THREE.Vector3(), at0 = new THREE.Vector3(), p = new THREE.Vector3(), time = { value: 0 };
   const inDock = (x, z) => Math.abs(x - X - 2.4) < 1.05 && z > Z + 2.2 && z < Z + 8.4, stand = () => [X + 2.4, Z + 4];
   const edge = (x, z) => { const dx = x - X, dz = z - Z; return hypot(dx, dz) - rim(atan2(dx, dz)); };
   // 서쪽 물가는 마을 끝이라 지나갈 수 없다: 늘 동쪽으로 돈다. 남서쪽 안내판은 물가 쪽으로 지난다
@@ -96,7 +96,7 @@ export function makeLake(c) {
   function step(dt, T, open) {
     time.value = now = T; tick(T); t += dt; wt = min(1, wt + dt * 1.1); if (wave.visible) { wave.scale.setScalar(.25 + wt * 1.4); wave.material.opacity = (1 - wt) * .8; if (wt >= 1) wave.visible = false; } boat.position.y = .03 + sin(T * 1.3) * .03; boat.rotation.z = sin(T * 1.1) * .03; if (outs.length) away(dt, T); if (quiet) return; const seen = hypot(hero.x - X, hero.z - Z) < 34;
     if (seen) { for (const f of [...pond]) swim(f, dt, T); for (let i = due.length; i--;) if ((due[i] -= dt) < 0) { due.splice(i, 1); const f = spawn(); if (st !== 'off' && POND[f.k]?.[1] > 3) { hint(tr('전설의 물고기가 나타났어요! 가기 전에 태워 줘요!'), 3); sfx.twinkle(); } } }
-    if (st === 'off') return; if (!open) return quit(); if (hypot(input.x, input.y) > .3) return quit();
+    if (st === 'off') return; if (pal > 0) { pal -= dt; hero.x += (X + 2.95 - hero.x) * min(1, dt * 3); } if (!open) return quit(); if (hypot(input.x, input.y) > .3) return quit();
     if (st === 'aim' && !layer && F && (hypot(F.x - hero.x, F.z - hero.z) > REACH + 1.6 || F.dive > .3)) { F.st = 'swim'; F = null; } if (st === 'aim' && !F) F = pickF(); if (layer && st !== 'ride' && st !== 'got' && (late -= dt) < 0 && st !== 'fly') return flee();
     turn(hero, st === 'got' ? 0 : F ? atan2(F.x - hero.x, F.z - hero.z) : atan2(X - hero.x, Z - hero.z), dt * 7); const show = st !== 'got'; wand.visible = show; if (show) hold(wand, { x: hero.x, y: hero.y || 0, z: hero.z, a: hero.a }, true, tip, up, st === 'blow' ? .06 + sin(T * 18) * .012 : st === 'fly' && t < .25 ? .7 : 0);
     mark.visible = !!F && (st === 'aim' || st === 'blow') && F.st !== 'wrap' && F.dive <= .3; if (mark.visible) { mark.position.set(F.x, .075, F.z); mark.scale.setScalar(needOf(F.k, F.s) * (1.12 + sin(T * 5) * .06)); }
@@ -123,6 +123,8 @@ export function makeLake(c) {
     skirt, by: (x, z) => hypot(x - X, z - Z) < 12,
     // 따라다니는 친구도 물 위에 서지 않게: 아이가 나루에 있으면 나루 위로, 아니면 물가로
     dry(q) { const z = q.z - Z, dx = q.x - X - 2.4, up = inDock(hero.x, hero.z) && Math.abs(dx) < 3 && z > 1.6 && z < 8.3 || Math.abs(dx) < 1.05 && z > 2.2 && z < 8.3; if (up) { q.x = X + 2.4 + clamp(dx, -.62, .62); q.z = max(q.z, Z + 3.9); q.y = .26; q.dock = 1; return; } if (q.dock) { q.dock = 0; q.y = 0; } const e = edge(q.x, q.z); if (e < .8 && e > -5) { const a = atan2(q.x - X, z), r = rim(a) + .8; q.x = X + sin(a) * r; q.z = Z + cos(a) * r; } },
+    // 나루에서 방울을 부는 동안 단짝은 옆에 나란히 서서 물고기를 본다
+    perch() { if (st === 'off' || !inDock(hero.x, hero.z) || hero.z > Z + 6) return null; pal = .3; return [X + 1.8, hero.z, st === 'got' ? .25 : F ? atan2(F.x - X - 1.8, F.z - hero.z) : PI]; },
     // 물에는 들어가지 못한다. 나루 위로는 걸어갈 수 있다
     fix() { const d = inDock(hero.x, hero.z); hero.y = d && hero.z < Z + 8.3 ? .26 : 0; if (d) { if (hero.z < Z + 3.92) hero.z = Z + 3.92; if (hero.z < Z + 7) hero.x = clamp(hero.x, X + 1.65, X + 3.15); return; } const e = edge(hero.x, hero.z); if (e < .95) { const a = atan2(hero.x - X, hero.z - Z), r = rim(a) + .95; if (e < -3) return; hero.x = X + sin(a) * r; hero.z = Z + cos(a) * r; } },
     view(l, e, tall, asp) {
