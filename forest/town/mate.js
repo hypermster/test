@@ -44,6 +44,7 @@ export function makeMate(c) {
   function lead(q, dt) {
     if (q !== a) return false; q.tilt = 0; const d = hypot(q.x - hero.x, q.z - hero.z);
     if (st !== 'off') { const x = pit.x + .95, z = pit.z - 1.15; if (hypot(q.x - x, q.z - z) > .12) goto(q, x, z, 5, dt); else { q.moving = false; turn(q, st === 'got' ? .1 : atan2(pit.x - x, pit.z - z), dt * 8); if (st === 'dig') { q.tilt = .22 + (rubT > 0 ? sin(T * 20) * .1 : sin(T * 4) * .04); if (rubT > 0 && Math.random() < dt * 5) burst(q.x - .3, .25, q.z + .3, 2, 'drop', BROWN, 2, .08); } else if (t > .5 && !q.hop && Math.random() < dt * 1.6) jump(q); } return true; }
+    const w0 = c.perch?.(); if (w0) { if (hypot(q.x - w0[0], q.z - w0[1]) > .12) goto(q, w0[0], w0[1], 4, dt); else { q.moving = false; turn(q, w0[2], dt * 6); } return true; }
     if (d > 26) { beside(q); return true; } if (q.face > 0) { q.face -= dt; q.moving = false; turn(q, atan2(hero.x - q.x, hero.z - q.z), dt * 9); return true; }
     if (lv === 5 && pit) { const x = pit.x + .8, z = pit.z - .35; if (hypot(q.x - x, q.z - z) > .25) goto(q, x, z, 7, dt); else { q.moving = false; turn(q, atan2(pit.x - x, pit.z - z), dt * 9); q.tilt = .24 + sin(T * 17) * .1; if (Math.random() < dt * 6) burst(pit.x + rnd(-.3, .3), .1, pit.z + rnd(-.3, .3), 2, 'drop', BROWN, 1.8, .08); } return true; }
     if (!path.length || hypot(hero.x - path[0].x, hero.z - path[0].z) > .3) { path.unshift({ x: hero.x, z: hero.z }); if (path.length > 60) path.pop(); }

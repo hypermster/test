@@ -18,8 +18,8 @@ const STAFF = {
   dress: ['cat', { h: 'beret', hc: 0, n: 'tie', nc: 0 }, ['어서 와! 새 옷이 가득 들어왔어.', '거울 앞에서 빙글 돌아 봐!', '오늘 날씨엔 어떤 옷이 어울릴까?', '안 사도 괜찮아. 마음껏 입어 봐!']],
   deco: ['hamster', { h: 'straw', hc: 3 }, ['마당에 무엇을 놓을까?', '꽃 한 송이만 놓아도 기분이 달라져.', '새 물건은 마을 등급이 오르면 들어와!', '나는 울타리 고르는 게 제일 재밌어.']],
   post: ['duck', { n: 'scarf', nc: 0 }, ['편지 왔어요, 편지!', '친구들이 네 답장을 기다려.', '부탁을 들어주면 선물이 와!', '오늘도 편지가 한 가방이야.']],
-  dex: ['hedgehog', { n: 'tie', nc: 4 }, ['마을 박물관에 온 걸 환영해!', '네가 낚은 물고기가 큰 수조에서 헤엄치고 있어.', '공룡 뼈를 맞춰 볼래? 아주 커다래!', '손님들이 너를 기다리고 있어!']],
-  lake: ['turtle', { h: 'straw', hc: 1 }, ['천천히, 찌만 보고 있으면 돼.', '밤에만 나오는 물고기도 있단다.', '큰 그림자는 큰 물고기야.', '장화가 걸려도 실망하지 마.', '낚시 대회에 나가 볼래? 안내판을 눌러 봐!']],
+  dex: ['hedgehog', { n: 'tie', nc: 4 }, ['마을 박물관에 온 걸 환영해!', '방울을 탔던 물고기들이 큰 수조에 놀러 와 있어.', '공룡 뼈를 맞춰 볼래? 아주 커다래!', '손님들이 너를 기다리고 있어!']],
+  lake: ['turtle', { h: 'straw', hc: 1 }, ['천천히, 노란 띠에 닿을 때까지 불면 돼.', '밤에만 나오는 물고기도 있단다.', '큰 물고기는 방울을 여러 겹 불어야 해.', '물고기들은 하늘 구경을 아주 좋아한단다.', '방울 대회에 나가 볼래? 안내판을 눌러 봐!']],
   farm: ['squirrel', { h: 'straw', hc: 0 }, ['씨앗을 심고 물을 주면 쑥쑥 자라!', '게임을 꺼도 채소는 계속 자라.', '다 자라면 반짝반짝 빛이 나.', '친구가 좋아하는 채소를 선물해 봐!']],
   fair: ['puppy', { h: 'party', hc: 2 }, ['놀이동산에 온 걸 환영해!', '관람차에 타면 온 마을이 보여!', '인형 뽑기, 자신 있어?', '오늘은 무슨 놀이부터 할까?']],
   shop: ['fox', { h: 'beret', hc: 3, n: 'scarf', nc: 2 }, ['반짝반짝 새 물건이 왔어요!', '오늘의 물건은 별을 조금만 받아요!', '사기 전에 꼭 해 보고 골라요.', '내일은 또 다른 물건이 와요.']],
@@ -27,13 +27,14 @@ const STAFF = {
   fash: ['sheep', { h: 'flower', hc: 0, n: 'tie', nc: 2 }, ['패션쇼를 보러 왔니?', '심사위원의 바람을 잘 들어 봐!', '네 사진이 잡지 표지가 된대!', '빌려 입는 옷은 공짜야. 마음껏 골라 봐!']],
   plaza: ['seal', { h: 'party', hc: 1, n: 'tie', nc: 2 }, ['모험을 떠날 준비 됐니?', '커다란 조형물마다 모험이 숨어 있어!', '별 셋을 다 모으면 최고야!', '모험을 끝내면 기념품을 받을 수 있어.']],
 };
-export const NAMES = { yard: '우리 집', dress: '옷 가게', deco: '꾸미기 가게', post: '우체국', dex: '마을 박물관', lake: '낚시 호수', farm: '텃밭', fair: '놀이동산', plaza: '모험 광장', homes: '친구네 골목', picnic: '소풍 숲', camp: '별빛 야영장', shop: '반짝 가게', stage: '선물 극장', fest: '계절 광장', fash: '패션쇼 무대', nest: '친구 부탁판' };
+export const NAMES = { yard: '우리 집', dress: '옷 가게', deco: '꾸미기 가게', post: '우체국', dex: '마을 박물관', lake: '방울 호수', farm: '텃밭', fair: '놀이동산', plaza: '모험 광장', homes: '친구네 골목', picnic: '소풍 숲', camp: '별빛 야영장', shop: '반짝 가게', stage: '선물 극장', fest: '계절 광장', fash: '패션쇼 무대', nest: '친구 부탁판' };
 
 export function makeTown(c) {
   const { S, $, hero, hint, sfx, burst, icon, modal, input, turn, goto, jump, addAnimal, drawAnimal, bubble, putTag, project } = c;
   let crewIn = null, viewT = 0, R = 17, L = 44, Q = 25, live = false, roads = [], samp = [], hard = [], spots = [], staff = [], tags = [], walk = null, w = 0, zone = '', act = null, back = null, intro = 0, seen = 0, wide = 0, pic = null, picCam = null, T = 0, own = [], far = [], farT = 0, zoom = 1, lean = [0, 0, 0], woods = [], moved = 0, stuck = 0, lastTag = 0;
   const at = {}, parts = {};
   const ctx = { ...c, at, others: () => busy(), crew: () => staff, nameAt: k => NAMES[k], yardFree: (x, z) => c.village.solidList().every(s => hypot(s.x - x, s.z - z) > s.r + .5), flyable: () => fly.can(), flyUp: () => fly.rise(), front: [], get R() { return R; }, get L() { return L; }, get far() { return w; }, trees: () => woods, spots: { every: f => spots.every(f), find: id => spots.find(q => q.id === id) }, open: (x, z) => open(x, z), road: (x, z) => { let d = 1e9; for (const P of samp) for (const [a, b] of P) { const e = hypot(a - x, b - z); if (e < d) d = e; } return d; }, busy: () => busy(), get time() { return T; }, get hard() { return hard; }, add: o => (c.world().add(o), o), did: (t, n) => { todo.did(t, n); hello.did(t); if (/^(fish|crop|ride|talk)$/.test(t)) c.quest(t, n || 1); }, staffOf: k => staff.find(q => q.job === k), intro: () => intro, ride: () => fair.board('wheel'), riding: () => fair.ride, rideLead: (q, dt) => fair.lead(q, dt), guide: () => hello.guide(), tour: () => hello.left, resume: () => hello.resume(), todoUi: () => todo.ui(true), keepIn: (d, x, z, y) => keepIn(d, x, z, y), walking: () => !!walk, stopWalk: () => { walk = null; }, place: s => { spots.push(s); return s; }, goTo: (...a) => goTo(...a), goFarm: (x, z, f) => goTo(x, z, f, PI / 2), visit: k => visit(k), get lake() { return parts.lake; }, get farm() { return parts.farm; }, get flags() { return parts.fest.flags; }, booths: () => ['claw', 'cans', 'mole'].filter(k => c.END[k]).length, bday: () => party.due() ? S.party.who : '', fishGift: n => { const q = FISHPRIZE.find(q => q[1] === n); return q ? `<p>${tr('물고기 {0}가지! 선물 「{1}」, 꾸미기에서 놓아 보세요.', n, tr(c.prize(q[0])))}</p>` : ''; } };
+  ctx.perch = () => derby.busy || party.busy ? null : lake.perch();
   const lake = parts.lake = makeLake(ctx), farm = parts.farm = makeFarm(ctx), fair = parts.fair = makeFair(ctx), stage = parts.stage = makeStage(ctx), mate = parts.mate = makeMate(ctx), party = parts.party = makeParty(ctx), derby = parts.derby = makeDerby(ctx), fest = parts.fest = makeFest(ctx), snow = parts.snow = makeSnow(ctx), kite = parts.kite = makeKite(ctx), fire = parts.fire = makeFire(ctx), leaf = parts.leaf = makeLeaf(ctx), hello = parts.hello = makeHello(ctx), fly = parts.fly = makeFly(ctx), todo = makeTodo(ctx), mods = [fly, hello, snow, kite, fire, leaf, fest, derby, lake, farm, fair, stage, party, mate];
 
   /* ---------- 자리 잡기 ---------- */

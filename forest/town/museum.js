@@ -38,7 +38,7 @@ export function makeMuseum(c) {
     Object.assign(hero, { x: DOOR[0] + 1.25, y: 0, z: .9, a: .5, sp: 0, throwT: 0, cheer: 1, sit: null, eff: null, up: 0 }); hero.tag = c.bubble(''); hero.tag.classList.add('talk'); hero.say = 0;
     const s = c.sun.shadow.camera; wasSh ??= [s.left, s.right, s.top, s.bottom]; [s.left, s.right, s.top, s.bottom] = [-14, 14, 13, -11]; s.updateProjectionMatrix();
     page(); folk(); music('muse'); const n = total(), fresh = E.filter(e => e.own && !M().v[e.t + e.k]).length;
-    if (!(M().tip & 1)) { M().tip |= 1; save(); hint(tr('마을 박물관이에요! 낚은 물고기와 만난 곤충, 찾은 보물이 여기 다 모여 있어요.'), 6); } else if (fresh) hint(tr('새로 온 전시물이 {0}개 있어요! 금색 별을 찾아 눌러 봐요.', fresh), 5); return n;
+    if (!(M().tip & 1)) { M().tip |= 1; save(); hint(tr('마을 박물관이에요! 만난 물고기와 곤충, 찾은 보물이 여기 다 모여 있어요.'), 6); } else if (fresh) hint(tr('새로 온 전시물이 {0}개 있어요! 금색 별을 찾아 눌러 봐요.', fresh), 5); return n;
   }
   function leave() {
     if (!live) return; live = false; stopRun(true); box?.remove(); box = null; document.body.classList.remove('inmuse', 'museask'); const s = c.sun.shadow.camera; if (wasSh) { [s.left, s.right, s.top, s.bottom] = wasSh; s.updateProjectionMatrix(); } G.traverse(o => { if (o.userData.mat) o.material.dispose(); }); if (hero.m) hero.m.g.rotation.set(0, hero.a, 0); hero.y = 0; hero.up = 0; pals = []; boss = null; fish = []; bugs = []; gems = []; E = []; D = G = out = null; save();
