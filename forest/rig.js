@@ -80,18 +80,33 @@ function eased(aim, tick, rate) {
 const WRIST = new THREE.Vector3(.16, -.24, -.03).normalize(), SKULL = new THREE.Vector3(0, 1.13, .02), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _h = new THREE.Vector3(), _g = new THREE.Vector3(), _w = new THREE.Quaternion();
 /* v를 축 h에서 적어도 a만큼 떨어지게 부드럽게 민다 */
 const shun = (v, h, a) => { const c = Math.max(-1, Math.min(1, v.dot(h))), t = Math.acos(c), k = (t - a) / .1, n = k > 20 ? t : a + .1 * Math.log(1 + Math.exp(k)); if (n - t < 1e-4) return v; _g.copy(v).addScaledVector(h, -c).normalize(); return v.copy(h).multiplyScalar(Math.cos(n)).addScaledVector(_g, Math.sin(n)); }, apart = (l, h, r) => Math.acos(Math.max(-1, Math.min(1, (l * l + h * h - r * r) / (2 * l * h))));
-function bearing(arm, fore, x) {
+/* 얼굴 옆 머리카락이 앞으로 얼마나 나와 있나: 칸마다 가장 앞쪽 z. 단발이나 옆머리가 팔을 가로막으면 팔이 그 앞으로 비켜 간다 */
+const CELL = .04, COLS = 8, ROWS = 9, X0 = .28, Y0 = .8;
+function locks(m) {
+  const L = new Float32Array(COLS * ROWS).fill(-9), T = new Float32Array(COLS * ROWS).fill(-9), N = m.skeleton.bones.map(b => /^(head|hair[LRB])$/.test(b.name)); m.parent.traverse(o => {
+    if (!o.isSkinnedMesh || o === m && m.userData.coat) return; const { position: p, skinIndex: q } = o.geometry.attributes; for (let i = 0; i < p.count; i++) { if (!N[q.getX(i)]) continue; const c = Math.floor((Math.abs(p.getX(i)) - X0) / CELL), r = Math.floor((p.getY(i) - Y0) / CELL); if (c < 0 || c >= COLS || r < 0 || r >= ROWS) continue; const n = r * COLS + c; if (p.getZ(i) > L[n]) L[n] = p.getZ(i); }
+  });
+  /* 빈 칸은 둘레에서 메운다 */ for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const n = r * COLS + c; T[n] = L[n]; if (L[n] === -9) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (r + a >= 0 && r + a < ROWS && c + b >= 0 && c + b < COLS) T[n] = Math.max(T[n], L[n + a * COLS + b]); } return T;
+}
+/* 팔(위팔 u, 아래팔 f)이 머리카락보다 앞에 있는 만큼. 모자라면 0보다 작다 */
+const room = (H, o, u, f, x) => { let k = 1; for (let i = 1; i < 7; i++) { const a = i < 3 ? REACH * i / 2 : REACH, b = i < 3 ? 0 : (i - 2) * .075, X = Math.abs(o.x + u.x * a + f.x * b), Y = o.y + u.y * a + f.y * b, c = Math.floor((X - X0) / CELL), r = Math.floor((Y - Y0) / CELL); if (c < 0 || c >= COLS || r < 0 || r >= ROWS) continue; k = Math.min(k, o.z + u.z * a + f.z * b - H[r * COLS + c] - .025); } return k; };
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), lean = (s, u, f, x) => { _a.copy(u); _a.y -= .25 * s; _a.z += 1.5 * s; _b.copy(f); _b.x += .25 * x * s; _b.z += .8 * s; _a.normalize(); _b.normalize(); };
+function bearing(arm, fore, x, m) {
   const A = new THREE.Quaternion(), F = new THREE.Quaternion(), d = new THREE.Vector3(DOWN.x * x, DOWN.y, DOWN.z), r = new THREE.Vector3(WRIST.x * x, WRIST.y, WRIST.z), o = new THREE.Vector3(JOINT[0] * x, JOINT[1] + .04, JOINT[2]);
+  const tick = m.userData.tick; let keep = 0, n = -1, t0 = 0;
   return { A, F, set() {
-    A.copy(arm.quaternion); F.copy(fore.quaternion); _u.copy(d).applyQuaternion(A); const y = _u.y; if (y < -.5) return; _f.copy(r).applyQuaternion(F).applyQuaternion(A); const k = sm(-.5, .4, y), side = 1 - sm(.3, .75, Math.abs(_u.z));
+    A.copy(arm.quaternion); F.copy(fore.quaternion); _u.copy(d).applyQuaternion(A); const y = _u.y; if (y < -.5) { keep = 0; n = tick.n; t0 = tick.t; return; } _f.copy(r).applyQuaternion(F).applyQuaternion(A); const k = sm(-.5, .4, y), side = 1 - sm(.3, .75, Math.abs(_u.z));
     const v = sm(.3, 1, y); _d.copy(_u); _u.x += x * .6 * v; _u.z += .36 * k * side; shun(_u.normalize(), _h.copy(SKULL).sub(o).normalize(), 1.38); A.premultiply(_w.setFromUnitVectors(_d, _u));
-    _d.copy(r).applyQuaternion(F).applyQuaternion(A); _f.x += x * .42 * v; _f.y += .28 * k * side; _f.z += .24 * k * side; _h.copy(SKULL).sub(o).addScaledVector(_u, -REACH); const l = _h.length(); shun(_f.normalize(), _h.divideScalar(l), apart(.33, l, .42)); F.premultiply(_c.copy(A).invert().multiply(_w.setFromUnitVectors(_d, _f)).multiply(A));
+    _d.copy(r).applyQuaternion(F).applyQuaternion(A); _f.x += x * .42 * v; _f.y += .28 * k * side; _f.z += .24 * k * side; _h.copy(SKULL).sub(o).addScaledVector(_u, -REACH); const l = _h.length(); shun(_f.normalize(), _h.divideScalar(l), apart(.33, l, .42)); const H = m.userData.locks ??= locks(m); let b = 0; if (room(H, o, _u, _f, x) < 0) { let a = 0; b = .8; for (let i = 0; i < 6; i++) { const c = (a + b) / 2; lean(c, _u, _f, x); room(H, o, _a, _b, x) < 0 ? a = c : b = c; } }
+    /* 앞으로 비킬 때는 빨리, 돌아올 때는 천천히: 뛰는 동안 팔이 떨지 않게 */ if (n !== tick.n) { const dt = tick.t - t0; keep = n < 0 || dt > .3 || dt < 0 ? b : keep + (b - keep) * Math.min(1, dt * (b > keep ? 14 : 3)); n = tick.n; t0 = tick.t; }
+    if (keep > .002) { lean(keep, _u, _f, x); A.premultiply(_w.setFromUnitVectors(_u, _a)); _d.applyQuaternion(_w); _f.copy(_b); }
+    F.premultiply(_c.copy(A).invert().multiply(_w.setFromUnitVectors(_d, _f)).multiply(A));
   } };
 }
 function shoulder(m) {
   const B = m.bones, tick = m.userData.tick = { n: 0, t: 0 };
   for (const [s, x] of [['L', 1], ['R', -1]]) {
-    const arm = B['arm' + s], fore = B['fore' + s], sh = B['sh' + s], cap = B['cap' + s], up = new THREE.Vector3(), at = new THREE.Vector3(), half = new THREE.Quaternion(), G = bearing(arm, fore, x), q = arm.userData.now = eased(() => { G.set(); return G.A; }, tick, 14), f = fore.userData.now = eased(() => { G.set(); return G.F; }, tick, 11); sh.matrixAutoUpdate = cap.matrixAutoUpdate = false;
+    const arm = B['arm' + s], fore = B['fore' + s], sh = B['sh' + s], cap = B['cap' + s], up = new THREE.Vector3(), at = new THREE.Vector3(), half = new THREE.Quaternion(), G = bearing(arm, fore, x, m), q = arm.userData.now = eased(() => { G.set(); return G.A; }, tick, 14), f = fore.userData.now = eased(() => { G.set(); return G.F; }, tick, 11); sh.matrixAutoUpdate = cap.matrixAutoUpdate = false;
     arm.updateMatrix = () => { const Q = q(); arm.userData.far = 2 * Math.acos(Math.min(1, Math.abs(Q.w))); _d.set(DOWN.x * x, DOWN.y, DOWN.z).applyQuaternion(Q); const e = sm(-.75, .8, _d.y), z = Math.max(0, _d.z); up.set(-.018 * e * x, .06 * e, .03 * z * (1 - .5 * e)); at.copy(arm.position).add(up); arm.matrix.compose(at, Q, arm.scale); arm.matrixWorldNeedsUpdate = true; half.identity().slerp(Q, .5); cap.matrix.compose(at.copy(cap.position).add(up), half, _one); sh.matrix.compose(at.copy(sh.position).add(up), half.identity(), _one); cap.matrixWorldNeedsUpdate = sh.matrixWorldNeedsUpdate = true; };
     fore.updateMatrix = () => { fore.matrix.compose(fore.position, f(), fore.scale); fore.matrixWorldNeedsUpdate = true; };
   }
