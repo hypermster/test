@@ -14,7 +14,7 @@ import { WEAR, adorn, holdPose, wearMesh } from './wear.js'; import { backThumb 
 import { makeAlbum } from './album.js'; import { makeLook } from './look/index.js'; import { lighten, restore } from './look/less.js';
 import { loaves, loafRow } from './bread.js';
 import { BUGS, PLACES, PRIZES, bugMesh, found, makeBugs } from './bugs.js';
-import { land, turf, graze, thin } from './lush.js';
+import { land, turf, graze, thin } from './lush.js'; import { makePace } from './pace.js'; import { saveShadows, byKind } from './look/cast.js';
 import { PETS, petIds, petItem, hasPet, dressPet } from './pets.js';
 import { SECRETS, GROUPS, makeSecrets, secIcon } from './secrets.js'; import { makeDaily } from './daily.js'; import { makePick } from './pick.js';
 import { makeHouse, indoorMesh, foodMesh, INDOOR, ROOMKINDS, ITEMS, DISHES, PAPERS, FLOORS, ROOMS } from './house.js';
@@ -59,9 +59,9 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 const scene = new THREE.Scene(); scene.fog = new THREE.Fog('#fff', 40, 78);
 const cam = new THREE.PerspectiveCamera(34, 1, .5, 160);
 const hemi = new THREE.HemisphereLight('#ffffff', '#e6c6d2', 1.85), sun = new THREE.DirectionalLight('#ffeccf', 1.9);
-sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 70 }); sun.shadow.bias = -.0008; sun.shadow.normalBias = .04;
+sun.castShadow = true; sun.shadow.mapSize.set(1600, 1600); Object.assign(sun.shadow.camera, { left: -25, right: 25, top: 25, bottom: -25, near: 1, far: 70 }); sun.shadow.bias = -.0008; sun.shadow.normalBias = .04;
 scene.add(hemi, sun, sun.target);
-const LOOK = makeLook({ renderer, scene, cam, sun, hemi });
+const LOOK = makeLook({ renderer, scene, cam, sun, hemi }), SHADE = saveShadows(renderer, sun); renderer.setOpaqueSort(byKind);
 let W = 1, H = 1, ratio = Math.min(devicePixelRatio || 1, 2), stale = false, close = false;
 // 옷장처럼 가까이 보는 화면에서는 휴대폰 화면만큼 촘촘하게 그린다 (느린 휴대폰은 그대로)
 const crisp = () => close ? Math.min(devicePixelRatio || 1, 2.6) : ratio;
@@ -137,7 +137,7 @@ function settle(list, col = '52,74,40') { const { g, k, u } = land; for (const [
 // 같은 모양을 구역별로 묶어 그려서 휴대폰에서도 가볍게
 function scatter(geo, mat, list, shadow) {
   const cells = {}; for (const p of list) (cells[Math.floor(p.x / 26) + ',' + Math.floor(p.z / 26)] ??= []).push(p);
-  for (const c of Object.values(cells)) { const m = new THREE.InstancedMesh(geo, mat, c.length); c.forEach((p, i) => { _o.position.set(p.x, p.y || 0, p.z); _o.rotation.set(0, p.a ??= rnd(6.28), 0); p.m = m; p.i = i; _o.scale.setScalar(p.s || 1); _o.updateMatrix(); m.setMatrixAt(i, _o.matrix); }); m.castShadow = shadow; if (shadow) lightly(m); m.computeBoundingSphere(); if (mat === MAT.flower || mat === MAT.grass) m.boundingSphere.radius += 1; world.add(m); }
+  for (const c of Object.values(cells)) { const m = new THREE.InstancedMesh(geo, mat, c.length); c.forEach((p, i) => { _o.position.set(p.x, p.y || 0, p.z); _o.rotation.set(0, p.a ??= rnd(6.28), 0); p.m = m; p.i = i; _o.scale.setScalar(p.s || 1); _o.updateMatrix(); m.setMatrixAt(i, _o.matrix); }); m.castShadow = shadow; if (shadow) lightly(m); m.computeBoundingSphere(); if (mat === MAT.flower || mat === MAT.grass) m.boundingSphere.radius += 1; m.matrixAutoUpdate = false; world.add(m); }
 }
 // 하늘: 땅 가까이는 밝고 위로 갈수록 파란 큰 공. 구름은 둥근 덩어리 몇 개
 const dome = new THREE.Mesh(new THREE.SphereGeometry(140, 24, 14, 0, 6.2832, 0, 1.75), LOOK.dome); dome.renderOrder = -9; dome.frustumCulled = false; dome.visible = false; scene.add(dome);
@@ -255,8 +255,9 @@ function finale() { quest('stage' + G.i, 1); quest('stage', 1); G.end = .01; $('
 
 function moveHero(dt, max) {
   let x = input.x, z = input.y; const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
-  const sp = max * Math.min(1, l); hero.sp += (sp - hero.sp) * Math.min(1, dt * 12);
-  if (l > .08) { turn(hero, Math.atan2(x, z), dt * 13); hero.x += x * max * dt; hero.z += z * max * dt; }
+  const sp = max * Math.min(1, l), on = l > .08, k = Math.exp(-dt * 20); hero.sp += (sp - hero.sp) * Math.min(1, dt * 12); if (!(T - hero.vt < .12)) hero.vx = hero.vz = 0; hero.vt = T;
+  /* 멈추고 돌고 다시 뛸 때 빠르기가 한 장면 만에 바뀌면 툭툭 튄다. 아주 짧게 이어 준다 */
+  if (on) turn(hero, Math.atan2(x, z), dt * 13); const go = (v, to) => { const n = to + (v - to) * k; return [n, to * dt + (v - to) * (1 - k) / 20]; }, [vx, mx] = go(hero.vx, on ? x * max : 0), [vz, mz] = go(hero.vz, on ? z * max : 0); hero.vx = vx; hero.vz = vz; hero.x += mx; hero.z += mz;
 }
 function solids(list, r) { for (const s of list) { const dx = hero.x - s.x, dz = hero.z - s.z, d = Math.hypot(dx, dz), m = s.r + .4; if (d < m && d > .001) { hero.x += dx / d * (m - d); hero.z += dz / d * (m - d); } } const d = Math.hypot(hero.x, hero.z); if (d > r) { hero.x *= r / d; hero.z *= r / d; } }
 
@@ -382,14 +383,14 @@ function leaveDream(won) {
 }
 /* 막 뒤에서 미리 준비하기. 달리다가 처음 보는 것을 만날 때마다 멈칫하지 않게, 친구들이 다 온 다음에 이곳의 모든 모양과 그림을 한 번씩 그림 칩에 올려 둔다. 오래 걸리면 기다리지 않고 연다 */
 let arrive = null, veil = 0;      // veil = 막이 다 가린 동안은 이때까지 화면을 그리지 않는다 (보이지도 않는 그림이 준비를 늦춘다)
-const cover = () => { veil = performance.now() + 12000; }, warm = () => { try { renderer.compile(scene, cam); } catch (e) { console.error(e); } };
+const cover = () => { veil = performance.now() + 12000; PACE.clear(); }, warm = () => { try { renderer.compile(scene, cam); } catch (e) { console.error(e); } };
 async function settled(most = 3200) { try { await prepare(most); } finally { veil = 0; } }
 async function prepare(most) {
   const here = world, late = new Promise(k => setTimeout(k, most)); if (__fast) return; const rt = LOOK.lens.asScreen(new THREE.WebGLRenderTarget(64, 64)); { const was = renderer.getRenderTarget(); renderer.setRenderTarget(rt); warm(); renderer.setRenderTarget(was); } /* 색칠 프로그램을 한꺼번에 맡겨 두면 그림 칩이 여럿을 나란히 만든다 */
   if (mode === 'home') await Promise.race([Promise.all([arrive, TW.ready()]).catch(() => { }), late]); if (world !== here) return rt.dispose();
   const R = renderer, L = [], was = R.getRenderTarget(); scene.traverse(o => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isSprite)) { o.frustumCulled = false; L.push(o); } });
-  try { R.setRenderTarget(rt); R.compile(scene, cam); const town = mode === 'home'; if (town) homeA.forEach(a => a.m.visible = true); for (const v of town ? [1, 0] : [1]) { if (town) TW.lods(v); R.render(scene, cam); } if (town) TW.photo(); } catch (e) { console.error(e); }
-  R.setRenderTarget(was); rt.dispose(); for (const o of L) o.frustumCulled = true; slow = sum = cnt = 0; calmT = 0;
+  try { R.setRenderTarget(rt); R.compile(scene, cam); const town = mode === 'home'; if (town) homeA.forEach(a => a.m.visible = true); for (const v of town ? [1, 0] : [1]) { if (town) TW.lods(v); R.render(scene, cam); } if (town) { TW.photo(); booth(); } } catch (e) { console.error(e); }
+  R.setRenderTarget(was); rt.dispose(); for (const o of L) o.frustumCulled = true; PACE.clear();
 }
 function flash(f) { if (__fast) return f(); const e = $('fade'); e.style.backgroundImage = 'none'; e.classList.add('mini'); e.classList.remove('off'); setTimeout(async () => { cover(); try { f(); } catch (e) { console.error(e); if (f !== startHome) startHome(); } /* 막이 내려온 채로 멈추지 않게 */ await settled(1800); requestAnimationFrame(() => requestAnimationFrame(() => { e.classList.add('off'); setTimeout(() => e.classList.remove('mini'), 360); })); }, 340); }
 function useItem(i) { const D = G.dream; if (!i || D.over || i.used) return; D.hint = null; hero.a = Math.atan2(i.x + DX - hero.x, i.z - hero.z); hero.throwT = .6; i.use(); }
@@ -643,11 +644,15 @@ function camWant() {
   } else { const d = (tall ? 1.32 : 1) * (G?.end ? 1.12 : 1), fx = G?.end ? 0 : hero.x, fz = G?.end ? 2.2 : hero.z; wantL.set(fx, 1, fz - .5); wantE.set(fx, 17.5 * d, fz + 15.5 * d); }
   const open = SIDE.test(sheet); return [open && wide ? $('sheet').offsetWidth / 2 : 0, open && !wide ? $('sheet').offsetHeight / 2 : 0];
 }
-function stepCam(k) { const [x, y] = camWant(); look.lerp(wantL, k); eye.lerp(wantE, k); shiftX += (x - shiftX) * k; shiftY += (y - shiftY) * k; cam.position.copy(eye); cam.lookAt(look); if (G?.dream) { scene.fog.near = 90; scene.fog.far = 150; } else if (AV?.fog) { [scene.fog.near, scene.fog.far] = AV.fog; } else { const f = mode === 'home' ? Math.max(0, eye.y - 14) : 0; const o = mode === 'home' ? 1 : 0; scene.fog.near = 40 + o * 12 + f * .8; scene.fog.far = 78 + o * 24 + f; } if (shiftX > .5 || shiftY > .5) cam.setViewOffset(W, H, shiftX, shiftY, W, H); else if (cam.view?.enabled) cam.clearViewOffset(); cam.updateMatrixWorld(); if (dome.visible) dome.position.copy(eye); const sy = mode === 'adv' ? AV?.low ?? look.y - 1 : 0; sunTo(look.x, sy, look.z); }
+/* 따라가는 곳이 움직이는 동안에도 정확한 자리를 구한다. 장면마다 걸린 시간이 달라도 화면이 앞뒤로 흔들리지 않는다 */
+const wasL = new THREE.Vector3(), wasE = new THREE.Vector3(); function chase(p, to, was, K, dt) { const e = Math.exp(-K * dt), q = 1 / (K * dt); for (const a of ['x', 'y', 'z']) { const lag = (to[a] - was[a]) * q; p[a] = to[a] - lag + (p[a] - was[a] + lag) * e; } }
+function stepCam(k, K, dt) { wasL.copy(wantL); wasE.copy(wantE); const [x, y] = camWant(); if (dt > 1e-4) { chase(look, wantL, wasL, K, dt); chase(eye, wantE, wasE, K, dt); } else { look.lerp(wantL, k); eye.lerp(wantE, k); } shiftX += (x - shiftX) * k; shiftY += (y - shiftY) * k; cam.position.copy(eye); cam.lookAt(look); if (G?.dream) { scene.fog.near = 90; scene.fog.far = 150; } else if (AV?.fog) { [scene.fog.near, scene.fog.far] = AV.fog; } else { const f = mode === 'home' ? Math.max(0, eye.y - 14) : 0; const o = mode === 'home' ? 1 : 0; scene.fog.near = 40 + o * 12 + f * .8; scene.fog.far = 78 + o * 24 + f; } if (shiftX > .5 || shiftY > .5) cam.setViewOffset(W, H, shiftX, shiftY, W, H); else if (cam.view?.enabled) cam.clearViewOffset(); cam.updateMatrixWorld(); if (dome.visible) dome.position.copy(eye); const sy = mode === 'adv' ? AV?.low ?? look.y - 1 : 0; sunTo(look.x, sy, look.z); }
 /* 그림자 지도의 한 칸 크기로만 옮긴다. 조금씩 옮기면 달리는 동안 그림자 가장자리가 자글거린다 */
-const sA = new THREE.Vector3(), sB = new THREE.Vector3(), sC = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const sA = new THREE.Vector3(), sB = new THREE.Vector3(), sC = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), pin = new THREE.Vector3(1e6, 0, 0); let pinK = '';
+/* 넓은 곳에서는 그림자 지도를 조금 넉넉하게 잡고 몇 걸음에 한 번만 옮긴다. 그 사이에는 가만히 있는 것의 그림자를 다시 그리지 않아도 된다 */
 function sunTo(x, y, z) {
-  const c = sun.shadow.camera, px = (c.right - c.left) / sun.shadow.mapSize.x, D = Math.hypot(...sunAt); sC.set(...sunAt).divideScalar(D); sA.crossVectors(UP, sC).normalize(); sB.crossVectors(sC, sA); sun.target.position.set(x, y, z); const u = sun.target.position.dot(sA), v = sun.target.position.dot(sB);
+  const c = sun.shadow.camera; if (c.right - c.left > 46) { const dx = x - pin.x, dy = y - pin.y, dz = z - pin.z, d = Math.hypot(dx, dy * 2, dz), key = sunAt.join(); if (d > 2.6 || key !== pinK) { const f = d < 6 && key === pinK ? 1 + 1.3 / d : 1; pin.set(pin.x + dx * f, y, pin.z + dz * f); pinK = key; } x = pin.x; y = pin.y; z = pin.z; } else pinK = '';
+  const px = (c.right - c.left) / sun.shadow.mapSize.x, D = Math.hypot(...sunAt); sC.set(...sunAt).divideScalar(D); sA.crossVectors(UP, sC).normalize(); sB.crossVectors(sC, sA); sun.target.position.set(x, y, z); const u = sun.target.position.dot(sA), v = sun.target.position.dot(sB);
   sun.target.position.addScaledVector(sA, Math.round(u / px) * px - u).addScaledVector(sB, Math.round(v / px) * px - v); sun.position.copy(sun.target.position).addScaledVector(sC, D);
 }
 function snapCam() { stepCam(1); stepCam(1); }
@@ -691,11 +696,13 @@ function fill(g, cam, f = .88) {
     for (let i = 0; i < n; i++) { M.multiplyMatrices(VP, o.matrixWorld); if (o.isInstancedMesh) { o.getMatrixAt(i, N); M.multiply(N); } if (B) for (let k = 0; k < 8; k++) { v.set(k & 1 ? B.max.x : B.min.x, k & 2 ? B.max.y : B.min.y, k & 4 ? B.max.z : B.min.z); see(); } else for (let k = 0; k < p.count; k += st) { v.fromBufferAttribute(p, k); see(); } } });
   const w = Math.max(x1 - x0, y1 - y0) / 2; if (!(w > .05 && w < 4)) return; const s = Math.min(f / w, 2), e = cam.projectionMatrix.elements; e[0] *= s; e[5] *= s; e[8] = s * (e[8] + (x0 + x1) / 2); e[9] = s * (e[9] + (y0 + y1) / 2); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 }
+/* 작은 그림을 찍는 자리. 막 뒤에서 미리 차려 둔다: 달리다가 처음 찍으면 그때 멈칫한다 */
+function booth() { if (TR) return; const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new THREE.Scene(); r.setSize(200, 200, false); s.add(new THREE.HemisphereLight('#fff', '#f0c8d0', 2.4)); const d = new THREE.DirectionalLight('#fff1d6', 2.2); d.position.set(3, 6, 5); s.add(d); TR = { r, s, c: new THREE.PerspectiveCamera(24, 1, .1, 60) }; const m = new THREE.Mesh(new Clay().add('ball', '#ffffff', [0, 0, 0], .1).build(), MAT.soft); TR.c.position.z = 3; s.add(m); r.render(s, TR.c); s.remove(m); m.geometry.dispose(); }
 function thumb(type, k, crown, look) {
   const pl = type === 'a' ? look || petLook(k, crown) : 0, id = type + k + (crown ? '*' : '') + (pl ? JSON.stringify(pl) : ''); if (thumbs[id]) return thumbs[id];
   const who = type === 'a' ? k : type === 'i' && k.startsWith('photo:') ? k.slice(6) : type === 's' ? STAGES[k].animals[0] : 0, came = k => loaded([k]) && tex(k).userData.ok;
   if (who && !came(who)) { if (thumb.wait) thumb.wait.add(who); else { const L = thumb.wait = new Set([who]); setTimeout(async () => { await Promise.all([...L].map(async k => { await need([k]); await tex(k).userData.wait; })); thumb.wait = 0; if (sheet && [...L].some(came)) draw(); }); } return 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; }   // 그림이 아직 오는 중
-  if (!TR) { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new THREE.Scene(); r.setSize(200, 200, false); s.add(new THREE.HemisphereLight('#fff', '#f0c8d0', 2.4)); const d = new THREE.DirectionalLight('#fff1d6', 2.2); d.position.set(3, 6, 5); s.add(d); TR = { r, s, c: new THREE.PerspectiveCamera(24, 1, .1, 60) }; }
+  booth();
   const g = new THREE.Group(); let S1 = null;
   if (type === 'a') { const m = dressPet(posed(animalMesh(k), k), k, pl); m.rotation.y = .4; g.add(m); } else if (type === 'd') { const m = decoMesh(k, META[k]?.cols?.[defCol(k)] || ''); m.rotation.y = -.45; g.add(m); } else if (type === 'w') { const [s, id, i] = k.split(':'), m = s === 'back' ? backThumb(id, +i || 0) : wearMesh(s, id); if (s !== 'back') m.rotation.y = s === 'face' ? -.35 : -.3; g.add(m); if (/blush|stars|snow|whisk|nose/.test(id) && s === 'face') { const f = new THREE.Mesh(G3('cheek', () => new Clay().add('ball', '#ffdcc4', [0, 1.08, 0], [.31, .29, .285]).add('ball', INK2, [.142, 1.12, .235], [.03, .042, .02]).add('ball', INK2, [-.142, 1.12, .235], [.03, .042, .02]).build()), MAT.soft); f.rotation.y = -.35; g.add(f); } } else if (type === 'b') { const m = bugMesh(k), w = m.userData.w; if (w) { w[0].rotation.z = .3; w[1].rotation.z = -.3; } m.rotation.set(.5, -.5, 0, 'XYZ'); g.add(m); } else if (type === 'ki') g.add(new THREE.Mesh(myKite(k), MAT.soft)); else if (type === 'rk') { const m = new THREE.Mesh(rakeGeo(k), MAT.soft); m.rotation.set(.62, -.3, 0); g.add(m); } else if (type === 'y') g.add(sample(k)); else if (type === 'x') g.add(secIcon(k)); else if (type === 'p') { const [id, i] = k.split(':'), m = petItem(id, +i || 0); m.rotation.set(.12, -.4, 0); g.add(m); } else if (type === 'mk') { const m = new THREE.Mesh(mark(k), MAT.soft); m.rotation.y = -.3; g.add(m); } else if (type === 'fi') { const m = new THREE.Mesh(pondGeo(k), MAT.soft); m.rotation.set(.08, JUNK[k] ? -.45 : 1.02, 0); g.add(m); } else if (type === 'ck') { const m = new THREE.Mesh(cakeGeo(k), MAT.soft); m.userData.geo = 1; g.add(m); } else if (type === 'cu') { const m = new THREE.Mesh(cupGeo(k), MAT.soft); m.rotation.y = -.25; g.add(m); } else if (type === 'tp') { const m = new THREE.Mesh(topGeo(k), MAT.soft); m.rotation.set(/star|heart|flower|bear/.test(k) ? 1.05 : .3, 0, 0); g.add(m); } else if (type === 'ge') { const m = new THREE.Mesh(gemGeo(k), MAT.soft); m.rotation.set(.06, -.35, 0); g.add(m); } else if (type === 'cr') { const m = new THREE.Mesh(vegGeo(k), MAT.soft); m.rotation.y = -.35; g.add(m); } else if (type === 'f') { const m = foodMesh(k); m.rotation.y = -.35; g.add(m); } else if (type === 'z') { const [, n, w] = k.split(':'), P = pipMesh(+n, w); P.g.children[1].visible = false; P.g.rotation.y = .25; g.add(P.g); }
   else if (type === 'i') { const m = indoorMesh(k); m.rotation.set(INDOOR[k]?.rug ? .5 : 0, INDOOR[k.split(':')[0]].wall ? -.2 : -.42, 0); g.add(m); if (who) { const a = posed(animalMesh(who), who); a.scale.setScalar(.4); a.position.set(-.02, -.34, .1); m.add(a); } }
@@ -829,29 +836,19 @@ $('bFull').onclick = () => { const d = document; if (INAPP) { sfx.pop(); return 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); setSound(false); if (!inHome() && !paused && !$('modal').hidden === false) pause(); } else setSound(S.sound); });
 
 /* ---------- 돌리기 ---------- */
-let last = performance.now(), slow = 0, lawn = 1;
-// 느리면 한 단계씩 가볍게: 물에 비침 → 해상도 조금 → 빛 번짐 → 해상도 → 풀 → 그림자. 흐릿해 보이는 해상도는 되도록 나중에 낮추고, 한동안 부드러우면 서 있을 때 다시 올려 본다
-// 절전 모드인 휴대폰은 무엇을 줄여도 늘 똑같이 1초에 30장이다. 두 번 줄여도 그대로면 느린 게 아니므로 모두 되돌린다
-const top = ratio; let limit = .028, sum = 0, cnt = 0, same = 0, first = null, calmT = 0, good = 0, hold = 25, rose = -99;
-const sizeTo = v => { ratio = v; stale = true; }; let closeUp = true;
+const top = ratio, sizeTo = v => { if (ratio !== v) { ratio = v; stale = true; } }; let closeUp = true;
+/* 느리면 한 단계씩 가볍게, 그래도 모자라면 두 번에 한 번씩 고르게 (pace.js). 고른 단계는 다음에 열 때도 이어 쓴다 */
+const PACE = makePace({ at: LOOK.step, quiet: LOOK.hold, first: () => close && !(closeUp = false), set: ([q, r, grass, shade], n) => { LOOK.tier(q, n); sizeTo(Math.min(top, r)); thin(grass); if (renderer.shadowMap.enabled !== !!shade) renderer.shadowMap.enabled = sun.castShadow = !!shade; } });
+if (LOOK.step) PACE.go(LOOK.step);
 function comeNear() {
-  const D = devicePixelRatio || 1, on = closeUp && D > 2 && ratio === top && LOOK.q > 1 && (sheet === 'closet' || sheet === 'pet' || sheet === 'deco' && V.zoom < .75 || FA.live); if (on !== close) { close = on; stale = true; slow = sum = cnt = 0; }
+  const D = devicePixelRatio || 1, on = closeUp && D > 2 && ratio === top && LOOK.q > 1 && (sheet === 'closet' || sheet === 'pet' || sheet === 'deco' && V.zoom < .75 || FA.live); if (on !== close) { close = on; stale = true; PACE.clear(); }
   LOOK.sharp = Math.min(.16, .04 + Math.max(0, D / crisp() - 1) * .22);
-}
-function ease(raw) {
-  if ((calmT += raw) < 2) return; if (raw > limit) { slow++; sum += raw; cnt++; } else slow = Math.max(0, slow - .5); good = slow < 5 ? good + raw : 0;
-  if (good > hold && ratio < top && hero.sp < .3 && sheet === null) { good = 0; rose = calmT; return sizeTo(Math.min(top, ratio + .35)); } if (slow <= 70) return;
-  if (close) { closeUp = false; return; } const m = sum / cnt, even = m > .032 && m < .0348, was = same; same = 0; first ||= [ratio, LOOK.q]; if (calmT - rose < 15) hold = Math.min(900, hold * 3);
-  if (even && was > 1 && limit < .03) { limit = .05; sizeTo(first[0]); LOOK.back(first[1]); }
-  else if (LOOK.q > 2 && LOOK.slower()) { /* 물에 비친 모습을 쉰다 */ } else if (ratio > 1.65) sizeTo(1.65); else if (LOOK.q > 1 && LOOK.slower()) { /* 그림을 한 단계 가볍게 */ } else if (ratio > 1) sizeTo(Math.max(1, ratio - .3));
-  else if (land.m && lawn > .3) { if (slow <= 110) return; lawn = thin(); } else if (renderer.shadowMap.enabled) { if (slow <= 160) return; renderer.shadowMap.enabled = false; sun.castShadow = false; }
-  same = even ? was + 1 : 0; slow = sum = cnt = 0;
 }
 function update(dt) {
   sizeUp(); T += dt; life.uTime.value = clock.t = T; readInput(); if (window.__bot && AV && !AV.over && A?.bot) Object.assign(input, { x: 0, y: 0, fire: false }, A.bot(dt)); if (!paused) { if (mode === 'stage') stepStage(dt); else if (mode === 'home') stepHome(dt); else if (mode === 'room') IN.step(dt, T); else if (A) stepAdv(dt); }
   if (hero.m) { hero.cheer = Math.max(0, (hero.cheer || 0) - dt); hero.m.g.visible = !/^(pet|room|cook)$/.test(sheet) || DR.live; hero.m.g.position.set(hero.x, G?.dream || mode !== 'stage' ? hero.y || 0 : 0, hero.z); if (sheet === 'closet' && spinner.on < 0 && (spinner.t -= dt) < 0) { const to = tab === 'back' ? 2.5 : 0; spinner.a = Math.atan2(Math.sin(spinner.a), Math.cos(spinner.a)); spinner.a += (to - spinner.a) * Math.min(1, dt * 4); } hero.m.g.rotation.y = sheet === 'closet' ? dressA + spinner.a + (spinner.t > 0 ? 0 : Math.sin(T * .7) * .4) : G?.end ? (hero.a += dt * 0, turn(hero, 0, dt * 4), hero.a) : hero.a; const calm = ST.on; poseHero(hero.m, T, calm ? 0 : hero.sp, hero.throwT, hero.cheer > 0 || G?.end > 0 ? 1 : 0); if (mode === 'adv') A?.pose?.(hero.m, T); else if (mode === 'home') { V.pose(hero.m); TW.pose(hero.m); ST.pose(hero.m); } else if (mode === 'room') sheet === 'closet' ? ST.pose(hero.m) : IN.pose(hero.m); soles(hero.m); if (hero.m.hold) { hero.m.hold.g.visible = mode !== 'adv' && !(mode === 'home' && TW.busy()); if (mode !== 'adv') holdPose(hero.m, T, hero.throwT, hero.cheer > 0 || G?.end > 0 || mode === 'room' && IN.arms); } rideBtn(); SP.step(dt, mode === 'home' && sheet === null && !TW.busy() && $('modal').hidden); ST.step(dt, T, { home: mode === 'home', room: mode === 'room', stop: !(mode === 'home' && !V.seat && !TW.busy() && !TW.fly.up && sheet !== 'pet' || mode === 'room' && sheet === 'closet'), off: mode === 'home' && (V.seat || TW.busy() || TW.fly.up) }); }
   if (land.m) graze(look.x, look.z - 3.5, mode === 'home' ? [TW.fly.up ? { x: 900, z: 900 } : hero, ...TW.mate.press(), ...homeA.filter(a => a.m.visible)] : G ? [hero, ...G.line] : []);
-  petStep(dt); inBtn(); stepFx(dt); fall.count = TW.fire.busy ? 0 : FALL; stepFall(dt, look.x, look.z - 2); stepCam(1 - Math.exp(-dt * (A?.camK || 6))); if (sheet === 'deco' && V.picked) { const d = V.picked, p = project(d.x, 0, d.z); $('edit').style.left = clamp(p[0], 70, W - 70 - (W >= H ? $('sheet').offsetWidth : 0)) + 'px'; $('edit').style.top = clamp(p[1] + 46, W >= H ? 90 : 134, W >= H ? H - 96 : H - $('sheet').offsetHeight - 34) + 'px'; }
+  petStep(dt); inBtn(); stepFx(dt); fall.count = TW.fire.busy ? 0 : FALL; stepFall(dt, look.x, look.z - 2); stepCam(1 - Math.exp(-dt * (A?.camK || 6)), A?.camK || 6, dt); if (sheet === 'deco' && V.picked) { const d = V.picked, p = project(d.x, 0, d.z); $('edit').style.left = clamp(p[0], 70, W - 70 - (W >= H ? $('sheet').offsetWidth : 0)) + 'px'; $('edit').style.top = clamp(p[1] + 46, W >= H ? 90 : 134, W >= H ? H - 96 : H - $('sheet').offsetHeight - 34) + 'px'; }
 }
 // 있는 곳마다 다른 빛깔, 입자, 번짐으로 그린다: [색 보정, 입자, 빠를 때 번지는 정도]
 const VIEWS = { sled: ['wi', '', .9], snow: ['wi'], floe: ['wi'], fly: ['plain', '', .8], kart: ['plain', '', .9], coaster: ['plain', '', .9], whale: ['plain', '', .7], night: ['night', 'night'], fish: ['night', 'night'], echo: ['plain'], popup: ['plain'], globe: ['plain'], domino: ['sp', '', .5], herd: ['sp', '', .5], star: ['night'], show: ['night'], sea: ['sea'], case: ['room', 'room'], vet: ['room'], room: ['room', 'room'], shop: ['room'], bath: ['room'], song: ['sp', 'sp'], bean: ['sp', 'sp', .4], dig: ['su'], golf: ['sp'], train: ['sp'], still: ['sp', 'sp'], balloon: ['plain', '', .5] }, LANDS = ['sp', 'su', 'au', 'wi', 'sp'];
@@ -861,10 +858,12 @@ function paint(dt) {
 }
 const _w = new THREE.Vector3();
 function frame(now) {
-  requestAnimationFrame(frame); comeNear(); if (stale) resize(); const raw = (now - last) / 1000; last = now; update(Math.min(raw, .05)); const hc = hero.m?.g.visible && hero.m.m.userData.coat; if (hc?.spin) hc.snap(cam); /* 확 돌아서는 순간에도 맞는 그림으로 */ if (now > veil) paint(Math.min(raw, .05));
-  // 느린 기기에서는 해상도를 조금씩 낮춘다 (크기를 바꾸면 그림이 지워지니, 다음 번 그리기 바로 앞에서 바꾼다)
-  if (raw < .5) ease(raw); sharpen(renderer, LOOK.q > 1, hero.sp < .05 || sheet !== null, now, LOOK.q > 2 ? 150e6 : 90e6);
+  requestAnimationFrame(frame); const hid = now <= veil; if (hid) PACE.rest(now / 1000); const dt = PACE.tick(now / 1000); if (dt < 0) return; const t0 = performance.now();
+  comeNear(); if (stale) resize(); update(dt); const hc = hero.m?.g.visible && hero.m.m.userData.coat; if (hc?.spin) hc.snap(cam); /* 확 돌아서는 순간에도 맞는 그림으로 */ if (!hid) paint(dt);
+  sharpen(renderer, LOOK.q > 1, hero.sp < .05 || sheet !== null, now, LOOK.q > 2 ? 150e6 : 90e6); if (!hid) PACE.judge((performance.now() - t0) / 1000, mode === 'home' && hero.sp < .3 && sheet === null); meter?.(now);
 }
+/* 주소 끝에 ?speed 를 붙이면 이 휴대폰에서 얼마나 고르게 그리는지 화면 아래에 보여 준다 */
+const meter = /[?&]speed\b/.test(location.search) ? (() => { const e = document.createElement('div'); let n = 0, t = 0, bad = 0, worst = 0; e.style.cssText = 'position:fixed;left:50%;bottom:2px;transform:translateX(-50%);z-index:99;font:12px/1.5 monospace;background:#000b;color:#fff;padding:1px 8px;border-radius:6px;white-space:pre;pointer-events:none'; document.body.append(e); return now => { n++; const r = PACE.raw || 0; worst = Math.max(worst, r); if (r > (PACE.every + .5) * PACE.V) bad++; if (now - t < 1000) return; e.textContent = `fps ${(n * 1000 / (now - t)).toFixed(0)}/${(1 / PACE.V).toFixed(0)}  late ${bad}  max ${(worst * 1000).toFixed(0)}ms  cpu ${(PACE.busy * 1000).toFixed(1)}  step ${PACE.step}  q${LOOK.q} r${ratio.toFixed(2)}`; n = bad = worst = 0; t = now; }; })() : null;
 /* ---------- 동물 친구 꾸며 주기 ---------- */
 let petTry = {}, petA = null, petT = 0;
 const petWear = () => ({ ...S.pets[muse.kind], ...petTry }), PT = [['h', '머리 위'], ['n', '목']];
@@ -925,4 +924,4 @@ async function behind() {
   await all(new Set([...STAGES[Math.min(4, S.open - 1)].animals, 'cloud_bad', 'cloud_good', 'tree', ...CAST])); keepOffline(); if (!navigator.connection?.saveData) await all(Object.values(PIC));
 }
 function keepOffline() { if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {}); }
-const later = f => (...a) => loaded(CAST) ? f(...a) : need(CAST).then(() => f(...a)); window.__game = { get PK() { return PK; }, LOOK, nook, MISS, taleScene: later(taleScene), tale2: later(tale2), taleBook, pal, need, loaded, CAST, setLang, get G() { return G; }, get A() { return A; }, get DY() { return DY; }, get AV() { return AV; }, ADV, startAdv: later(startAdv), startEnd: later(startEnd), END, get duel() { return duel; }, duelCard, get dare() { return dare; }, dareCard, dareIn, go, dress, body, V, B, BUGS, META, get paused() { return paused; }, S, hero, input, keys, startStage: later(startStage), startHome, openSheet, closeSheet, ST, SP, PACKS, HOUSES, RIDES, TRAILS, tryItem, equip, update, addStars, thumb, renderer, cam, startRoom: later(startRoom), startMuse: later(startMuse), MU, startFash: later(startFash), FA, startNest: later(startNest), NE, DR, pj: project, HS, enterDream, leaveDream, useItem, gridGo, dreamHelp, dreamTap, X, TW, SECRETS, PETS, petSheet, get homeA() { return homeA; }, get homeWood() { return wood?.trees; }, get homeFlowers() { return wood?.flowers; }, get muse() { return muse; }, get sheet() { return sheet; }, fast(v) { __fast = v; } };
+const later = f => (...a) => loaded(CAST) ? f(...a) : need(CAST).then(() => f(...a)); window.__game = { PACE, SHADE, get PK() { return PK; }, LOOK, nook, MISS, taleScene: later(taleScene), tale2: later(tale2), taleBook, pal, need, loaded, CAST, setLang, get G() { return G; }, get A() { return A; }, get DY() { return DY; }, get AV() { return AV; }, ADV, startAdv: later(startAdv), startEnd: later(startEnd), END, get duel() { return duel; }, duelCard, get dare() { return dare; }, dareCard, dareIn, go, dress, body, V, B, BUGS, META, get paused() { return paused; }, S, hero, input, keys, startStage: later(startStage), startHome, openSheet, closeSheet, ST, SP, PACKS, HOUSES, RIDES, TRAILS, tryItem, equip, update, addStars, thumb, renderer, cam, startRoom: later(startRoom), startMuse: later(startMuse), MU, startFash: later(startFash), FA, startNest: later(startNest), NE, DR, pj: project, HS, enterDream, leaveDream, useItem, gridGo, dreamHelp, dreamTap, X, TW, SECRETS, PETS, petSheet, get homeA() { return homeA; }, get homeWood() { return wood?.trees; }, get homeFlowers() { return wood?.flowers; }, get muse() { return muse; }, get sheet() { return sheet; }, fast(v) { __fast = v; } };

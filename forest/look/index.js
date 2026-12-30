@@ -1,26 +1,27 @@
 // 그림 엔진: 결·노멀·거칠기(matter), 하늘(sky), 마지막 화면(lens), 입자(motes), 물에 비침(mirror)을 묶고, 휴대폰 힘에 맞춰 단계를 고른다.
 import * as THREE from '../vendor/three.module.min.js';
-import { makeGrain } from './grain.js'; import { makeSky, skyMat } from './sky.js'; import { patch, G } from './matter.js'; import { makeLens, GRADES } from './lens.js'; import { makeMotes } from './motes.js'; import { makeMirror } from './mirror.js';
+import { makeGrain } from './grain.js'; import { makeSky, skyMat } from './sky.js'; import { patch, G } from './matter.js'; import { makeLens, GRADES } from './lens.js'; import { makeMotes } from './motes.js'; import { makeMirror } from './mirror.js'; import { STEPS } from '../pace.js';
 const KEY = 'forest-gfx', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = o => { try { localStorage.setItem(KEY, JSON.stringify(bad ? { ...o, bad } : o)); } catch { } };
 const grain = makeGrain(), sky = makeSky(), time = { value: 0 }; sky.set('#dff2fb', '#7cc3f2', '#cfe0b0', '#ffeccf', [13, 27, 9]);
 // 3 = 모두, 2 = 물에 비침 빼고, 1 = 겉모습만, 0 = 아주 가볍게
 // 아이폰과 아이패드는 코어 수를 숨기지만 그림 칩이 빠르다. 넘겨짚어 틀려도 느리면 저절로 내려간다
 const apple = /Apple/.test(navigator.vendor || ''), today = Math.floor(Date.now() / 864e5), had0 = read().bad, bad = had0 && today - had0 < 30 ? had0 : 0, guess = () => { if (bad) return 0; const c = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 4; return m <= 2 || c <= 2 ? 1 : !apple && (m <= 3 || c <= 4) ? 2 : 3; };
 export function makeLook({ renderer, scene, cam, sun, hemi }) {
-  const day = today, had = read(); let q = had.fix ? had.q : had.q != null ? Math.min(3, had.q + (day - (had.d || 0) > 6 ? 1 : 0)) : guess(), fix = !!had.fix && !bad, still = matchMedia?.('(prefers-reduced-motion: reduce)').matches || had.still, t = 0;
+  const day = today, had = read(), start = () => [9, 3, 1, 0][guess()]; let n = had.n != null ? Math.max(0, Math.min(STEPS.length - 1, had.n - (day - (had.d || 0) > 6 && had.n > 0 ? 1 : 0))) : start(), q = had.fix ? had.q : STEPS[n][0], fix = !!had.fix && !bad, still = matchMedia?.('(prefers-reduced-motion: reduce)').matches || had.still, t = 0;
   if (bad) q = 0; else patch(grain, sky.tex);
   // 이 휴대폰의 그림 칩이 새 그림을 알아듣지 못하면, 한 번만 다시 열어 예전 그림으로 논다
   renderer.debug.onShaderError = (gl, p, v, f) => { console.error('THREE.WebGLProgram: Shader Error', gl.getProgramInfoLog(p), gl.getShaderInfoLog(v), gl.getShaderInfoLog(f)); if (bad || gl.isContextLost()) return; try { localStorage.setItem(KEY, JSON.stringify({ bad: today })); } catch { return; } if (read().bad) location.reload(); };
   const lens = makeLens({ renderer, sun, grain }), motes = makeMotes({ scene, sun, renderer }), mirror = makeMirror({ renderer, scene, asScreen: lens.asScreen }), a = new THREE.Vector3(), b = new THREE.Vector3(), H = [.5, .5, .1, .1], C = new THREE.Color();
+  const save = () => write({ q, n, fix, d: day, still, ...(had.hold && { hold: 1 }) });
   const level = () => { G.gA.value.x = q > 0 ? 1 : 0; G.gA.value.y = q > 0 ? .5 : 0; if (q < 2) lens.free(); }; level();
   const on = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
   const me = {
     lens, motes, mirror, sky, grain, G, GRADES, time, dome: skyMat(sky, grain, time), pool: null, unseen: () => [], grade: 'plain', motion: 0, base: 0, sharp: 0,
-    get q() { return q; }, get fix() { return fix; }, get still() { return !!still; },
+    get q() { return q; }, get fix() { return fix; }, get step() { return n; }, hold: !!had.hold, get still() { return !!still; },
     // 어른이 고른 단계 (null = 저절로)
-    pick(v) { if (bad) return; fix = v != null; q = fix ? v : guess(); level(); write({ q, fix, d: day, still }); }, calm(v) { still = v; write({ q, fix, d: day, still }); },
-    back(v) { if (fix || v <= q) return; q = v; level(); write({ q, d: day, still }); },
-    slower() { if (fix || q < 1) return false; q--; level(); write({ q, d: day, still }); return true; },
+    pick(v) { if (bad) return; fix = v != null; if (!fix) n = start(); q = fix ? v : STEPS[n][0]; level(); save(); }, calm(v) { still = v; save(); },
+    // 느리거나 넉넉해서 저절로 바뀔 때 (어른이 고른 그림 단계는 그대로 둔다)
+    tier(v, at) { n = at; if (!fix && !bad && v !== q) { q = v; level(); } save(); },
     snow(v) { G.gA.value.z = v ? 1 : 0; },
     // 세상의 빛깔이 바뀔 때마다: 물건에 비치는 하늘도 새로 만든다
     light(lo, hi, at = [13, 27, 9], k = 1) { C.copy(hemi.groundColor); sky.set(lo, hi, C, sun.color, at, k); },

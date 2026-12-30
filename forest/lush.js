@@ -40,5 +40,5 @@ export function turf(world, { w = 34, d = 32, per = 150, tall = 1 } = {}) {
   const nx = Math.round(w / CELL), nz = Math.round(d / CELL), m = land.m = new THREE.Mesh(kept[[nx, nz, per]] ??= blades(nx, nz, per), mat); m.frustumCulled = false; m.receiveShadow = true; m.geometry.setDrawRange(0, Math.round(per * thick) * 3);
   U.uMask.value = land.mask; U.uMap.value = land.map; U.uLand.value = land.size; U.uField.value.set(nx * CELL, nz * CELL); U.uTall.value = tall; world.add(m); return m;
 }
-export const thin = () => { thick *= .5; land.m?.geometry.setDrawRange(0, Math.round(land.m.geometry.index.count / 3 * thick) * 3); return thick; };      // 느린 휴대폰에서는 풀을 반씩 줄인다
+export const thin = k => { if (k === thick) return; thick = k; land.m?.geometry.setDrawRange(0, Math.round(land.m.geometry.index.count / 3 * thick) * 3); };      // 느린 휴대폰에서는 풀을 줄인다
 export function graze(x, z, who) { U.uAt.value.set(x, z); U.uPush.value.forEach((u, i) => { const a = who[i]; a ? u.set(a.x, a.z, a.r || .75) : u.z = -1; }); }
