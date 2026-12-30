@@ -125,6 +125,7 @@ export function makeVillage(c) {
   const size = o => Object.keys(o || {}).length, GIFT = {
     bug: [n => tr('곤충 도감 {0}/{1}', size(S.bug), n), n => tr('곤충을 {0}가지 찾으면 드려요.', n)], pho: [n => tr('바다 사진 별 {0}/{1}', Math.min(totalStars(), n), n), n => tr('바다 사진첩의 별을 {0}개 모으면 드려요.', n)],
     day: [n => tr('오늘의 사건 도장 {0}/{1}', S.daily?.n || 0, n), n => tr('오늘의 사건 도장을 {0}개 모으면 드려요.', n)], sec: [n => tr('비밀 수첩 {0}/{1}', size(S.sec), n), n => tr('마을의 비밀을 {0}가지 찾으면 드려요.', n)],
+    trip: [n => tr('여러 모험 하기 {0}/{1}', Object.values(S.adv).filter(q => q.s.some(Boolean)).length, n), n => tr('모험 {0}가지를 해내면 드려요.', n)],
     song: [n => tr('노래 도감 {0}/{1}', size(S.songs), n), n => tr('노래를 {0}곡 들으면 드려요.', n)], fish: [n => tr('물고기 도감 {0}/{1}', size(S.fish), n), n => tr('물고기를 {0}가지 만나면 드려요.', n)],
     dig: [n => tr('보물 도감 {0}', `${size(S.dig?.n)}/${n}`), n => tr('보물을 {0}가지 찾으면 드려요.', n)],
     fires: [n => tr('불꽃놀이 성공 {0}/{1}', S.fires?.w || 0, n), n => tr('불꽃놀이에 {0}번 성공하면 드려요.', n)],
