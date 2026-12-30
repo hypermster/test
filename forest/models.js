@@ -138,13 +138,13 @@ export const SHAPES = {
 // '생기' 셰이더: 꽃밭이 피어난 원 안만 제 색으로 보이고, 바깥은 시든 색으로 보인다.
 export const life = {
   uSpots: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) },
-  uTime: { value: 0 }, uWither: { value: new THREE.Color('#b3a6b5') }, uSnow: { value: 0 }, uCloud: { value: 0 },
+  uTime: { value: 0 }, uWither: { value: new THREE.Color('#b3a6b5') }, uSnow: { value: 0 }, uCloud: { value: 0 }, uGale: { value: 1 }, /* 바람의 세기: 1 = 산들바람 */
 };
 // 눈 덮인 마을: 위를 보는 곳마다 하얗게 쌓인다 (uSnow = 1일 때만)
 const SNOW = `if(uSnow>0.){float q=normalize(vSN).y+(sin(vLW.x*6.1+vLW.z*4.3)*sin(vLW.z*7.3-vLW.x*2.9+vLW.y*3.7))*.11;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.925,.985),smoothstep(.4,.6,q)*uSnow);}`, UP = 'vSN=mat3(lm)*objectNormal;';
 // 구름 그림자: 땅과 풀과 나무와 집 위로 천천히 지나간다
 export const CLOUDY = `float cloudy(vec2 p){vec2 q=p*.05+vec2(uTime*.021,uTime*.012);float w=sin(q.y*1.3+1.);return smoothstep(.12,.8,sin(q.x*1.7+w*1.4)*sin(q.y*1.9+q.x*1.1+w)+.18*sin(q.x*4.3+q.y*3.4))*uCloud;}\nconst vec3 DIM=vec3(.6,.7,.8);\n`;
-export const LIFE = `uniform vec3 uSpots[12];uniform float uTime,uCloud;varying vec3 vLW;
+export const LIFE = `uniform vec3 uSpots[12];uniform float uTime,uCloud,uGale;varying vec3 vLW;
 ${CLOUDY}float lifeAt(vec2 p){if(uSpots[0].z>100.)return 1.;float l=0.;for(int i=0;i<12;i++){vec3 s=uSpots[i];if(s.z>0.)l=max(l,1.-smoothstep(s.z-2.2,s.z,distance(p,s.xy)));}return l;}\n`;
 const AWAKE = 'lifeAt(vLW.xz+vec2(sin(vLW.z*.9),cos(vLW.x*.9))*.5)', TINT = (l, cl) => `{float l=${l};float g=dot(diffuseColor.rgb,vec3(.3,.5,.2));
       diffuseColor.rgb=mix(mix(vec3(g),uWither*(.35+g),.6),diffuseColor.rgb,l);
@@ -170,7 +170,7 @@ export function lifeMat({ leaf = false, grow = false, sway = 0, skin, ...o } = {
       #endif
       vec2 lc=(lm*vec4(0.,0.,0.,1.)).xz;
       ${grow ? 'float lg=lifeAt(lc);transformed*=lg*(1.+.35*sin(lg*3.1416));' : ''}
-      ${K.key || grow ? '' : UP}${sway ? `transformed.x+=sin(uTime*1.7+lc.x*.6+lc.y*.4)*${sway.toFixed(3)}*transformed.y;` : ''}
+      ${K.key || grow ? '' : UP}${sway ? `transformed.x+=sin(uTime*1.7+lc.x*.6+lc.y*.4)*${sway.toFixed(3)}*uGale*transformed.y;` : ''}
       vLW=(lm*vec4(transformed,1.)).xyz;${fine ? `vWake=vec2(${AWAKE},cloudy(vLW.xz));` : ''}${K.put || ''}`);
     sh.fragmentShader = LIFE + 'uniform vec3 uWither;uniform float uSnow;varying vec3 vSN;\n' + (fine ? 'varying vec2 vWake;\n' : '') + (leaf ? 'uniform sampler2D uLeaf;varying vec2 vLf;\n' : '') + (K.pre || '') + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       ${leaf ? LEAF : ''}{${K.color || ''}}${K.key || grow ? '' : '\n#ifndef G_HEAP\n' + SNOW + '\n#endif\n'}${fine ? TINT('vWake.x', 'vWake.y') : FADE}`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (K.bump || '')).replace(leaf ? '#include <normal_fragment_begin>' : '\0', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);');

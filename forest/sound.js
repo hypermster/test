@@ -17,7 +17,12 @@ function tick() {
 }
 const p = f => (...a) => { if (ac && on) f(ac.currentTime, ...a); };
 // 바람 소리 같은 잡음: 바스락, 푸슝, 첨벙
-let hush; const noise = (t, len, vol, f0, f1 = f0, q = 1.2) => { if (!hush) { hush = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = hush.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = hush; s.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(f).connect(g).connect(out); s.start(t, Math.random() * .5); s.stop(t + len + .02); };
+let hush; const hiss = () => { if (!hush) { hush = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = hush.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } }, noise = (t, len, vol, f0, f1 = f0, q = 1.2) => { hiss(); const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = hush; s.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(f).connect(g).connect(out); s.start(t, Math.random() * .5); s.stop(t + len + .02); };
+/* 비와 바람의 소리: 마을에 비가 오거나 바람이 불 때 잔잔하게 깔린다 */
+let amb; export function weatherSound(rain, wind) {
+  if (!ac) return; if (!amb) { if (!(rain || wind) || ac.state !== 'running') return; hiss(); amb = [[2600, .5, 'highpass'], [430, .7, 'bandpass']].map(([f, q, type]) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = hush; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(out); s.start(); return { b, g, v: 0 }; }); }
+  const t = ac.currentTime; [rain * .055, wind * .34].forEach((v, i) => { const a = amb[i]; if (Math.abs(a.v - v) > .001) a.g.gain.setTargetAtTime(a.v = v, t, .5); }); if (wind > .02) amb[1].b.frequency.setTargetAtTime(430 + 260 * wind * Math.sin(t * .9) + 120 * Math.sin(t * 2.3), t, .3);
+}
 const some = (a, b) => a + Math.random() * (b - a);
 const seq = (t, ns, gap, len, vol, type) => ns.forEach((n, i) => note(n, t + i * gap, len, vol, type));
 let cn = 0, ct = 0;
