@@ -4,6 +4,7 @@ import { CHARS, COATS, TURNS } from './chars.js';
 import { geo, rigged, live, pose, heroParts, mixOf, poseHero } from './rig.js';
 import { wear, snap, ready, tex, turning, bring } from './coat.js';
 import { wings } from './wings.js';
+import { weave } from './look/less.js';
 export { poseHero, snap, ready, tex }; export { clock, PIC, loaded, need, files, soles } from './rig.js';
 
 /* ---------- 모양 합치기 ---------- */
@@ -32,8 +33,9 @@ const finer = (g, s) => { const L = FINE[g], z = /^(tube|cyl|disc|cone|taper|bel
 /* 새로 빚은 모양을 적어 두었다가 다른 곳으로 떠날 때 그래픽 메모리에서 내린다. 다시 쓰는 모양은 그릴 때 저절로 다시 올라간다 */
 let born = typeof WeakRef === 'function' ? [] : null;
 export const flush = () => { if (born) for (const r of born.splice(0)) r.deref()?.dispose(); };
+const FAN = [];
 export class Clay {
-  constructor() { this.p = []; this.n = []; this.c = []; this.i = []; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.i = []; this.less = []; this.less.n = 0; this.less.e = 0; }      // less = 그림자와 먼 곳에서 쓸 성긴 모양 (look/less.js)
   // add('ball', 색, [위치], [크기] 또는 숫자, [회전])
   add(g, col, pos = [0, 0, 0], size = 1, rot = [0, 0, 0]) {
     const s = Array.isArray(size) ? size : [size, size, size], geo = typeof g !== 'string' ? g : fine ? finer(g, s) : prim[g];
@@ -46,6 +48,7 @@ export class Clay {
     }
     if (geo.index) for (let k = 0; k < geo.index.count; k++) this.i.push(base + geo.index.getX(k));
     else for (let k = 0; k < P.count; k++) this.i.push(base + k);
+    if (!this.core) { const L = this.less, u = geo.userData.weave ??= weave(geo) || 0; L.push(base, u ? u[0] : geo.index ? geo.index.array : P.count); L.n += geo.index ? geo.index.count : P.count; if (u) L.e = Math.max(L.e, u[1] * (geo.parameters.r ?? Math.max(...s))); }
     return this;
   }
   // 좌우 대칭으로 둘
@@ -58,10 +61,10 @@ export class Clay {
     K.getTangentAt(.5, T); if (Math.abs(T.z) > .8) ref.set(0, 1, 0);
     rows.forEach(([t, e, d]) => { K.getPoint(t, O); K.getTangent(t, T); W.copy(ref).addScaledVector(T, -ref.dot(T)).normalize(); U.crossVectors(W, T); const ru = at(t, 3), rw = at(t, 4), c = Math.cos(e), s = Math.sin(e) * d; for (let j = 0; j <= sides; j++) { const a = j / sides * 6.28319, x = Math.cos(a), y = Math.sin(a); P.push(O.x + U.x * x * ru * c + W.x * y * rw * c + T.x * s * Math.min(ru, rw), O.y + U.y * x * ru * c + W.y * y * rw * c + T.y * s * Math.min(ru, rw), O.z + U.z * x * ru * c + W.z * y * rw * c + T.z * s * Math.min(ru, rw)); _v.set(U.x * x * c / ru + W.x * y * c / rw + T.x * s / ru, U.y * x * c / ru + W.y * y * c / rw + T.y * s / ru, U.z * x * c / ru + W.z * y * c / rw + T.z * s / ru).normalize(); N.push(_v.x, _v.y, _v.z); } });
     for (let r = 0; r < rows.length - 1; r++) for (let j = 0; j < sides; j++) { const a = r * (sides + 1) + j, b = a + sides + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return this.add(g, col);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); g.type = 'Limb'; g.parameters = { w: sides, h: rows.length - 1, r: Math.max(...pts.map(q => Math.max(q[3], q[4] ?? 0))) }; return this.add(g, col);
   }
   // 납작한 조각 하나: 점들을 부채꼴로 잇는다. 색은 점마다 하나씩
-  poly(P, n, cols) { const b = this.p.length / 3; P.forEach((q, k) => { this.p.push(...q); this.n.push(...n); const c = cols[k] || cols[0]; this.c.push(c.r, c.g, c.b); }); for (let k = 1; k < P.length - 1; k++) this.i.push(b, b + k, b + k + 1); return this; }
+  poly(P, n, cols) { const b = this.p.length / 3; if (!this.core) { this.less.push(b, FAN[P.length] ??= { fan: P.length }); this.less.n += (P.length - 2) * 3; } P.forEach((q, k) => { this.p.push(...q); this.n.push(...n); const c = cols[k] || cols[0]; this.c.push(c.r, c.g, c.b); }); for (let k = 1; k < P.length - 1; k++) this.i.push(b, b + k, b + k + 1); return this; }
   // 둥근 덩어리들 [x, y, z, r, 색, 납작함] 겉에 잎을 n장 붙인다. 속에는 어두운 덩어리를 넣어 틈으로 하늘이 안 보인다
   fluff(B, n, L = .3, W = .3, seed = 7) {
     const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, lo = Math.min(...B.map(b => b[1] - b[3])), hi = Math.max(...B.map(b => b[1] + b[3])), tot = B.reduce((a, b) => a + b[3] ** 2, 0);
@@ -92,7 +95,7 @@ export class Clay {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.setIndex(this.i); g.computeBoundingSphere(); if (this.core) g.userData.core = this.core; if (born) { if (born.length > 4000) born = born.filter(r => r.deref()); born.push(new WeakRef(g)); } return g;
+    g.setIndex(this.i); g.computeBoundingSphere(); if (this.core) g.userData.core = this.core; else if (this.less.n === this.i.length && this.i.length >= 900) g.userData.less = this.less; if (born) { if (born.length > 4000) born = born.filter(r => r.deref()); born.push(new WeakRef(g)); } return g;
   }
 }
 // 그림자는 잎을 빼고 속 덩어리로만 만든다 (그리는 양이 절반)

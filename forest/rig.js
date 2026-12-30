@@ -19,7 +19,9 @@ const bytes = d => { const s = atob(d), b = new Uint8Array(s.length); for (let i
 export const unpack = (d, n) => inflate(bytes(d), n);
 // 노는 중에 받아 온 것은 브라우저가 뒤에서 풀게 한다. 못 하는 브라우저에서는 여기서 푼다
 export async function unzip(d, n) { const b = bytes(d); try { const r = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); if (r.length === n) return r; } catch { } return inflate(b, n); }
- const RAW = unpack(DATA, SIZE), cache = {}, _v = new THREE.Vector3(), own = (T, r) => { for (const k in T) if (!Array.isArray(T[k])) T[k].raw = r; };
+ /* 어깨: 주인공에게는 쇄골 끝(sh)과 어깨 한가운데(cap) 뼈를 하나씩 더 넣는다. 팔을 들면 sh는 솟고, cap은 팔의 반만 돌아서 살이 몸에서 팔까지 차츰 이어진다 (soften, shoulder) */
+const JOINT = [.16, .81, 0], girdle = B => { if (B && !B.girdle && B.some(b => b[0] === 'foreL')) { B.girdle = 1; const c = B.findIndex(b => b[0] === 'chest'); for (const [n, x] of [['shL', 1], ['shR', -1], ['capL', 1], ['capR', -1]]) B.push([n, c, JOINT[0] * x, JOINT[1], JOINT[2]]); } };
+const RAW = unpack(DATA, SIZE), cache = {}, _v = new THREE.Vector3(), own = (T, r) => { for (const k in T) if (!Array.isArray(T[k])) { T[k].raw = r; girdle(T[k].b); } };
 [CHARS, COATS, TURNS].forEach(T => own(T, RAW));
 /* 동물과 옷의 모양은 하나씩 따로 받아 온다. 받아 온 것은 다시 받지 않고, 못 받으면 false. 한 번 못 받은 주소를 기억하는 브라우저가 있어 다시 할 때는 주소를 조금 바꾼다 */
 const got = {}, tries = {}; export const waits = [];
@@ -32,7 +34,21 @@ export function raw(k) {
   for (let a = 0; a < 3; a++) for (let i = 0, v = 0, q = o + a * n; i < n; i++) { const z = RAW[q + i] | RAW[q + n * 3 + i] << 8; v += (z >> 1) ^ -(z & 1); p[i * 3 + a] = v * d.s; } o += n * 6;
   const row = (out, m, fn) => { for (let a = 0; a < m; a++) for (let i = 0, v = 0; i < n; i++) { v = (v + RAW[o++]) & 255; out[i * m + a] = fn(v); } };
   row(nn, 3, v => (v > 127 ? v - 256 : v) / 60); row(c, 3, v => (v / 127) ** 2 * 1.3); row(si, 4, v => v); row(w, 4, v => v / 30); row(cls, 1, v => v); for (let i = 0, h = 0; i < t; i++) { const v = h - (RAW[o + i] | RAW[o + t + i] << 8); f[i] = v; if (v === h) h++; }
-  return cache[k] = { p, n: nn, c, si, w, cls, f, b: d.b };
+  soften(p, si, w, d.b.map(b => b[0])); return cache[k] = { p, n: nn, c, si, w, cls, f, b: d.b };
+}
+/* 어깨와 팔꿈치의 살을 뼈에 나누어 붙이기: 소매와 팔은 몸과 떨어진 조각이라 한 뼈에만 붙이면 팔을 들 때 막대처럼 빠져 보인다.
+   팔을 따라 내려가며 쇄골 → 어깨 → 팔 → 아래팔로 차츰 옮기고, 몸 쪽 어깨와 겨드랑이도 조금 따라가게 한다. 자리만 보고 정하므로 옷과 살이 똑같이 움직인다 */
+const DOWN = new THREE.Vector3(.095, -.2, .01).normalize(), REACH = .2217, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+export function soften(p, si, w, names) {
+  const id = n => names.indexOf(n), chest = id('chest'), sides = ['L', 'R'].map(s => ['sh', 'cap', 'arm', 'fore'].map(n => id(n + s))); if (sides[0][0] < 0) return;
+  const M = new Float32Array(names.length), used = []; const put = (b, v) => { if (v > 0) { if (!M[b]) used.push(b); M[b] += v; } };
+  for (let i = 0; i < w.length / 4; i++) {
+    let c = 0; const arm = [0, 0]; for (let j = 0; j < 4; j++) { const b = si[i * 4 + j], q = w[i * 4 + j]; if (!q) continue; const s = b === sides[0][2] || b === sides[0][3] ? 0 : b === sides[1][2] || b === sides[1][3] ? 1 : -1; if (s >= 0) arm[s] += q; else if (b === chest) c += q; else put(b, q); }
+    const y = p[i * 3 + 1], z = p[i * 3 + 2];
+    for (let s = 0; s < 2; s++) if (arm[s]) { const [K, H, A, F] = sides[s], x = p[i * 3] * (s ? -1 : 1), t = (x - JOINT[0]) * DOWN.x + (y - JOINT[1]) * DOWN.y + (z - JOINT[2]) * DOWN.z, k = sm(-.01, .135, (x - JOINT[0]) * .85 - (y - JOINT[1]) * .53), r = sm(-.045, .05, t - REACH), m = arm[s]; put(K, m * Math.max(0, 1 - 2 * k)); put(H, m * (k < .5 ? 2 * k : 2 - 2 * k)); put(A, m * Math.max(0, 2 * k - 1) * (1 - r)); put(F, m * Math.max(0, 2 * k - 1) * r); }
+    if (c) { const s = p[i * 3] < 0 ? 1 : 0, x = Math.abs(p[i * 3]), k = c * sm(.055, .14, x) * sm(.64, .82, y) * (1 - sm(.86, .93, y)), h = k * .2 * sm(.085, .14, x); put(chest, c - k); put(sides[s][0], k - h); put(sides[s][1], h); }
+    used.sort((a, b) => M[b] - M[a]); let sum = 0; for (let j = 0; j < 4; j++) sum += j < used.length ? M[used[j]] : 0; for (let j = 0; j < 4; j++) { const b = used[j]; si[i * 4 + j] = b ?? 0; w[i * 4 + j] = b === undefined || !sum ? 0 : M[b] / sum; } for (const b of used) M[b] = 0; used.length = 0;
+  }
 }
 // 여러 조각을 한 몸으로. pal[번호] = 바꿀 색
 export function geo(keys, pal, cut) {
@@ -42,7 +58,58 @@ export function geo(keys, pal, cut) {
 }
 export function rigged(g, bones, mat) {
   const B = bones.map(([name, , x, y, z]) => { const b = new THREE.Bone(); b.name = name; b.userData.at = new THREE.Vector3(x, y, z); return b; }); bones.forEach(([, pi], i) => { B[i].position.copy(B[i].userData.at); if (pi >= 0) { B[i].position.sub(B[pi].userData.at); B[pi].add(B[i]); } B[i].userData.p0 = B[i].position.clone(); });
-  const m = new THREE.SkinnedMesh(g, mat); m.add(B[0]); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(B)); m.boundingSphere = g.boundingSphere; m.castShadow = true; m.bones = Object.fromEntries(B.map(b => [b.name, b])); return m;
+  const m = new THREE.SkinnedMesh(g, mat); m.add(B[0]); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(B)); m.boundingSphere = g.boundingSphere; m.castShadow = true; m.bones = Object.fromEntries(B.map(b => [b.name, b])); if (m.bones.capL) shoulder(m); return m;
+}
+
+/* 팔을 사람처럼: 자세를 정하는 곳에서는 팔의 각도만 정하면 된다. 그리기 바로 앞에서
+   1) 각도가 갑자기 바뀌면 지금 자세에서 새 자세로 부드럽게 옮겨 가고 (이어지는 움직임은 하나도 늦추지 않는다. 아래팔은 조금 늦게 따라온다),
+   2) 팔이 올라간 만큼 쇄골이 솟고, 앞으로 뻗은 만큼 어깨가 앞으로 나가고,
+   3) 팔은 머리를 뚫지 않고 옆으로 비켜 올라간다: 위팔은 머리 옆에서 멈추고 나머지는 팔꿈치가 굽어서 올린다. 옆으로 들 때는 사람처럼 조금 앞으로 나온다 */
+const _t = new THREE.Quaternion(), _c = new THREE.Quaternion(), _d = new THREE.Vector3(), _o = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1);
+const log = (q, v) => { const k = q.w < 0 ? -1 : 1, l = Math.hypot(q.x, q.y, q.z), a = l < 1e-6 ? 2 : 2 * Math.atan2(l, q.w * k) / l; return v.set(q.x, q.y, q.z).multiplyScalar(a * k); }, exp = (v, q) => { const a = v.length(), k = a < 1e-6 ? .5 : Math.sin(a / 2) / a; return q.set(v.x * k, v.y * k, v.z * k, Math.cos(a / 2)); };
+function eased(aim, tick, rate) {
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), S = { n: -1, t: -9, dt: 0, on: false, o0: V(), o1: V(), v0: V(), v1: V(), w0: V(), w1: V(), q0: Q(), q1: Q(), T0: Q(), T1: Q() };
+  return () => {
+    if (S.n !== tick.n) { S.dt = tick.t - S.t; S.on = S.n >= 0 && S.dt > 0 && S.dt < .3; S.n = tick.n; S.t = tick.t; S.o0.copy(S.o1); S.v0.copy(S.v1); S.w0.copy(S.w1); S.q0.copy(S.q1); S.T0.copy(S.T1); }
+    const T = aim(), dt = S.dt; S.T1.copy(T); if (!S.on) { S.o1.set(0, 0, 0); S.v1.set(0, 0, 0); S.w1.set(0, 0, 0); return S.q1.copy(T); }
+    log(_c.copy(T).multiply(_t.copy(S.T0).invert()), _d); _d.divideScalar(dt); const jump = _o.copy(_d).sub(S.w0).length() * dt > Math.min(.5, .16 + 240 * dt * dt);
+    if (jump) { log(_c.copy(S.q0).multiply(_t.copy(T).invert()), S.o1); S.v1.copy(S.v0).add(S.w0); S.w1.set(0, 0, 0); } else { S.o1.copy(S.o0); S.v1.copy(S.v0); S.w1.copy(_d); }
+    const r = rate * (tick.fast || 1), e = Math.exp(-r * dt), a = _o.copy(S.v1).addScaledVector(S.o1, r); S.v1.addScaledVector(a, -r * dt).multiplyScalar(e); S.o1.addScaledVector(a, dt).multiplyScalar(e); return exp(S.o1, S.q1).multiply(T);
+  };
+}
+const WRIST = new THREE.Vector3(.16, -.24, -.03).normalize(), SKULL = new THREE.Vector3(0, 1.13, .02), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _h = new THREE.Vector3(), _g = new THREE.Vector3(), _w = new THREE.Quaternion();
+/* v를 축 h에서 적어도 a만큼 떨어지게 부드럽게 민다 */
+const shun = (v, h, a) => { const c = Math.max(-1, Math.min(1, v.dot(h))), t = Math.acos(c), k = (t - a) / .1, n = k > 20 ? t : a + .1 * Math.log(1 + Math.exp(k)); if (n - t < 1e-4) return v; _g.copy(v).addScaledVector(h, -c).normalize(); return v.copy(h).multiplyScalar(Math.cos(n)).addScaledVector(_g, Math.sin(n)); }, apart = (l, h, r) => Math.acos(Math.max(-1, Math.min(1, (l * l + h * h - r * r) / (2 * l * h))));
+/* 얼굴 옆 머리카락이 앞으로 얼마나 나와 있나: 칸마다 가장 앞쪽 z. 단발이나 옆머리가 팔을 가로막으면 팔이 그 앞으로 비켜 간다 */
+const CELL = .04, COLS = 8, ROWS = 9, X0 = .28, Y0 = .8;
+function locks(m) {
+  const L = new Float32Array(COLS * ROWS).fill(-9), T = new Float32Array(COLS * ROWS).fill(-9), N = m.skeleton.bones.map(b => /^(head|hair[LRB])$/.test(b.name)); m.parent.traverse(o => {
+    if (!o.isSkinnedMesh || o === m && m.userData.coat) return; const { position: p, skinIndex: q } = o.geometry.attributes; for (let i = 0; i < p.count; i++) { if (!N[q.getX(i)]) continue; const c = Math.floor((Math.abs(p.getX(i)) - X0) / CELL), r = Math.floor((p.getY(i) - Y0) / CELL); if (c < 0 || c >= COLS || r < 0 || r >= ROWS) continue; const n = r * COLS + c; if (p.getZ(i) > L[n]) L[n] = p.getZ(i); }
+  });
+  /* 빈 칸은 둘레에서 메운다 */ for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const n = r * COLS + c; T[n] = L[n]; if (L[n] === -9) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (r + a >= 0 && r + a < ROWS && c + b >= 0 && c + b < COLS) T[n] = Math.max(T[n], L[n + a * COLS + b]); } return T;
+}
+/* 팔(위팔 u, 아래팔 f)이 머리카락보다 앞에 있는 만큼. 모자라면 0보다 작다 */
+const room = (H, o, u, f, x) => { let k = 1; for (let i = 1; i < 7; i++) { const a = i < 3 ? REACH * i / 2 : REACH, b = i < 3 ? 0 : (i - 2) * .075, X = Math.abs(o.x + u.x * a + f.x * b), Y = o.y + u.y * a + f.y * b, c = Math.floor((X - X0) / CELL), r = Math.floor((Y - Y0) / CELL); if (c < 0 || c >= COLS || r < 0 || r >= ROWS) continue; k = Math.min(k, o.z + u.z * a + f.z * b - H[r * COLS + c] - .025); } return k; };
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), lean = (s, u, f, x) => { _a.copy(u); _a.y -= .25 * s; _a.z += 1.5 * s; _b.copy(f); _b.x += .25 * x * s; _b.z += .8 * s; _a.normalize(); _b.normalize(); };
+function bearing(arm, fore, x, m) {
+  const A = new THREE.Quaternion(), F = new THREE.Quaternion(), d = new THREE.Vector3(DOWN.x * x, DOWN.y, DOWN.z), r = new THREE.Vector3(WRIST.x * x, WRIST.y, WRIST.z), o = new THREE.Vector3(JOINT[0] * x, JOINT[1] + .04, JOINT[2]);
+  const tick = m.userData.tick; let keep = 0, n = -1, t0 = 0;
+  return { A, F, set() {
+    A.copy(arm.quaternion); F.copy(fore.quaternion); _u.copy(d).applyQuaternion(A); const y = _u.y; if (y < -.5) { keep = 0; n = tick.n; t0 = tick.t; return; } _f.copy(r).applyQuaternion(F).applyQuaternion(A); const k = sm(-.5, .4, y), side = 1 - sm(.3, .75, Math.abs(_u.z));
+    const v = sm(.3, 1, y); _d.copy(_u); _u.x += x * .6 * v; _u.z += .36 * k * side; shun(_u.normalize(), _h.copy(SKULL).sub(o).normalize(), 1.38); A.premultiply(_w.setFromUnitVectors(_d, _u));
+    _d.copy(r).applyQuaternion(F).applyQuaternion(A); _f.x += x * .42 * v; _f.y += .28 * k * side; _f.z += .24 * k * side; _h.copy(SKULL).sub(o).addScaledVector(_u, -REACH); const l = _h.length(); shun(_f.normalize(), _h.divideScalar(l), apart(.33, l, .42)); const H = m.userData.locks ??= locks(m); let b = 0; if (room(H, o, _u, _f, x) < 0) { let a = 0; b = .8; for (let i = 0; i < 6; i++) { const c = (a + b) / 2; lean(c, _u, _f, x); room(H, o, _a, _b, x) < 0 ? a = c : b = c; } }
+    /* 앞으로 비킬 때는 빨리, 돌아올 때는 천천히: 뛰는 동안 팔이 떨지 않게 */ if (n !== tick.n) { const dt = tick.t - t0; keep = n < 0 || dt > .3 || dt < 0 ? b : keep + (b - keep) * Math.min(1, dt * (b > keep ? 14 : 3)); n = tick.n; t0 = tick.t; }
+    if (keep > .002) { lean(keep, _u, _f, x); A.premultiply(_w.setFromUnitVectors(_u, _a)); _d.applyQuaternion(_w); _f.copy(_b); }
+    F.premultiply(_c.copy(A).invert().multiply(_w.setFromUnitVectors(_d, _f)).multiply(A));
+  } };
+}
+function shoulder(m) {
+  const B = m.bones, tick = m.userData.tick = { n: 0, t: 0 };
+  for (const [s, x] of [['L', 1], ['R', -1]]) {
+    const arm = B['arm' + s], fore = B['fore' + s], sh = B['sh' + s], cap = B['cap' + s], up = new THREE.Vector3(), at = new THREE.Vector3(), half = new THREE.Quaternion(), G = bearing(arm, fore, x, m), q = arm.userData.now = eased(() => { G.set(); return G.A; }, tick, 14), f = fore.userData.now = eased(() => { G.set(); return G.F; }, tick, 11); sh.matrixAutoUpdate = cap.matrixAutoUpdate = false;
+    arm.updateMatrix = () => { const Q = q(); arm.userData.far = 2 * Math.acos(Math.min(1, Math.abs(Q.w))); _d.set(DOWN.x * x, DOWN.y, DOWN.z).applyQuaternion(Q); const e = sm(-.75, .8, _d.y), z = Math.max(0, _d.z); up.set(-.018 * e * x, .06 * e, .03 * z * (1 - .5 * e)); at.copy(arm.position).add(up); arm.matrix.compose(at, Q, arm.scale); arm.matrixWorldNeedsUpdate = true; half.identity().slerp(Q, .5); cap.matrix.compose(at.copy(cap.position).add(up), half, _one); sh.matrix.compose(at.copy(sh.position).add(up), half.identity(), _one); cap.matrixWorldNeedsUpdate = sh.matrixWorldNeedsUpdate = true; };
+    fore.updateMatrix = () => { fore.matrix.compose(fore.position, f(), fore.scale); fore.matrixWorldNeedsUpdate = true; };
+  }
 }
 
 /* 스스로 움직이기: 그려질 때마다 지난번 자리와 견줘 얼마나 빨리 가는지 알아낸다 */
@@ -74,14 +141,17 @@ export function pose(b, kind, t, ph, w, up, s, dt) {
 
 /* 주인공: 걷기, 던지기, 만세, 머리카락과 치마와 날개의 출렁임 */
 export function poseHero(m, t, speed, throwT = 0, cheer = 0) {
-  const S = Math.sin, b = m.b, q = m.s, dt = Math.min(.1, Math.max(.001, t - (q.t ?? t))); q.t = t; const go = Math.min(8, Math.abs(speed)), ph = q.ph = (q.ph || 0) + dt * (3.5 + 1.8 * go), run = .62 + .035 * go; q.w += (Math.min(1, speed / 5) - q.w) * Math.min(1, dt * 12); m.m.userData.coat?.move(q.w > .06 || throwT > 0 || cheer); const w = q.w, i = 1 - w, s = S(ph), hop = cheer ? Math.abs(S(t * 6)) * .28 : Math.abs(s) * .06 * w, set = (n, x, y, z) => b[n].rotation.set(x, y, z);
+  const K = m.m.userData.tick; if (K) { K.n++; K.t = t; K.fast = throwT > 0 ? 2.4 : 1; }      /* 던질 때는 팔이 빨리 올라간다 */
+  const S = Math.sin, b = m.b, q = m.s, dt = Math.min(.1, Math.max(.001, t - (q.t ?? t))); q.t = t; const go = Math.min(8, Math.abs(speed)), ph = q.ph = (q.ph || 0) + dt * (3.5 + 1.8 * go), run = .62 + .035 * go; const joy = q.joy = q.n ? q.joy + ((cheer ? 1 : 0) - q.joy) * Math.min(1, dt * 11) : cheer ? 1 : 0; q.n = 1; q.w += (Math.min(1, speed / 5) - q.w) * Math.min(1, dt * 12); m.m.userData.coat?.move(q.w > .06 || throwT > 0 || cheer); const w = q.w, i = 1 - w, s = S(ph), top = Math.abs(S(t * 6)), hop = top * .28 * joy + Math.abs(s) * .06 * w * (1 - joy), set = (n, x, y, z) => b[n].rotation.set(x, y, z);
   const v = (hop - q.y) / dt; q.y = hop; q.v += (Math.max(-2, Math.min(2, v)) - q.v) * Math.min(1, dt * 9); const lift = q.v * -.16; blink(b, q, dt);
   b.body.position.y = b.body.userData.p0.y + hop; set('body', w * .07, 0, S(ph) * .035 * w + S(t * 1.6) * .008 * i); set('chest', 0, s * .09 * w, 0); b.chest.scale.set(1, 1, 1); b.chest.position.y = b.chest.userData.p0.y + S(t * 2.2) * .0035;
   set('head', -w * .04 + S(t * 1.7) * .02 * i, S(t * .5) * S(t * .23) * .22 * i - s * .06 * w, S(t * (w > .3 ? 5.5 : 1.3)) * .035);
   set('legL', s * run * w, 0, 0); set('legR', -s * run * w, 0, 0); set('footL', Math.max(0, S(ph - .9)) * .6 * w, 0, 0); set('footR', Math.max(0, -S(ph - .9)) * .6 * w, 0, 0); const air = Math.cos(ph) * .07 * w; b.legL.position.y = b.legL.userData.p0.y + Math.max(0, -air); b.legR.position.y = b.legR.userData.p0.y + Math.max(0, air);
   const sw = S(t * 2) * .035 * i; set('armL', -s * .75 * w, 0, sw + w * .08); set('armR', s * .75 * w, 0, -sw - w * .08); set('foreL', -.35 * w, 0, 0); set('foreR', -.35 * w, 0, 0);
-  if (throwT > 0) { set('armL', -2.5 + (1 - throwT) * 2, 0, -.1); set('foreL', -.5 * throwT, 0, 0); b.chest.rotation.y = -.25 * throwT; }
-  if (cheer) { const c = S(t * 9) * .16; set('armL', 0, 0, 1.95 + c); set('armR', 0, 0, -1.95 - c); set('foreL', 0, 0, .25); set('foreR', 0, 0, -.25); }
+  /* 던지기: 뒤로 젖혔던 팔이 앞으로 뻗고 아래로 따라 내려온다. 가슴은 팔보다 먼저 돌고, 반대쪽 팔이 균형을 잡는다 */
+  if (throwT > 0) { const k = 1 - Math.min(1, throwT), a = sm(.22, .62, k), c = sm(.55, 1, k); set('armL', -2.75 + a * 1.35 + c * .75, 0, .1); set('foreL', -.95 * (1 - a) - .1, 0, 0); set('armR', .45 * (1 - c), 0, -.35 * (1 - c)); b.chest.rotation.y = -.3 * sm(0, .15, k) + a * .62 - c * .32; b.body.rotation.x += .12 * a * (1 - c); }
+  /* 만세: 뛰어오를 때 팔이 쭉 올라가고 내려오며 조금 풀린다. 가슴을 펴고 고개를 들고, 두 다리는 공중에서 살짝 벌어진다 */
+  if (joy > .001) { if (cheer) { set('armL', 0, 0, 1.42 + top * .4 + S(t * 6.7) * .05); set('armR', 0, 0, -1.42 - top * .4 + S(t * 6.7 + 1) * .05); set('foreL', 0, 0, .1 + S(t * 12 + .5) * .1); set('foreR', 0, 0, -.1 - S(t * 12) * .1); } b.chest.rotation.x -= .07 * joy; b.head.rotation.x -= (.05 + top * .07) * joy; b.legL.rotation.x += top * .12 * joy; b.legR.rotation.x -= top * .2 * joy; b.legL.rotation.z += top * .13 * joy; b.legR.rotation.z -= top * .13 * joy; b.footL.rotation.x += top * .4 * joy; b.footR.rotation.x += top * .4 * joy; }
   const h = S(ph + .9) * .1 * w, id = S(t * 2.1) * .025; set('hairL', w * .22, 0, id + h + lift); set('hairR', w * .22, 0, -id + h - lift); set('hairB', w * .3 + lift * .6 + id, 0, h * 1.2); set('hat', S(ph * 2) * .012 * w, 0, 0);
   set('skirt', w * .05 + id * .3, s * .05 * w, S(ph + .5) * .035 * w); set('cape', .04 + w * (.42 + S(t * 13) * .08) + Math.max(0, -lift) + id, 0, h * .5); const f = S(t * (w > .3 || cheer ? 14 : 5)) * (w > .3 || cheer ? .35 : .16); set('wingL', 0, .22 + f, 0); set('wingR', 0, -.22 - f, 0);
 }

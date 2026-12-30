@@ -25,7 +25,7 @@ export default function start(c) {
   function build(vil) {
   // 친구와 바람 자리는 씨앗에서만 나온다: 겨룰 때 둘 다 똑같은 마을을 만난다
   Q = E ? seeded(c.seed + vil * 7919) : { r: rnd, hit: p => Math.random() < p, pick }; K = plan(vil); R = K.R; P = { ...c.stages[K.st], wither: K.wither || '#cfc4dc', turf: null, sea: 0, ...K.tint }; swap = K.swap;
-  c.look({ ...P, light: { ...(P.light || c.stages[0].light), at: K.night ? P.light.at : [5, 30, 9] } }); c.sky(K.sky, 58, 120); for (let i = 1; i < 12; i++) c.life(0, 0, 0, i); c.life(9.5); c.fall(K.fall || null);
+  c.look({ ...P, light: { ...(P.light || c.stages[0].light), at: K.night ? P.light.at : [5, 30, 9] } }); c.sky(K.sky, 58, 120); c.low(0); for (let i = 1; i < 12; i++) c.life(0, 0, 0, i); c.life(9.5); c.fall(K.fall || null);
   const world = c.g.parent, had = new Set([...world.children, ...c.g.children]);
 
   /* ---------- 마을 ---------- */
