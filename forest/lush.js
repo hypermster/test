@@ -50,14 +50,14 @@ const made = (key, body, defs) => {
 };
 const grassMat = i => { const q = RINGS[i], f = v => v.toFixed(1); return made('g' + i, `
     float y=position.y,alive=lifeAt(q+vec2(sin(q.y*.9),cos(q.x*.9))*.5),fade=smoothstep(${f(q[4])},${f(q[5])},dE)*(1.-smoothstep(${f(q[6])},${f(q[7])},dE));
-    float hh=blade.z*uTall*(.72+.56*big)*(.3+.7*room)*mix(.5,1.,alive)*fade;float fa=1.3*sin(q.x*.31+sin(q.y*.23)*1.7)+.9*sin(q.y*.37-q.x*.11);vec2 dir=normalize(tm*vec2(cos(luck.z),sin(luck.z))*.75+vec2(cos(fa),sin(fa))),lean=dir*(blade.w+.12)+vec2(.86,.5)*(.06+.5*wave);${PRESS}
+    float hh=blade.z*uTall*(.72+.56*big)*(.3+.7*room)*mix(.5,1.,alive)*fade;float fa=1.3*sin(q.x*.31+sin(q.y*.23)*1.7)+.9*sin(q.y*.37-q.x*.11);vec2 dir=normalize(tm*vec2(cos(luck.z),sin(luck.z))*.75+vec2(cos(fa),sin(fa))),lean=dir*(blade.w+.12)+vec2(.86,.5)*(.06+.5*wave)*uGale;${PRESS}
     float on=step(luck.x*.9+.1,room);vec2 side=tm*position.xz*(1.+.35*big);
     vec3 transformed=on*vec3(side.x,y*hh*(1.-.22*dot(lean,lean)),side.y);transformed+=vec3(q.x+lean.x*y*y*hh,0.,q.y+lean.y*y*y*hh);
     vec3 base=texture2D(uMap,uvq).rgb;vTone=base*mix(uRoot,uTip,y*(.55+.45*y))*(1.+(luck.y-.5)*.16);vTone+=base*uSheen*y*y*(gu*gu*gu*.34+big*.12);${GRAY('dot(base,vec3(.3,.5,.2))')}`); };
 const GM = RINGS.map((_, i) => grassMat(i));
 const BM = made('b', `
     float alive=lifeAt(q),patchy=sin(q.x*.21+sin(q.y*.17)*1.7)*sin(q.y*.23+.6)+sin(q.x*.47-q.y*.39)*.45,on=step(.82,room)*step(luck.x,(.36+.6*patchy)*(1.-.45*smoothstep(18.,48.,dE)))*(1.-smoothstep(${BLOOM[2].toFixed(1)},${BLOOM[3].toFixed(1)},dE))*alive*(1.+.35*sin(alive*3.1416));
-    float hh=blade.z*uTall*(.8+.56*big);vec2 lean=vec2(.86,.5)*(.05+.32*wave);${PRESS}float s=on*(1.+smoothstep(12.,46.,dE)*.5);
+    float hh=blade.z*uTall*(.8+.56*big);vec2 lean=vec2(.86,.5)*(.05+.32*wave)*uGale;${PRESS}float s=on*(1.+smoothstep(12.,46.,dE)*.5);
     vec3 p0=position*vec3(s,s,s);float tl=.55+.5*luck.y;p0=vec3(p0.x,p0.y*cos(tl)-p0.z*sin(tl),p0.z*cos(tl)+p0.y*sin(tl));
     vec3 transformed=vec3(q.x+p0.x+lean.x*hh,(hh+p0.y)*step(.01,s),q.y+p0.z+lean.y*hh);
     int kd=int(luck.z+.01);bool mid=fract(luck.z)>.3;vTone=mid?(kd==1?vec3(.95,.42,.05):vec3(1.,.66,.06)):uBloom[kd];vTone*=.92+.16*luck.y;${GRAY('dot(vTone,vec3(.3,.5,.2))')}`, {});
@@ -73,7 +73,7 @@ function winds() {
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; o.matrixAutoUpdate = false; return o;
 }
 function blow(cam) {
-  const T = life.uTime.value; for (const w of uWind.value) { if (T > w.z && T - w.z < 6 + w.w * 7) continue; cam.getWorldDirection(aim); const d = Math.min(24, cam.position.y / Math.max(.18, -aim.y)); w.set(cam.position.x + aim.x * d + (Math.random() - .5) * 22, cam.position.z + aim.z * d + (Math.random() - .5) * 16, w.z < -90 ? T - Math.random() * 9 : T + Math.random() * 1.5, Math.random()); }
+  const T = life.uTime.value, G = life.uGale.value; for (const w of uWind.value) { if (T > w.z && T - w.z < Math.max(4.7, (6 + w.w * 7) / (G * G))) continue; cam.getWorldDirection(aim); const d = Math.min(24, cam.position.y / Math.max(.18, -aim.y)); w.set(cam.position.x + aim.x * d + (Math.random() - .5) * 22, cam.position.z + aim.z * d + (Math.random() - .5) * 16, w.z < -90 ? T - Math.random() * 9 : T + Math.random() * 1.5, Math.random()); }
 }
 const aim = new THREE.Vector3(), kept = {}, box = new THREE.Frustum(), ball = new THREE.Sphere(), mx = new THREE.Matrix4(); let thick = 1;
 // 땅을 새로 만들 때 부른다: tall = 풀의 키, bloom = 들꽃 빛깔 넷(없으면 들꽃을 심지 않는다)

@@ -52,6 +52,7 @@ export const GRADES = {
   dawn: { lift: [.001, .001, .003], gain: [1.02, 1.005, 1.01], sat: 1.08, con: .08, vig: .12, shade: [.4, .36, .54], ray: 1.2, glow: .4, cut: .9 },
   eve: { lift: [.001, .0005, .004], gain: [1.02, .99, .98], sat: 1.08, con: .12, vig: .22, shade: [.36, .32, .6], ray: 1.1, glow: .5, cut: .82 },
   moon: { lift: [0, .0008, .004], gain: [1.02, 1, 1.02], sat: 1.12, con: .08, vig: .24, shade: [.3, .3, .55], ray: 0, glow: .75, cut: .62 },
+  rainy: { lift: [0, .0014, .0045], gain: [.93, .985, 1.05], sat: .95, con: .07, vig: .24, shade: [.34, .42, .62], ray: 0, glow: .36, cut: .88 },
   sea: { lift: [0, .001, .0025], gain: [1, 1, 1], sat: 1.05, con: .06, vig: .26, shade: [.3, .42, .55], ray: 0, glow: .5, cut: .7 },
 };
 export function makeLens({ renderer, sun, grain }) {

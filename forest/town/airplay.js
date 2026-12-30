@@ -6,16 +6,20 @@ import { dayNo } from '../daily.js';
 import { SHAPES } from '../shop/base.js';
 import { shade } from '../backs.js';
 import { rnd, clamp, mix, RAIN } from '../adv/kit.js';
-import { prizesOf } from './festkit.js';
+import { prizesOf } from './festkit.js'; import { makeWplay } from './wplay.js';
 const { sin, cos, hypot, abs, min, max, PI, atan2, floor } = Math, TAU = PI * 2, O = new THREE.Object3D(), V = new THREE.Vector3(), ease = u => u * u * (3 - 2 * u);
-/* 수첩에 적힌 놀이: [이름, 하는 때, 하는 법, 가는 곳] */
+/* 수첩에 적힌 놀이: [이름, 하는 때, 하는 법, 가는 곳, 하는 날씨] */
 export const BOOK = {
   dew: ['아침 이슬 연주', 'morn', '호숫가 연잎에 맺힌 이슬을 톡톡 눌러 노래해요.', 'lake'],
   lamp: ['노을 가로등', 'dusk', '가로등 곁을 지나가면 노래하며 불이 켜져요.', null],
   glow: ['쉿, 반딧불이', 'night', '반딧불이 곁에 가만히 서 있으면 놀러 와요.', null],
   star: ['길 잃은 아기 별', 'night', '하늘에서 떨어진 아기 별을 집에 데려다줘요.', null],
+  pud: ['웅덩이 첨벙', '', '비 오는 날 웅덩이에 뛰어들면 개구리가 노래해요.', null, 'rain'],
+  flake: ['커다란 눈송이', '', '눈 오는 날 하늘에서 내려오는 눈송이를 받아요.', null, 'snow'],
+  hat: ['날아간 모자', '', '바람 부는 날 날아간 친구 모자를 잡아 줘요.', null, 'wind'],
+  hue: ['무지개 색 찾기', '', '무지개가 잃어버린 일곱 빛깔을 마을에서 찾아요.', null, 'bow'],
 };
-const KEYS = Object.keys(BOOK), TUNE = [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60, 64, 72], SCALE = [60, 62, 64, 65, 67, 69, 71, 72];
+const KEYS = Object.keys(BOOK), FIRST = [...KEYS.filter(k => BOOK[k][4]), ...KEYS.filter(k => !BOOK[k][4])], TUNE = [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60, 64, 72], SCALE = [60, 62, 64, 65, 67, 69, 71, 72];
 const SONGS = [['아침의 기분', [4, 2, 1, 0, 1, 2, 4, 2, 1, 0, 1, 2, 1, 2]], ['기쁨의 노래', [2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 2, 1, 1]], ['작은 미뉴에트', [4, 0, 1, 2, 3, 4, 0, 0, 5, 3, 4, 5, 6, 7, 0, 0]]];
 const BEAD = ['#ff8fa8', '#ffb066', '#ffe066', '#8fe08a', '#74d2f5', '#8fa4ff', '#c79bff', '#ff9fe0'], LEAF = [[-5.6, 2.9], [-4.35, 3.75], [-2.95, 4.2], [-1.5, 4.3], [-4.9, 1.35], [-3.55, 2.1], [-2.15, 2.55], [-.7, 2.65]], STAND = [-6.5, 7.1], TALL = [[-4.5, 4.7], [-2.8, 5.1], [-4.7, 3.3], [-3, 3.7], [-4.9, 1.9], [-3.2, 2.3], [-5.1, .5], [-3.4, .9]];
 /* 스물한 마리 반딧불이가 밤하늘에 그리는 그림 */
@@ -32,7 +36,7 @@ const lanternGeo = () => { const b = new Clay(), N = 10, c0 = K('#fff0b0'), c1 =
 
 export function makePlay(c, air) {
   const { S, hero, sfx, burst, hint, input, modal, icon } = c; let live = false, now = '', T = 0, show = null, G = null, tag = null, pill = null, quietT = 0, told = '';
-  const day = () => { const A = S.air ??= {}, d = dayNo(); if (A.d !== d) { A.d = d; A.did = {}; } A.did ??= {}; A.book ??= {}; return A; }, done = k => !!day().did[k], near = (x, z) => hypot(hero.x - x, hero.z - z), flying = () => c.flying();
+  const day = () => { const A = S.air ??= {}, d = dayNo(); if (A.d !== d) { A.d = d; A.did = {}; } A.did ??= {}; A.book ??= {}; return A; }, done = k => !!day().did[k], near = (x, z) => hypot(hero.x - x, hero.z - z), flying = () => c.flying(), W = makeWplay(c, air, { award: k => award(k), done }), on = (k, t = now) => BOOK[k][4] ? BOOK[k][4] === air.wx.kind : BOOK[k][1] === t;
   /* ---------- 반짝이는 점 여러 개를 한 번에 그린다 ---------- */
   function sparks(n, col, size, top) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); A.setUsage(THREE.DynamicDrawUsage); g.setAttribute('spot', A); g.instanceCount = n;
@@ -52,9 +56,10 @@ export function makePlay(c, air) {
     modal(`<h2>${tr('하늘 수첩')}</h2><p>${tr('때마다 다른 놀이가 숨어 있어요. 누르면 바로 해 볼 수 있어요!')}</p><div class="four skb">${KEYS.map(k => `<button data-k="${k}" class="${A.book[k] ? 'got' : ''}"><i class="airp sk a_${k} ${A.book[k] ? 'got' : ''}"></i><span>${tr(BOOK[k][0])}</span><small>${tr(BOOK[k][2])}</small>${A.did[k] ? `<em>${tr('오늘 했어요')}</em>` : ''}</button>`).join('')}</div>${g ? `<p class="sit2">${tr('스티커를 {0}가지 모으면 선물을 드려요.', g[1])} ${have}/${KEYS.length}</p>` : ''}<button class="btn soft" data-k="x">${tr('닫기')}</button>`, k => { if (BOOK[k]) go(k); }); c.$('modal').classList.add('wide');
   }
   /* 수첩에서 고르면 그때로 바꾸고 다시 할 수 있게 해 준다 */
-  function go(k) { const [, t, , at] = BOOK[k], own = redo[k]?.(); c.wake(); if (air.now !== t) { air.set(t); quietT = 5.4; } told = ''; if (!own) tell(k); if (at === 'lake') c.goTo(...shore(), null, PI); }
-  const HOW = { dew: '연잎에 이슬이 맺혔어요! 호숫가로 가 봐요.', lamp: '가로등 곁을 지나가면 불이 켜져요!', glow: '반딧불이가 놀러 왔어요. 살금살금 다가가 봐요.', star: '하늘에서 무언가 반짝여요. 잠깐 기다려 볼까요?' };
-  function tell(k) { if (told === k) return; told = k; hint(tr(HOW[k]), 4.6); }
+  function go(k) { const [, t, , at, w] = BOOK[k]; if (w) return goSky(k, w); const own = redo[k]?.(); c.wake(); if (air.now !== t) { air.set(t); quietT = 5.4; } told = ''; if (!own) tell(k); if (at === 'lake') c.goTo(...shore(), null, PI); }
+  function goSky(k, w) { const wi = c.season() === 'wi'; c.wake(); if (/^(rain|snow)$/.test(w) && wi !== (w === 'snow')) { hint(tr(w === 'snow' ? '눈송이는 겨울에만 내려요. 계절 나무에서 겨울을 골라 봐요!' : '겨울에는 비 대신 눈이 와요. 계절 나무에서 다른 계절을 골라 봐요!'), 5); const q = c.spots.find('season'); if (q) c.goTo(q.x, q.z); return; } W.redo[k](); air.setSky(w === 'snow' ? 'rain' : w, 1); quietT = 1e9; told = ''; tell(k); }
+  const HOW = { pud: '비가 와요! 웅덩이에 첨벙 뛰어들어 봐요.', flake: '커다란 눈송이가 내려와요. 땅의 동그라미 위에서 받아 봐요!', hat: '바람이 세게 불어요. 친구 모자가 날아갈 것 같아요!', hue: '무지개가 빛깔을 잃어버렸어요! 마을에서 일곱 빛깔을 찾아 톡 눌러 봐요.', dew: '연잎에 이슬이 맺혔어요! 호숫가로 가 봐요.', lamp: '가로등 곁을 지나가면 불이 켜져요!', glow: '반딧불이가 놀러 왔어요. 살금살금 다가가 봐요.', star: '하늘에서 무언가 반짝여요. 잠깐 기다려 볼까요?' };
+  function tell(k) { if (told === k) return; told = k; if (k === 'hue') W.hueFall(); hint(tr(HOW[k]), 4.6); }
 
   /* ---------- 아침: 연잎 위의 이슬 연주 ---------- */
   const dew = { m: null, b: null, f: null, L: [], on: 0, at: 0, song: 0, box: null, spot: null, idle: 0, win: 0, bloom: 0 };
@@ -155,21 +160,22 @@ export function makePlay(c, air) {
     if (!live || k === now) return; now = k; if (k !== 'dusk') { lamp.on = 0; for (const q of c.lamps) q.off = 0; } else if (!done('lamp') && !lamp.on) lampOn(); if (k !== 'night') { if (glow.on && !show) glowOff(); if (baby.st === 'soon') baby.st = 'off'; } else { if (!done('glow') && !glow.on) glow.n > 0 && glow.n < 21 && glow.d === day().d ? (glow.on = 1) : glowReset(); if (!done('star') && baby.st === 'off') babyReset(); } if (k !== 'morn' && dew.on) dewQuit(); quietT = max(quietT, 2.6);
   }
   function start() {
-    live = true; now = ''; show = null; told = ''; quietT = 4; glow.p = sparks(21, '#b4f23c', .3, false); glowOff(); dewStart(); babyStart(); baby.st = 'off'; lamp.m = null; lamp.t = 0; lamp.on = 0; tag = c.bubble(''); tag.classList.add('talk'); pill = document.createElement('button'); pill.id = 'bLamp'; pill.className = 'pill'; pill.hidden = true; pill.setAttribute('aria-label', tr('노을 가로등')); pill.innerHTML = `${icon('lamp')}<span></span>`; document.body.append(pill);
+    W.start(); live = true; now = ''; show = null; told = ''; quietT = 4; glow.p = sparks(21, '#b4f23c', .3, false); glowOff(); dewStart(); babyStart(); baby.st = 'off'; lamp.m = null; lamp.t = 0; lamp.on = 0; tag = c.bubble(''); tag.classList.add('talk'); pill = document.createElement('button'); pill.id = 'bLamp'; pill.className = 'pill'; pill.hidden = true; pill.setAttribute('aria-label', tr('노을 가로등')); pill.innerHTML = `${icon('lamp')}<span></span>`; document.body.append(pill);
     pill.onclick = () => { const L = c.lamps.filter(q => q.off).sort((a, b) => near(a.x, a.z) - near(b.x, b.z)); if (L[0]) { sfx.pop(); hint(tr('가장 가까운 가로등으로 가 볼게요!'), 2.4); const q = L[0], d = hypot(q.x, q.z) || 1, k = d < c.R + 8 ? 1.4 : -1.4; c.goTo(q.x + q.x / d * k, q.z + q.z / d * k); } };
   }
-  function stop() { if (!live) return; dewQuit(); live = false; pill?.remove(); pill = null; tag?.remove(); tag = null; show = null; baby.st = 'off'; baby.hit = 0; air.shine = 0; glow.on = 0; dew.L = []; }
+  function stop() { if (!live) return; W.stop(); dewQuit(); live = false; pill?.remove(); pill = null; tag?.remove(); tag = null; show = null; baby.st = 'off'; baby.hit = 0; air.shine = 0; glow.on = 0; dew.L = []; }
   function step(dt, t, open) {
     if (!live) return; T = t; if (show) { show.t += dt; if (show.t > show.len) showEnd(); } const free = open && !c.busy() && !c.title() && !flying();
-    if (quietT > 0) { if (free) quietT -= dt; } else if (free && !c.touring()) { const k = KEYS.find(k => BOOK[k][1] === now && !done(k)); if (k && k !== 'star') tell(k); else told = ''; quietT = 1e9; }
-    dewStep(dt, open); lampStep(dt, open); glowStep(dt, open); babyStep(dt, open);
+    if (quietT > 0) { if (free) quietT -= dt; } else if (free && !c.touring()) { const k = FIRST.find(k => on(k) && !done(k)); if (k && k !== 'star') tell(k); else told = ''; quietT = 1e9; }
+    dewStep(dt, open); lampStep(dt, open); glowStep(dt, open); babyStep(dt, open); W.step(dt, t, open);
   }
   return {
-    start, stop, step, time, book, go, award, done, todo: k => KEYS.some(q => BOOK[q][1] === k && !done(q)), near: () => baby.st === 'wait' && !show && near(baby.x, baby.z) < 2.6 ? { id: 'baby', label: '안아 주기', icon: 'heart', run: hug } : null, get busy() { return !!show || !!dew.on; }, get st() { return { now, show: show?.k, dew: dew.at, lamp: lamp.n, glow: glow.n, baby: baby.st, bx: baby.x, bz: baby.z, S: glow.S, want: want() }; }, get have() { return Object.keys(day().book).length; }, get all() { return KEYS.length; }, hit: i => dewHit(dew.L[i]), shore,
-    tap(e) { if (c.riding()?.k === 'wheel' && (baby.st === 'carry' || baby.st === 'home' && baby.t < 4.4)) { if (baby.st === 'carry') hint(tr('조금만 더 올라가면 아기 별이 날아갈 수 있어요!'), 2.6); return true; }
+    start, stop, step, time, sky: k => { if (!live) return; W.sky(k); quietT = max(quietT > 1e8 ? 0 : quietT, 3); }, dab: W.dab, peek: W.peek, get dabbing() { return W.dabbing; }, w: W, book, go, award, done, todo: k => KEYS.some(q => on(q, k) && !done(q)), near: () => baby.st === 'wait' && !show && near(baby.x, baby.z) < 2.6 ? { id: 'baby', label: '안아 주기', icon: 'heart', run: hug } : null, get busy() { return !!show || !!dew.on || W.busy; }, get st() { return { now, show: show?.k, dew: dew.at, lamp: lamp.n, glow: glow.n, baby: baby.st, bx: baby.x, bz: baby.z, S: glow.S, want: want() }; }, get have() { return Object.keys(day().book).length; }, get all() { return KEYS.length; }, hit: i => dewHit(dew.L[i]), shore,
+    tap(e) { if (W.tap(e)) return true; if (c.riding()?.k === 'wheel' && (baby.st === 'carry' || baby.st === 'home' && baby.t < 4.4)) { if (baby.st === 'carry') hint(tr('조금만 더 올라가면 아기 별이 날아갈 수 있어요!'), 2.6); return true; }
       if (show) { if (show.t > 1.6 && show.k !== 'fall') show.t = max(show.t, show.len - .4); return true; } if (dew.on) { if (e) dewTap(e); else if (want() >= 0) dewHit(dew.L[want()]); return true; } if (/^(wait|carry)$/.test(baby.st) && !c.others() && e) { const { origin: o, direction: d } = c.ray(e), x = baby.x - o.x, y = baby.y + .1 - o.y, z = baby.z - o.z, k = x * d.x + y * d.y + z * d.z; if (hypot(x - d.x * k, y - d.y * k, z - d.z * k) < .95) { sfx.pop(); if (baby.st === 'carry') { const W = c.wheelAt(); hint(tr('관람차로 가요!'), 2.4); c.goTo(W[0], W[1], c.ride, PI); } else if (near(baby.x, baby.z) < 2.6) hug(); else c.goTo(baby.x + 1.15, baby.z + .6, hug, -PI * .6); return true; } } return false; },
-    pose(m) { if (show && show.k !== 'fall') { const k = min(1, show.t * 1.4) * min(1, (show.len - show.t) * 2); m.b.head.rotation.x -= .3 * k; } if (baby.st === 'carry' && !c.riding() && hero.sp < 1) m.b.armR.rotation.set(-1.2, 0, -.5); },
+    pose(m) { W.pose(m); if (show && show.k !== 'fall') { const k = min(1, show.t * 1.4) * min(1, (show.len - show.t) * 2); m.b.head.rotation.x -= .3 * k; } if (baby.st === 'carry' && !c.riding() && hero.sp < 1) m.b.armR.rotation.set(-1.2, 0, -.5); },
     view(l, e, tall) {
+      if (W.view(l, e, tall)) return true;
       const f = tall ? 1.45 : 1; dew.tall = tall; if (show?.k === 'fall') { const p = baby.m.position, k = ease(clamp(show.t / .7, 0, 1)), x = sin(show.a), z = cos(show.a); e.set(show.x - x * 7.5 * f, 3.4 + f, show.z - z * 7.5 * f); l.set(mix(show.x, mix(show.x + x * 14, p.x, .75), k), mix(1.6, clamp(p.y * .42 + 1.2, 1.4, 8.5), k), mix(show.z, mix(show.z + z * 14, p.z, .75), k)); return true; }
       if (show) { const g = show.k === 'glow'; show.tall = tall; const p = sin(show.a), q = cos(show.a), d = (g ? 8.4 : 8) * f; l.set(show.x - p * 5, g ? 4.1 : 6.2, show.z - q * 5); e.set(show.x + p * d, g ? 2.7 : 2.3, show.z + q * d); return true; }
       if (dew.on) { const [X, Z] = c.at.lake; l.set(X - (tall ? 4 : 3.5), .3, Z + (tall ? 4.1 : 4.2)); e.set(X - (tall ? 4.6 : 6), tall ? 10.6 : 5.8, Z + (tall ? 14.6 : 12)); return true; }
