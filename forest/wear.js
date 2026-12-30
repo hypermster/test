@@ -103,5 +103,5 @@ export function adorn(h, L) {
 // 손에 든 것은 팔이 움직여도 똑바로 선다. 걸을 때는 살짝 흔들린다
 export function holdPose(h, t, throwT, cheer) {
   const H = h.hold; if (!H) return; const B = h.b, w = h.s.w || 0, ph = h.s.ph || 0; if (!cheer) { B.armR.rotation.set(-.55 + S(ph) * .16 * w, 0, .12); B.foreR.rotation.set(-1.05, 0, .1); }
-  _q.identity(); for (const n of ['body', 'chest', 'armR', 'foreR']) _q.multiply(B[n].quaternion); _q.invert(); _p.setFromEuler(_e.set(.1 + S(ph + .6) * .08 * w, H.k === 'flag' ? .5 : 0, S(t * 1.7) * .04 + S(ph) * .05 * w + (H.k === 'umb' ? -.12 : .06))); H.g.quaternion.copy(_q.multiply(_p));
+  _q.identity(); for (const n of ['body', 'chest', 'armR', 'foreR']) _q.multiply(B[n].userData.now?.() || B[n].quaternion); _q.invert(); _p.setFromEuler(_e.set(.1 + S(ph + .6) * .08 * w, H.k === 'flag' ? .5 : 0, S(t * 1.7) * .04 + S(ph) * .05 * w + (H.k === 'umb' ? -.12 : .06))); H.g.quaternion.copy(_q.multiply(_p));
 }

@@ -95,5 +95,7 @@ export function patch(grain, sky) {
   #endif
   }`);
   s.fragmentShader = swap(swap(swap(swap(s.fragmentShader, '#include <common>', '#include <common>\n' + TOP), '#include <lights_lambert_pars_fragment>', LIT), '#include <lights_lambert_fragment>', FEEL + '#include <lights_lambert_fragment>'), 'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', OUT);
-  const p = C.shadowmap_pars_fragment, a = p.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = p.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', a); if (a < 0 || b < 0) throw Error('그림자를 고칠 자리가 없어요'); C.shadowmap_pars_fragment = p.slice(0, a) + '#elif defined( SHADOWMAP_TYPE_PCF_SOFT )' + SOFT + p.slice(b);
+  const p = C.shadowmap_pars_fragment, a = p.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = p.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', a); if (a < 0 || b < 0) throw Error('그림자를 고칠 자리가 없어요');
+  /* 그림자 지도가 끝나는 곳에서 그림자가 칼로 자른 듯 끊기지 않게, 가장자리로 갈수록 옅어진다 */
+  C.shadowmap_pars_fragment = swap(p.slice(0, a) + '#elif defined( SHADOWMAP_TYPE_PCF_SOFT )' + SOFT + p.slice(b), 'return mix( 1.0, shadow, shadowIntensity );', 'vec2 rim = min( shadowCoord.xy, 1.0 - shadowCoord.xy ); return mix( 1.0, shadow, shadowIntensity * smoothstep( 0.0, 0.09, min( rim.x, rim.y ) ) );');
 }
