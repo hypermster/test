@@ -3,7 +3,7 @@ import { DECOS } from './models.js';
 // 종류: [단추 글, 제목, 단추 그림, 들어 있는 모험]
 export const SORTS = {
   run: ['달리기', '씽씽 달리고 날아요', 'sled', 'sled jump fly kart coaster whale still'],
-  think: ['생각', '곰곰이 생각해요', 'globe', 'train room case echo popup globe domino crayon show'],
+  think: ['생각', '곰곰이 생각해요', 'globe', 'train room case echo popup globe domino flow crayon show'],
   hand: ['솜씨', '내 솜씨를 보여 줘요', 'bake', 'bake cake shop song snow star pop golf'],
   quest: ['탐험', '두근두근 탐험해요', 'sea', 'dig sea bean balloon maze'],
   help: ['도와주기', '친구를 도와줘요', 'vet', 'vet herd bath fish night'],
