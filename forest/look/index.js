@@ -17,20 +17,20 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
   const on = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
   const me = {
     lens, motes, mirror, sky, grain, G, GRADES, time, dome: skyMat(sky, grain, time), pool: null, unseen: () => [], grade: 'plain', motion: 0, base: 0, sharp: 0,
-    get q() { return q; }, get fix() { return fix; }, get step() { return n; }, hold: !!had.hold, get still() { return !!still; },
+    get q() { return q; }, get fix() { return fix; }, get step() { return n; }, get bad() { return !!bad; }, hold: !!had.hold, get still() { return !!still; },
     // 어른이 고른 단계 (null = 저절로)
     pick(v) { if (bad) return; fix = v != null; if (!fix) n = start(); q = fix ? v : STEPS[n][0]; level(); save(); }, calm(v) { still = v; save(); },
     // 느리거나 넉넉해서 저절로 바뀔 때 (어른이 고른 그림 단계는 그대로 둔다)
     tier(v, at) { n = at; if (!fix && !bad && v !== q) { q = v; level(); } save(); },
     snow(v) { G.gA.value.z = v ? 1 : 0; },
     // 세상의 빛깔이 바뀔 때마다: 물건에 비치는 하늘도 새로 만든다
-    light(lo, hi, at = [13, 27, 9], k = 1) { C.copy(hemi.groundColor); sky.set(lo, hi, C, sun.color, at, k); },
+    light(lo, hi, at = [13, 27, 9], k = 1, band = null) { C.copy(hemi.groundColor); sky.set(lo, hi, C, sun.color, at, k, band); },
     // 모험처럼 하늘빛이 저절로 흘러가는 곳에서는 많이 달라졌을 때만 따라간다
     follow(bg) { if (!bg?.isColor || Math.abs(bg.r - sky.lo.r) + Math.abs(bg.g - sky.lo.g) + Math.abs(bg.b - sky.lo.b) < .22) return; const h = C.copy(bg).multiplyScalar(.82).clone(); sky.set(bg.clone(), h, hemi.groundColor.clone(), sun.color.clone(), sun.position.clone().sub(sun.target.position).toArray(), .8); },
     draw(dt, T, who) {
       time.value = T; if ((t += dt) > 1.2) { t = 0; if (me.free) me.follow(scene.background); }
       motes.p.visible = q > 0 && me.dust; if (motes.p.visible) motes.step(T, me.at.x, me.at.y, me.at.z);
-      const P = me.pool; mirror.draw(cam, q > 2 && P && on(P.o) ? P.o : null, P?.r, P?.y, me.unseen(), P?.k ?? 1, P?.every ?? 1);
+      const P = me.pool; mirror.draw(cam, q > 2 && P && on(P.o) ? P.o : null, P?.r, P?.y, P?.hide || me.unseen(), P?.k ?? 1, P?.every ?? 1, P?.far);
       if (q < 2) return renderer.render(scene, cam);
       if (who) { a.copy(who).project(cam); b.copy(who); b.y += 1.05; b.project(cam); const h = Math.max(.04, Math.abs(b.y - a.y) * .5); H[0] = a.x * .5 + .5; H[1] = a.y * .5 + .5; H[2] = h * 1.05 / cam.aspect; H[3] = h * 1.2; } else H[0] = -9;
       lens.draw(scene, cam, { q, dt, grade: me.grade, time: T, hero: H, motion: still ? 0 : me.motion, base: me.base, sharp: me.sharp });

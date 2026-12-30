@@ -12,9 +12,9 @@ export function makeMirror({ renderer, scene, asScreen }) {
   return {
     U, wet, rt, floor,
     // o = 물(보이는지 알아볼 물건), y = 물 높이, hide = 비추지 않을 것들
-    draw(main, o, r, y, hide, k = 1, every = 1) {
+    draw(main, o, r, y, hide, k = 1, every = 1, far = 70) {
       U.uMk.value = 0; if (!o) return false; ball.center.setFromMatrixPosition(o.matrixWorld); ball.radius = r; vp.multiplyMatrices(main.projectionMatrix, main.matrixWorldInverse); if (!fr.setFromProjectionMatrix(vp).intersectsSphere(ball)) return false; p.setFromMatrixPosition(main.matrixWorld); if (p.y < y + .2) return false; U.uMk.value = k; if (turn++ % every) return true;
-      cam.fov = main.fov; cam.near = main.near; cam.far = 70; cam.aspect = main.aspect; cam.projectionMatrix.copy(main.projectionMatrix); main.getWorldDirection(t).add(p); cam.position.set(p.x, 2 * y - p.y, p.z); cam.up.set(0, -1, 0); t.y = 2 * y - t.y; cam.up.set(0, 1, 0); cam.lookAt(t); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+      cam.fov = main.fov; cam.near = main.near; cam.far = far; cam.aspect = main.aspect; cam.projectionMatrix.copy(main.projectionMatrix); main.getWorldDirection(t).add(p); cam.position.set(p.x, 2 * y - p.y, p.z); cam.up.set(0, -1, 0); t.y = 2 * y - t.y; cam.up.set(0, 1, 0); cam.lookAt(t); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
       U.uMir.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
       pl.setFromNormalAndCoplanarPoint(n, t.set(0, y + .01, 0)).applyMatrix4(cam.matrixWorldInverse); c4.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); const P = cam.projectionMatrix, e = P.elements; q4.set((Math.sign(c4.x) + e[8]) / e[0], (Math.sign(c4.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); c4.multiplyScalar(2 / c4.dot(q4)); e[2] = c4.x; e[6] = c4.y; e[10] = c4.z + 1; e[14] = c4.w; cam.projectionMatrixInverse.copy(P).invert();
       const h = hide.filter(q => q?.visible), s = renderer.shadowMap; o.visible = false; h.forEach(q => q.visible = false); s.autoUpdate = false; renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null); s.autoUpdate = true; o.visible = true; h.forEach(q => q.visible = true); return true;

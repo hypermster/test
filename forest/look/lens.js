@@ -47,6 +47,7 @@ export const GRADES = {
   wi: { lift: [0, .0008, .003], gain: [.985, 1, 1.03], sat: 1.05, con: .08, vig: .16, shade: [.42, .5, .72], ray: .7, glow: .16, cut: .96 },
   room: { lift: [.002, .0008, 0], gain: [1.02, 1, .975], sat: 1.05, con: .06, vig: .2, shade: [.46, .32, .32], ray: 0, glow: .28, cut: .92 },
   night: { lift: [0, .0005, .003], gain: [1, 1, 1.03], sat: 1.06, con: .06, vig: .28, shade: [.3, .3, .5], ray: .4, glow: .6, cut: .6 },
+  dusk: { lift: [0, .001, .006], gain: [1.03, .995, .97], sat: 1.05, con: .16, vig: .28, shade: [.32, .36, .66], ray: 1.3, glow: .5, cut: .8 },
   sea: { lift: [0, .001, .0025], gain: [1, 1, 1], sat: 1.05, con: .06, vig: .26, shade: [.3, .42, .55], ray: 0, glow: .5, cut: .7 },
 };
 export function makeLens({ renderer, sun, grain }) {
