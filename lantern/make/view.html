@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#888}canvas{display:block}</style><script type=module>
+import * as T from '../../forest/vendor/three.module.min.js';import {loadHero} from '../hero.js';import {LIT,SelfShadow} from '../toon.js';import {LOOKS} from '../face.js';
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});document.body.append(r.domElement);r.setPixelRatio(1);r.outputColorSpace=T.SRGBColorSpace;const s=new T.Scene();s.background=new T.Color('#c9c6d8');
+const c=new T.PerspectiveCamera(24,1,.05,60);let cl=null;try{cl=await new T.TextureLoader().loadAsync('../cloth.webp');cl.colorSpace=T.SRGBColorSpace;cl.flipY=false;cl.anisotropy=8}catch{}
+const h=await loadHero('../hero.bin',{cloth:cl});s.add(h.g);const sh=new SelfShadow(2048);
+window.H=h;window.S=s;LIT.uKeyC.value.setRGB(1,.965,.93);for(const[k,s]of[['L',1],['R',-1]]){h.B['arm'+k].rotation.z=-s*.50;h.B['sh'+k].rotation.z=-s*.06;h.B['fore'+k].rotation.set(-.18,0,s*.10)}h.B.head.rotation.z=.05;window.T=T;window.LIT=LIT;window.LOOKS=LOOKS;
+window.shot=(w,ht,views)=>{r.setSize(w*views.length,ht);r.setScissorTest(true);h.g.updateMatrixWorld(true);sh.render(r,s,new T.Vector3(0,.8,0));views.forEach(([a,el,d,x,y,z,look],i)=>{if(look)h.look(typeof look==='string'?LOOKS[look]:look);const A=a*Math.PI/180,E=el*Math.PI/180;c.position.set(x+Math.sin(A)*Math.cos(E)*d,y+Math.sin(E)*d,z+Math.cos(A)*Math.cos(E)*d);c.lookAt(x,y,z);c.aspect=w/ht;c.updateProjectionMatrix();LIT.uPx.value.set(2/w,2/ht);LIT.uLine.value=ht/700;r.setViewport(i*w,0,w,ht);r.setScissor(i*w,0,w,ht);r.render(s,c)})};
+window.ok=1</script>
