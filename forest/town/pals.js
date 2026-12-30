@@ -36,10 +36,15 @@ export function makePals(c) {
   }
   function clear() { if (G) { W?.remove(G); G.traverse(o => { if (o.userData.own || o.userData.geo) o.geometry?.dispose(); if (o.userData.own) o.material?.dispose(); }); } G = null; for (const q of solids) { const i = c.hard.indexOf(q); if (i >= 0) c.hard.splice(i, 1); } solids = []; for (const a of crew) if (!out.includes(a)) out.push(a); crew = []; if (act) { act.end?.(); act.free?.(); } act = null; }
   /* 모일 친구 고르기: 짝꿍과 손님은 빼고, 때마다 다른 친구가 앞에 온다 */
-  const free = a => !a.guest && a.x < 400 && a !== c.mate();
+  const free = a => !a.guest && a.x < 400 && a !== c.mate() && a !== c.asker();
+  /* 마을에 친구가 모자라면 이웃 친구가 놀러 온다 */
+  function more(n) {
+    if (W.userData.more) return; const w = W, X = NEIGHBOR.filter(k => !c.homeA().some(a => a.kind === k)).slice(0, n); if (!X.length) return; w.userData.more = 1;
+    Promise.resolve(c.arrived()).then(() => c.need(X)).then(() => { if (c.world() !== w || !live) return; for (const k of X) { if (c.homeA().some(a => a.kind === k)) continue; const at = c.haunt(0), a = c.addAnimal(k, at[0] + rnd(-2, 2), at[1] + rnd(-2, 2), { at }); a.extra = 1; a.tag = c.bubble(''); a.tag.textContent = c.nameOf(k); c.homeA().push(a); } w.userData.more = 0; }, () => { w.userData.more = 0; });
+  }
   function gather() {
-    const H = c.homeA().filter(free); if (H.length < 3 && !W.userData.more) { W.userData.more = 1; const w = W, X = NEIGHBOR.filter(k => !c.homeA().some(a => a.kind === k)).slice(0, 4 - H.length); if (!X.length) return; Promise.resolve(c.arrived()).then(() => c.need(X)).then(() => { if (c.world() !== w || !live) return; for (const k of X) { if (c.homeA().some(a => a.kind === k)) continue; const at = c.haunt(0), a = c.addAnimal(k, at[0] + rnd(-2, 2), at[1] + rnd(-2, 2), { at }); a.extra = 1; a.tag = c.bubble(''); a.tag.textContent = c.nameOf(k); c.homeA().push(a); } w.userData.more = 0; }, () => { w.userData.more = 0; }); return; }
-    if (H.length < 3) return; const n = H.length, s = (turnNo++ * 3) % n; crew = Array.from({ length: min(CREW, n) }, (_, i) => H[(s + i) % n]); out = out.filter(a => !crew.includes(a)); for (const a of crew) { a.pal = 1; a.met = 0; }
+    /* 한 친구는 남겨서 부탁하러 오게 한다 */ const H = c.homeA().filter(free); if (H.length < (c.asker() ? 3 : 4)) more(5 - H.length);
+    if (H.length < 3) return; const can = H.filter(a => a.kind !== c.bday()), keep = c.asker() || H.length < 4 ? null : can[turnNo % (can.length || 1)], L = H.filter(a => a !== keep), n = L.length, s = (turnNo++ * 3) % n; crew = Array.from({ length: min(CREW, n) }, (_, i) => L[(s + i) % n]); out = out.filter(a => !crew.includes(a)); for (const a of crew) { a.pal = 1; a.met = 0; }
   }
   const rest = a => { a.dry = 0; a.roll = a.tilt = 0; a.sy = 1; a.y = 0; a.joy = 0; };
   /* 집 마당의 친구들이 움직이는 차례에 여기서 먼저 데려간다 */
@@ -91,10 +96,11 @@ export function makePals(c) {
   /* 머리 위로 떠오르는 하트 */
   function show(dt) { for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; p.t += dt; if (p.n > 0 && p.t > .22) { p.t = 0; p.n--; burst(p.a.x, 1.9, p.a.z, 2, 'heart', ['#ff6f91'], 2, .24); } if (p.n <= 0) pops.splice(i, 1); } }
   return {
-    start, stop, step, lead, go, quit, get act() { return act; }, get crew() { return crew; }, get spot() { return spot; }, get game() { return game; }, get busy() { return !!game; }, get left() { return game?.left?.() || 0; }, ACTS,
+    start, stop, step, lead, go, quit, gifts, get act() { return act; }, get crew() { return crew; }, get spot() { return spot; }, get game() { return game; }, get busy() { return !!game; }, get left() { return game?.left?.() || 0; }, ACTS,
     near() { if (!act || game || crew.length < 3 || hypot(spot[0] - hero.x, spot[1] - hero.z) > (act.reach || NEAR - 2.6) || !crew.every((a, i) => hypot(a.x - seats[i].x, a.z - seats[i].z) < 1.5)) return null; return { id: 'pals', label: act.label, icon: act.icon, run: go }; },
     tap(e) { if (game) { if (!e) game.press?.(); else game.down?.(e.clientX, e.clientY, e.pointerId); return true; } return false; }, rub(e) { game?.move?.(e.clientX, e.clientY, e.pointerId); }, lift(e) { game?.up?.(e.clientX, e.clientY, e.pointerId); },
     view(l, e, tall, asp) { return game ? game.view(l, e, tall, asp) : false; }, pose(m) { game?.pose?.(m, T); }, fires: () => act?.fires?.() || [], visit() { if (act) c.goTo(...(act.stand?.() || [spot[0], spot[1] + 3.4]), () => { }, Math.PI); },
+    /* 부탁하러 갈 친구가 하나도 없으면 모인 친구 하나를 보내 준다 */ spare(ok) { if (game || out.some(ok)) return; if (crew.length < 4) return more(1); const i = crew.map(ok).lastIndexOf(true); if (i > 0) out.push(...crew.splice(i, 1)); },
     /* 오늘 할 일 표에 보일 한 줄 */ row: () => act && crew.length > 2 && my().d[act.key] !== dayNo() ? [crew[0].kind, act.name] : null,
   };
 }

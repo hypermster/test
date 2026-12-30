@@ -3,7 +3,7 @@ import { SCR } from './size.js';
 import * as THREE from './vendor/three.module.min.js';
 import { MAT, DECOS, ANIMALS, decoMesh, finely, Clay, SHAPES } from './models.js';
 import { land } from './lush.js';
-import { boardPics, totalStars } from './album.js';
+import { boardPics, totalStars } from './album.js'; import { framePic } from './town/askalbum.js';
 import { breadShelf, breadHop } from './bread.js';
 import { META, SURF, lay, KINDS, byKind, RANKS, rankOf, newAt, PAL, PALN, defCol } from './shop/index.js';
 import { sizeOf, MOVE, HORSE } from './shop/big.js';
@@ -12,7 +12,7 @@ import { tr } from './lang.js';
 import { allHearts } from './friends.js';
 import { ENDS } from './tale.js'; import { HOUSES } from './style/index.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
-const LIVE = /^(carousel|balloon|g_ring|y_swing|y_seesaw|y_round|y_ferris|h_rock|y_spring|w_tube|p_board|g_bake)$/, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const LIVE = /^(carousel|balloon|g_ring|y_swing|y_seesaw|y_round|y_ferris|h_rock|y_spring|w_tube|p_board|g_bake|ask_frame)$/, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 // 앉거나 탈 수 있는 것 [높이, 앞으로, 이름, 옆으로 떨어진 자리들]
 const SEAT = { bench: [.5, .05, '앉기', [-.4, .4]], b_lady: [.9, -.05, '앉기', [0]], h_chair: [.56, .02, '앉기', [0]], h_sofa: [.62, .1, '앉기', [-.38, .38]], h_rock: [.68, .02, '앉기', [0]], h_stool: [.44, 0, '앉기', [0]], mushroom: [.8, 0, '앉기', [0]], h_throne: [.62, .05, '앉기', [0]], w_shell: [.56, .1, '앉기', [0]], d_moon: [.42, .1, '앉기', [.2]], bow_bench: [.58, .08, '앉기', [-.4, .4]], pal_log: [.76, 0, '앉기', [-.38, .44]], s_melon: [1.02, .44, '앉기', [0]], h_bed: [.72, .2, '눕기', [0]], h_hammock: [.68, 0, '눕기', [0]], w_sunbed: [.42, .3, '눕기', [0]], y_swing: [.52, 0, '타기', [-.5, .5]], y_spring: [1.12, -.1, '타기', [0]], y_bike: [1, -.35, '타기', [0]], y_car: [.66, -.14, '타기', [0]], y_ball: [.72, 0, '올라가기', [0]], y_seesaw: [.72, 0, '타기', [1.16]], y_round: [.42, .75, '타기', [0]], w_tube: [.04, -.02, '타기', [0]], tramp: [.5, 0, '뛰기', [0]], carousel: [HORSE[0], HORSE[1], '타기', [0]], balloon: [.18, 0, '타기', [0]] };
 // 앉으면 엉덩이가 자리에 닿게 그만큼 내린다. 서서 타는 것은 그대로. 눕는 것: [뒤로 눕는 각, 도는 각, 다리, 높이, 발 자리]
@@ -36,7 +36,7 @@ export function makeVillage(c) {
   /* ---------- 놓인 물건 ---------- */
   // 그네와 시소는 매달린 부분이 따로 움직인다
   const limbs = {}; function moving(m, d) { const Q = MOVE[d.k], c = colOf(d.k, d.c), s = sizeOf(d.k), g = limbs[d.k + c] ??= [Q.body, Q.limb].map(f => finely(() => f(c)).build().scale(s, s, s)); m.geometry = g[0]; m.userData.part = Q.at.map(p => { const q = new THREE.Mesh(g[1], MAT.soft); q.castShadow = q.receiveShadow = true; q.position.set(p[0] * s, p[1] * s, p[2] * s); m.add(q); return q; }); }
-  function place(d, i) { const m = DECOS[d.k] ? decoMesh(d.k, colOf(d.k, d.c)) : new THREE.Object3D(); if (MOVE[d.k]) moving(m, d); if (d.k === 'p_board') boardPics(m); m.position.set(d.x, 0, d.z); m.rotation.y = d.r; c.world().add(m); M[i] = m; if (d.k === 'g_bake') breadShelf(m, S); }
+  function place(d, i) { const m = DECOS[d.k] ? decoMesh(d.k, colOf(d.k, d.c)) : new THREE.Object3D(); if (MOVE[d.k]) moving(m, d); if (d.k === 'p_board') boardPics(m); if (d.k === 'ask_frame') framePic(m); m.position.set(d.x, 0, d.z); m.rotation.y = d.r; c.world().add(m); M[i] = m; if (d.k === 'g_bake') breadShelf(m, S); }
   function relay(t) { const w = c.world(); if (surf[t]) { w.remove(surf[t]); surf[t].children.forEach(o => o.dispose()); } surf[t] = lay(S[t]); w.add(surf[t]); if (t === 'path') weed(); }
   // 길이나 물건이 놓인 자리의 들꽃과 풀은 숨긴다 (치우면 다시 보인다)
   function weed() {
@@ -48,11 +48,11 @@ export function makeVillage(c) {
   let parts = {}; const poked = new Map();
   function bake(on) {
     if (baked) { c.world().remove(baked); baked.children.forEach(o => o.geometry.dispose()); baked = null; } parts = {}; poked.clear(); M.forEach(m => { m.visible = true; m.scale.setScalar(1); }); if (!on) return;
-    const by = {}; S.deco.forEach((d, i) => { if (DECOS[d.k] && !LIVE.test(d.k) && !d.ghost) (by[Math.floor(d.x / 12) + ',' + Math.floor(d.z / 12)] ??= []).push(i); }); baked = new THREE.Group();
-    for (const L of Object.values(by)) {
-      let nv = 0, ni = 0; for (const i of L) { nv += M[i].geometry.attributes.position.count; ni += M[i].geometry.index.count; } const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), K = new Float32Array(nv * 3), I = new Uint32Array(ni); let v = 0, q = 0;
-      for (const i of L) { const m = M[i], g = m.geometry, p = g.attributes.position.array, n = g.attributes.normal.array, k = Math.cos(m.rotation.y), s = Math.sin(m.rotation.y); for (let j = 0; j < p.length; j += 3) { const o = v * 3 + j; P[o] = p[j] * k + p[j + 2] * s + m.position.x; P[o + 1] = p[j + 1]; P[o + 2] = -p[j] * s + p[j + 2] * k + m.position.z; N[o] = n[j] * k + n[j + 2] * s; N[o + 1] = n[j + 1]; N[o + 2] = -n[j] * s + n[j + 2] * k; } K.set(g.attributes.color.array, v * 3); const ix = g.index.array; for (let j = 0; j < ix.length; j++) I[q + j] = ix[j] + v; parts[i] = [by, q, ix]; q += ix.length; v += p.length / 3; m.visible = false; }
-      const g = new THREE.BufferGeometry(); for (const i of L) parts[i][0] = g; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(K, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); const m = new THREE.Mesh(g, MAT.soft); m.castShadow = m.receiveShadow = true; m.userData.geo = 1; baked.add(m);
+    const by = {}; S.deco.forEach((d, i) => { if (DECOS[d.k] && !LIVE.test(d.k) && !d.ghost) (by[(M[i].geometry.userData.leafy ? 'l' : '') + Math.floor(d.x / 12) + ',' + Math.floor(d.z / 12)] ??= []).push(i); }); baked = new THREE.Group();
+    for (const [key, L] of Object.entries(by)) { const leafy = key[0] === 'l'; /* 잎 그림이 있는 것은 잎끼리 모은다 */
+      let nv = 0, ni = 0; for (const i of L) { nv += M[i].geometry.attributes.position.count; ni += M[i].geometry.index.count; } const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), K = new Float32Array(nv * 3), I = new Uint32Array(ni), U = leafy && new Float32Array(nv * 2); let v = 0, q = 0;
+      for (const i of L) { const m = M[i], g = m.geometry, p = g.attributes.position.array, n = g.attributes.normal.array, k = Math.cos(m.rotation.y), s = Math.sin(m.rotation.y); for (let j = 0; j < p.length; j += 3) { const o = v * 3 + j; P[o] = p[j] * k + p[j + 2] * s + m.position.x; P[o + 1] = p[j + 1]; P[o + 2] = -p[j] * s + p[j + 2] * k + m.position.z; N[o] = n[j] * k + n[j + 2] * s; N[o + 1] = n[j + 1]; N[o + 2] = -n[j] * s + n[j + 2] * k; } K.set(g.attributes.color.array, v * 3); if (U) U.set(g.attributes.uv.array, v * 2); const ix = g.index.array; for (let j = 0; j < ix.length; j++) I[q + j] = ix[j] + v; parts[i] = [by, q, ix]; q += ix.length; v += p.length / 3; m.visible = false; }
+      const g = new THREE.BufferGeometry(); for (const i of L) parts[i][0] = g; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(K, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); const m = new THREE.Mesh(g, leafy ? MAT.leafy : MAT.soft); m.castShadow = m.receiveShadow = true; m.userData.geo = 1; baked.add(m);
     }
     c.world().add(baked);
   }
@@ -130,6 +130,7 @@ export function makeVillage(c) {
     song: [n => tr('노래 도감 {0}/{1}', size(S.songs), n), n => tr('노래를 {0}곡 들으면 드려요.', n)], fish: [n => tr('물고기 도감 {0}/{1}', size(S.fish), n), n => tr('물고기를 {0}가지 만나면 드려요.', n)],
     dig: [n => tr('보물 도감 {0}', `${size(S.dig?.n)}/${n}`), n => tr('보물을 {0}가지 찾으면 드려요.', n)],
     fires: [n => tr('불꽃놀이 성공 {0}/{1}', S.fires?.w || 0, n), n => tr('불꽃놀이에 {0}번 성공하면 드려요.', n)],
+    ask: [n => tr('친구 부탁 {0}/{1}', S.asks?.t || 0, n), n => tr('친구 부탁을 {0}번 들어주면 드려요.', n)],
     pal: [n => tr('우정 하트 {0}/{1}', allHearts(S, Object.keys(ANIMALS)), n), n => tr('우정 하트를 {0}개 모으면 드려요.', n)],
     air: [n => tr('하늘 수첩 {0}/{1}', size(S.air?.book), n), n => tr('하늘 수첩의 스티커를 {0}가지 모으면 드려요.', n)],
     sky: [n => tr('하늘 별 다 모으기 {0}/{1}', S.sky?.n || 0, n), n => n > 1 ? tr('날개를 달고 하늘 별 열두 개를 {0}번 다 모으면 드려요.', n) : tr('날개를 달고 하늘 별 열두 개를 다 모으면 드려요.')],
