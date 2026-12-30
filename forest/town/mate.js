@@ -105,8 +105,8 @@ export function makeMate(c) {
     get fast() { return a && skill(a.kind) === 'feet' ? 1.18 : 1; }, press: () => st !== 'off' || lv === 5 && a && pit ? [{ x: pit.x, z: pit.z, r: st !== 'off' ? 2.3 : 1.1 }] : [], isMate: q => q === a,
     touch(q) { poke = q; pokeT = 6; }, rub: e => hit(e, true), tap(e) { if (st === 'off') return false; hit(e); return true; },
     near() {
-      if (st !== 'off') return null; if (a && lv === 5) return { id: 'dig', label: '파 보기', icon: 'paw', run: begin }; const H = c.homeA(); if (poke && pokeT > 0 && H.includes(poke) && !poke.crown) return poke === a ? { id: 'part', label: '그만 걷기', icon: 'paw', run: () => part() } : { id: 'join', label: '같이 걷기', icon: 'paw', run: () => join(poke) };
-      if (a || c.far < .2) return null; let b = null, d = 2.2; for (const q of H) { const e = hypot(q.x - hero.x, q.z - hero.z); if (e < d && !q.crown && q.m.visible) { d = e; b = q; } } return b ? { id: 'join', label: '같이 걷기', icon: 'paw', run: () => join(b) } : null;
+      if (st !== 'off') return null; if (a && lv === 5) return { id: 'dig', label: '파 보기', icon: 'paw', run: begin }; const H = c.homeA(); if (poke && pokeT > 0 && H.includes(poke) && !poke.crown && !poke.extra) return poke === a ? { id: 'part', label: '그만 걷기', icon: 'paw', run: () => part() } : { id: 'join', label: '같이 걷기', icon: 'paw', run: () => join(poke) };
+      if (a || c.far < .2) return null; let b = null, d = 2.2; for (const q of H) { const e = hypot(q.x - hero.x, q.z - hero.z); if (e < d && !q.crown && !q.pal && !q.extra && q.m.visible) { d = e; b = q; } } return b ? { id: 'join', label: '같이 걷기', icon: 'paw', run: () => join(b) } : null;
     },
     pose(m) { if (st !== 'dig') return; const k = rubT > 0 ? sin(T * 22) * .45 : sin(T * 3) * .06; m.b.armR.rotation.set(-1.05 + k, 0, .15); m.b.armL.rotation.set(-1.05 - k, 0, -.15); },
     // 구덩이를 위에서 들여다보고, 찾으면 보물과 둘의 얼굴을 앞에서 본다

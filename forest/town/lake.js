@@ -114,7 +114,7 @@ export function makeLake(c) {
   return {
     start, step, stand, ripple: (x, z) => splash(x, z, 3), stop: () => { if (st !== 'off') quit(); for (const o of outs) if (!o.d) o.b.free(); outs = []; bub?.free(); wrap?.free(); band?.free(); bub = null; }, get busy() { return st !== 'off'; }, get st() { return st; }, press, lift, begin, quit, get q() { return q; }, get layer() { return layer; }, spawn, take(f) { F = f; }, splash: (x, z) => { wave.visible = true; wave.position.set(x, .08, z); wt = 0; },
     // 방울 대회가 열리는 동안에는 물고기와 배를 치운다
-    hush(on) { if (on && st !== 'off') quit(); quiet = on; boat.visible = !on; for (const f of pond) f.m.visible = !on; },
+    hush(on, all = 1) { if (on && st !== 'off') quit(); quiet = on; boat.visible = !on || !all; for (const f of pond) f.m.visible = !on; },
     get F() { return F; }, pond: () => pond,
     // 물가 1.7걸음 안이면 방울을 불 수 있다
     near() { if (st !== 'off') return null; const e = edge(hero.x, hero.z); return e < 1.7 || inDock(hero.x, hero.z) ? { id: 'lake', label: '방울 불기', icon: 'fish', run: begin } : null; },
