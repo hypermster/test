@@ -38,7 +38,7 @@ export function makePals(c) {
   /* 모일 친구 고르기: 짝꿍과 손님은 빼고, 때마다 다른 친구가 앞에 온다 */
   const free = a => !a.guest && a.x < 400 && a !== c.mate();
   function gather() {
-    const H = c.homeA().filter(free); if (H.length < 3 && !W.userData.more) { W.userData.more = 1; const w = W, X = NEIGHBOR.filter(k => !c.homeA().some(a => a.kind === k)).slice(0, 4 - H.length); Promise.resolve(c.arrived()).then(() => c.need(X)).then(() => { if (c.world() !== w || !live) return; for (const k of X) { if (c.homeA().some(a => a.kind === k)) continue; const at = c.haunt(0), a = c.addAnimal(k, at[0] + rnd(-2, 2), at[1] + rnd(-2, 2), { at }); a.extra = 1; a.tag = c.bubble(''); a.tag.textContent = c.nameOf(k); c.homeA().push(a); } }); return; }
+    const H = c.homeA().filter(free); if (H.length < 3 && !W.userData.more) { W.userData.more = 1; const w = W, X = NEIGHBOR.filter(k => !c.homeA().some(a => a.kind === k)).slice(0, 4 - H.length); if (!X.length) return; Promise.resolve(c.arrived()).then(() => c.need(X)).then(() => { if (c.world() !== w || !live) return; for (const k of X) { if (c.homeA().some(a => a.kind === k)) continue; const at = c.haunt(0), a = c.addAnimal(k, at[0] + rnd(-2, 2), at[1] + rnd(-2, 2), { at }); a.extra = 1; a.tag = c.bubble(''); a.tag.textContent = c.nameOf(k); c.homeA().push(a); } w.userData.more = 0; }, () => { w.userData.more = 0; }); return; }
     if (H.length < 3) return; const n = H.length, s = (turnNo++ * 3) % n; crew = Array.from({ length: min(CREW, n) }, (_, i) => H[(s + i) % n]); out = out.filter(a => !crew.includes(a)); for (const a of crew) { a.pal = 1; a.met = 0; }
   }
   const rest = a => { a.dry = 0; a.roll = a.tilt = 0; a.sy = 1; a.y = 0; a.joy = 0; };
@@ -80,6 +80,8 @@ export function makePals(c) {
     if (!live) return; T = t; const k = timeNow(S); if (k !== now && !game && !c.busy()) { if (act && hypot(spot[0] - hero.x, spot[1] - hero.z) < 16) burst(spot[0], .8, spot[1], 14, 'puff', ['#ffffff', '#fff3dc'], 3, .3); lay(k); } if (!act) return;
     const d = hypot(spot[0] - hero.x, spot[1] - hero.z); G.visible = d < 46; if (G.visible) act.tick(dt, t);
     if (!crew.length && (wait -= dt) < 0) { wait = 1; gather(); }
+    /* 생일잔치나 대회에 불려 간 친구가 있으면 다른 친구를 부른다. 아주 멀리 있는 친구도 잊지 않고 데려온다 */
+    if (!game) { if (crew.some(a => a.x > 400)) { const L = c.homeA().filter(a => free(a) && !crew.includes(a)); crew = crew.map(a => a.x > 400 ? (a.pal = 0, L.shift()) : a).filter(Boolean); for (const a of crew) a.pal = 1; out = out.filter(a => !crew.includes(a)); if (crew.length < 3) { out.push(...crew); crew = []; wait = .3; } } for (const a of crew) if (hypot(a.x - hero.x, a.z - hero.z) > 40) lead(a, dt); }
     if (game) { if (noteT > 0 && (noteT -= dt) <= 0) kit.note(''); if (!c.quiet()) game.step(dt); show(dt); return; }
     /* 가까이 가면 한 친구씩 말을 건다 */
     if (open && d < NEAR && crew.length && !c.title()) { if (!seen) { seen = 1; const a = crew.reduce((p, q) => hypot(p.x - hero.x, p.z - hero.z) < hypot(q.x - hero.x, q.z - hero.z) ? p : q); jump(a); sfx.friend(3); burst(a.x, 1.6, a.z, 5, 'heart', ['#ff6f91', '#ffb3c6'], 2.4, .17); P.say(a, tr('어서 와! 우리랑 같이 놀자!'), 3); sayT = 5; } else if ((sayT -= dt) < 0) { sayT = rnd(5, 8); const a = crew[who++ % crew.length]; P.say(a, tr(act.lines[Math.random() * act.lines.length | 0]), 3); } } else if (d > 15) seen = 0;
