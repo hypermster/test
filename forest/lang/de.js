@@ -4007,4 +4007,7 @@ export default {
   "잠이 안 와…": "Ich kann nicht schlafen…",
   "폴짝!": "Hopp!",
   "시간이 다 됐어요. 괜찮아요, 끝까지 모아 봐요!": "Die Zeit ist um, aber das macht nichts. Mach weiter!",
+  "노을 눈길": "Schnee im Abendrot",
+  "앞차의 바퀴 자국을 따라 달리면 더 빨라요!": "Folge den Reifenspuren vor dir, dann wirst du schneller!",
+  "자국을 따라 씽씽!": "Ab durch die Spur!",
 };

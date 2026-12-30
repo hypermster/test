@@ -4007,4 +4007,7 @@ export default {
   "잠이 안 와…": "I can’t sleep…",
   "폴짝!": "Hop!",
   "시간이 다 됐어요. 괜찮아요, 끝까지 모아 봐요!": "Time’s up, but that’s OK. Keep going!",
+  "노을 눈길": "Sunset Snow Road",
+  "앞차의 바퀴 자국을 따라 달리면 더 빨라요!": "Follow the tracks of the car ahead to go faster!",
+  "자국을 따라 씽씽!": "Zoom along the tracks!",
 };
