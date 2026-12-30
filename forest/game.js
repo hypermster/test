@@ -328,7 +328,8 @@ function stepClouds(dt) {
     c.t += dt; c.cool -= dt; c.hit = Math.max(0, c.hit - dt * 4);
     if (c.state === 'good') { c.y += dt * (c.boss ? 3.2 : 2.4); if (c.boss) c.z -= dt * 5; c.m.position.set(c.x, c.y, c.z); c.m.rotation.y = Math.sin(c.t * 3) * .3; c.m.scale.setScalar(c.s * (1.1 + Math.sin(c.t * 8) * .05)); if (c.y > 13) { world.remove(c.m); return false; } return true; }
     const d = dist(c, hero); let tx = c.tx, tz = c.tz, sp = 1.3;
-    if (c.boss) { const g = G.t * .45; tx = Math.cos(g) * 6; tz = Math.sin(g) * 6; sp = 4; if (c.ask) { tx = hero.x + 3; tz = hero.z - 5; sp = 7; } putTag(G.bossTag, c.x, c.y + 2.6, c.z, !G.end && !c.ask); G.bossTag.firstChild.style.width = (1 - c.hp / c.max) * 100 + '%';
+    if (c.boss) { const g = G.t * .45; tx = Math.cos(g) * 6; tz = Math.sin(g) * 6; sp = 4; if (c.ask) { tx = hero.x + 3; tz = hero.z - 5; sp = 7; } { const q = project(c.x, c.y + 2.6, c.z); putTag(G.bossTag, c.x, c.y + (q && q[1] < 128 ? -1.9 : 2.6), c.z, !G.end && !c.ask); }      /* 위쪽 단추에 가리면 먹구름 아래에 붙는다 */
+      G.bossTag.firstChild.style.width = (1 - c.hp / c.max) * 100 + '%';
       if (d < 18 && c.cool < 0 && !G.end && !c.ask) { c.cool = Math.max(1.7, 2.8 - G.i * .22); for (let k = 0; k < 2 + (G.i > 1); k++) { const x = hero.x + (k ? rnd(-4, 4) : 0), z = hero.z + (k ? rnd(-4, 4) : 0), m = new THREE.Mesh(new THREE.CircleGeometry(1.5, 28), new THREE.MeshBasicMaterial({ color: '#4f7fc0', transparent: true, opacity: .3 })); m.userData.own = true; m.rotation.x = -Math.PI / 2; m.position.set(x, .06, z); world.add(m); G.puddles.push({ x, z, t: 0, m }); } }
       if (c.ask) stepAsk(c);
       if (d < 16 && !c.ask) tut(4, '반짝이 버튼을 꾹 눌러 대장 먹구름을 웃게 해 주세요!'); }

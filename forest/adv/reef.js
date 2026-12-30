@@ -11,22 +11,23 @@ const HEAD = `uniform float uT,uTop,uBot,uDark,uF,uSun;uniform vec3 uTint,uD;uni
 float net(vec2 p){float a=sin(p.x*1.9+uT*.9+sin(p.y*1.6-uT*.7)*1.5)+sin(p.y*2.2-uT*.8+sin(p.x*1.8+uT*.5)*1.6),b=sin(p.x*1.3-uT*.6+sin(p.y*2.1+uT*.8)*1.4)+sin(p.y*1.5+uT*.7+sin(p.x*2.3-uT*.6)*1.3),q=max(0.,1.-min(abs(a),abs(b))*1.1);return q*q*q;}
 vec3 sea(vec3 k){float d=clamp((uTop-vSea.y)/(uTop-uBot),0.,1.),m=mix(1.,uDark,smoothstep(0.,.95,d));vec3 L=vSea-uL.xyz;float r=length(L),c=dot(L/max(r,.001),uD),w=uL.w*(smoothstep(.76,.95,c)*(1.-smoothstep(5.,14.,r))+.5*(1.-smoothstep(.6,4.,r)));
 vec3 l=mix(vec3(1.),uTint,d)*m+vec3(1.15,1.02,.78)*w*(1.05-m)+uF;for(int i=0;i<6;i++)if(uG[i].w>0.){float g=1.-smoothstep(0.,uG[i].w,distance(vSea,uG[i].xyz));l+=uGC[i]*g*g;}
-return k*l*(1.+net(vSea.xz*.62+vec2(vSea.y*.2,0.))*max((1.-d)*(1.-d),uSun)*max(0.,vSn.y)*.95);}\n`;
+float f=max((1.-d)*(1.-d),uSun)*max(0.,vSn.y)*.95;return k*l*(f>.01?1.+net(vSea.xz*.62+vec2(vSea.y*.2,0.))*f:1.);}\n`;
 // 이끼 낀 바위: 위를 보는 곳에 초록 이끼가 얼룩덜룩 앉는다. 모래처럼 따뜻한 빛깔에는 앉지 않는다
-const ROCKY = `uniform vec3 uMossA,uMossB;float rz(vec3 p){vec3 w=p+vec3(sin(p.y*1.7+p.z*1.1),sin(p.z*1.9-p.x*1.3),sin(p.x*1.5+p.y*.9))*.9;return sin(w.x*2.3+w.y*.9)*sin(w.y*2.7-w.z*1.4+1.)+.4*sin(w.x*5.9-w.z*3.7+w.y*2.1)*sin(w.y*6.7+w.x*3.1);}
-vec3 rocky(vec3 k){float n=rz(vSea*.8),q=rz(vSea.zxy*2.1+3.),m=smoothstep(.1,.5,vSn.y+n*.26+q*.12)*(1.-smoothstep(.02,.12,k.r-k.b));k*=.9+.16*n+.1*q;return mix(k,mix(uMossA,uMossB,clamp(.42+.4*q+.3*(vSn.y-.5),0.,1.)),m);}\n`;
+const RZ = `float rz(vec3 p){vec3 w=p+vec3(sin(p.y*1.7+p.z*1.1),sin(p.z*1.9-p.x*1.3),sin(p.x*1.5+p.y*.9))*.9;return sin(w.x*2.3+w.y*.9)*sin(w.y*2.7-w.z*1.4+1.)+.4*sin(w.x*5.9-w.z*3.7+w.y*2.1)*sin(w.y*6.7+w.x*3.1);}\n`;       /* 얼룩은 꼭짓점마다 미리 셈해 가볍게 한다 */
+const ROCKY = `uniform vec3 uMossA,uMossB;varying vec2 vRz;
+vec3 rocky(vec3 k){float n=vRz.x,q=vRz.y,m=smoothstep(.1,.5,vSn.y+n*.26+q*.12)*(1.-smoothstep(.02,.12,k.r-k.b));k*=.9+.16*n+.1*q;return mix(k,mix(uMossA,uMossB,clamp(.42+.4*q+.3*(vSn.y-.5),0.,1.)),m);}\n`;
 export function wet(o = {}, sway = 0, rock = false) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...o }); if (rock) m.defines = { G_CLAY: '' };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, SEA);
-    sh.vertexShader = 'uniform float uT;varying vec3 vSea,vSn;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = 'uniform float uT;varying vec3 vSea,vSn;\n' + (rock ? RZ + 'varying vec2 vRz;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       mat4 sm=modelMatrix;
       #ifdef USE_INSTANCING
       sm=modelMatrix*instanceMatrix;
       #endif
       ${sway ? `{vec2 lc=sm[3].xz;float h=max(0.,transformed.y);transformed.x+=(sin(uT*1.1+lc.x*.7+h*.55)+.4*sin(uT*2.3+lc.y+h))*${sway.toFixed(3)}*h;transformed.z+=cos(uT*.9+lc.y*.8+h*.5)*${(sway * .5).toFixed(3)}*h;}` : ''}
       ${rock ? 'vec3 rq=transformed*1.6+sm[3].xyz*.37;transformed+=objectNormal*(sin(rq.x*2.1+sin(rq.y*1.7)*1.3)+sin(rq.y*2.6+sin(rq.z*2.2))+sin(rq.z*2.3+rq.x*1.1))*.05;' : ''}
-      vSea=(sm*vec4(transformed,1.)).xyz;vSn=normalize(mat3(sm)*objectNormal);`);
+      vSea=(sm*vec4(transformed,1.)).xyz;vSn=normalize(mat3(sm)*objectNormal);${rock ? 'vRz=vec2(rz(vSea*.8),rz(vSea.zxy*2.1+3.));' : ''}`);
     sh.fragmentShader = HEAD + (rock ? ROCKY : '') + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb=sea(${rock ? 'rocky(diffuseColor.rgb)' : 'diffuseColor.rgb'});`);
   };
   m.customProgramCacheKey = () => 'sea' + sway + (rock ? 'r' : ''); return m;
