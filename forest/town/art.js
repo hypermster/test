@@ -13,8 +13,9 @@ export function fuse(L) {
   const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), K = new Float32Array(nv * 3), I = new Uint32Array(ni); let v = 0, i = 0;
   for (const [g, x, z, a = 0, s = 1, y = 0] of L) {
     const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, cs = C(a), sn = S(a), o = v;
-    for (let q = 0; q < p.count; q++, v++) { const X = p.getX(q) * s, Z = p.getZ(q) * s, u = n.getX(q), w = n.getZ(q); P[v * 3] = x + X * cs + Z * sn; P[v * 3 + 1] = y + p.getY(q) * s; P[v * 3 + 2] = z + Z * cs - X * sn; N[v * 3] = u * cs + w * sn; N[v * 3 + 1] = n.getY(q); N[v * 3 + 2] = w * cs - u * sn; K[v * 3] = c.getX(q); K[v * 3 + 1] = c.getY(q); K[v * 3 + 2] = c.getZ(q); }
-    if (g.index) for (let q = 0; q < g.index.count; q++) I[i++] = o + g.index.getX(q); else for (let q = 0; q < p.count; q++) I[i++] = o + q;
+    const pa = p.array, na = n.array, J = g.index?.array, m = p.count * 3; K.set(c.array.subarray ? c.array.subarray(0, m) : c.array.slice(0, m), v * 3);
+    for (let q = 0, e = v * 3; q < m; q += 3, e += 3) { const X = pa[q] * s, Z = pa[q + 2] * s, u = na[q], w = na[q + 2]; P[e] = x + X * cs + Z * sn; P[e + 1] = y + pa[q + 1] * s; P[e + 2] = z + Z * cs - X * sn; N[e] = u * cs + w * sn; N[e + 1] = na[q + 1]; N[e + 2] = w * cs - u * sn; } v += p.count;
+    if (J) for (let q = 0, e = g.index.count; q < e; q++) I[i++] = o + J[q]; else for (let q = 0; q < p.count; q++) I[i++] = o + q;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(K, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
 }
