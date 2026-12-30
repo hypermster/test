@@ -34,6 +34,8 @@ const finer = (g, s) => { const L = FINE[g], z = /^(tube|cyl|disc|cone|taper|bel
 let born = typeof WeakRef === 'function' ? [] : null;
 export const flush = () => { if (born) for (const r of born.splice(0)) r.deref()?.dispose(); };
 const FAN = [];
+// 잎 덩어리의 그늘진 쪽: 어두워지면서 푸른빛이 돈다
+const dusk = (c, k) => c.setRGB(c.r * k * .86, c.g * k, c.b * k * 1.25);
 export class Clay {
   constructor() { this.p = []; this.n = []; this.c = []; this.i = []; this.less = []; this.less.n = 0; this.less.e = 0; }      // less = 그림자와 먼 곳에서 쓸 성긴 모양 (look/less.js)
   // add('ball', 색, [위치], [크기] 또는 숫자, [회전])
@@ -67,15 +69,32 @@ export class Clay {
   poly(P, n, cols) { const b = this.p.length / 3; if (!this.core) { this.less.push(b, FAN[P.length] ??= { fan: P.length }); this.less.n += (P.length - 2) * 3; } P.forEach((q, k) => { this.p.push(...q); this.n.push(...n); const c = cols[k] || cols[0]; this.c.push(c.r, c.g, c.b); }); for (let k = 1; k < P.length - 1; k++) this.i.push(b, b + k, b + k + 1); return this; }
   // 둥근 덩어리들 [x, y, z, r, 색, 납작함] 겉에 잎을 n장 붙인다. 속에는 어두운 덩어리를 넣어 틈으로 하늘이 안 보인다
   fluff(B, n, L = .3, W = .3, seed = 7) {
-    const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, lo = Math.min(...B.map(b => b[1] - b[3])), hi = Math.max(...B.map(b => b[1] + b[3])), tot = B.reduce((a, b) => a + b[3] ** 2, 0);
-    for (const [x, y, z, r, c, f = 1] of B) this.add(prim.mini, _d.set(c).multiplyScalar(.62).getStyle(), [x, y, z], [r * .92, r * .92 * f, r * .92]); this.core ??= this.i.length;
+    const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, lo = Math.min(...B.map(b => b[1] - b[3])), hi = Math.max(...B.map(b => b[1] + b[3])), tot = B.reduce((a, b) => a + b[3] ** 2, 0), mid = [0, 1, 2].map(i => B.reduce((a, b) => a + b[i] * b[3] ** 2, 0) / tot);
+    for (const [x, y, z, r, c, f = 1] of B) this.add(prim.mini, dusk(_d.set(c), .5).getStyle(), [x, y, z], [r * .92, r * .92 * f, r * .92]); this.core ??= this.i.length;
     for (const [x, y, z, r, c, f = 1] of B) for (let k = 0, m = Math.round(n * r * r / tot); k < m; k++) {
       const v = 1 - 2 * (k + .5) / m, q = Math.sqrt(1 - v * v), a = k * 2.39996 + R() * .5, o = .96 + R() * .14; _u.set(q * Math.cos(a), v, q * Math.sin(a)); _p.set(x + _u.x * r * o, y + _u.y * r * o * f, z + _u.z * r * o);
       let near = 9; for (const e of B) if (e[0] !== x || e[1] !== y || e[2] !== z) near = Math.min(near, Math.hypot(_p.x - e[0], (_p.y - e[1]) / (e[5] || 1), _p.z - e[2]) / e[3]); if (near < .93) continue;
       _t.set(R() - .5, R() - .5, R() - .5).addScaledVector(_u, -_t.dot(_u)).normalize().addScaledVector(_u, .25 + R() * .3); _t.y -= .35; _t.normalize(); _w.crossVectors(_u, _t).normalize();
-      const l = L * (.75 + R() * .5), w = l * W * 1.6, h = (_p.y - lo) / (hi - lo), sh = (.7 + .42 * h) * (.72 + .28 * Math.min(1, (near - .93) * 4)) * (.92 + R() * .16), P = [[-.45, 0, 0], [0, w, .035], [.55, 0, 0], [0, -w, .035]].map(([i, j, e]) => [_p.x + _t.x * i * l + _w.x * j + _u.x * e, _p.y + _t.y * i * l + _w.y * j + _u.y * e, _p.z + _t.z * i * l + _w.z * j + _u.z * e]);
-      _d.set(c); const warm = R() * .07, A = { r: _d.r * sh * (1 + warm), g: _d.g * sh, b: _d.b * sh * (1 - warm) }, T = { r: A.r * 1.16 + .015, g: A.g * 1.16 + .015, b: A.b * 1.12 + .01 };
-      _v.copy(_u).multiplyScalar(.85); _v.y += .22; _v.x += (R() - .5) * .5; _v.z += (R() - .5) * .5; _v.normalize(); this.poly([P[0], P[3], P[2], P[1]], [_v.x, _v.y, _v.z], [A, A, T, A]);
+      const l = L * (.75 + R() * .5), w = l * W * 1.6, h = Math.min(1, Math.max(0, (_p.y - lo) / (hi - lo) * .62 + (_u.y * .5 + .5) * .5 - .1)), sh = (.8 + .2 * Math.min(1, (near - .93) * 4)) * (.95 + R() * .1), P = [[-.45, 0, 0], [0, w, .035], [.55, 0, 0], [0, -w, .035]].map(([i, j, e]) => [_p.x + _t.x * i * l + _w.x * j + _u.x * e, _p.y + _t.y * i * l + _w.y * j + _u.y * e, _p.z + _t.z * i * l + _w.z * j + _u.z * e]);
+      _d.set(c); const e = h * h * (3 - 2 * h), m3 = (v, a, b) => v * (a + (b - a) * e) * sh, A = { r: m3(_d.r, .46, 1.2) + .03 * e, g: m3(_d.g, .54, 1.14) + .03 * e, b: m3(_d.b, .72, .92) }, T = { r: A.r * 1.12 + .012, g: A.g * 1.1 + .012, b: A.b * 1.04 };
+      _v.set(_p.x - mid[0], _p.y - mid[1], _p.z - mid[2]).normalize().multiplyScalar(.62).addScaledVector(_u, .5); _v.y += .16; _v.x += (R() - .5) * .22; _v.z += (R() - .5) * .22; _v.normalize(); this.poly([P[0], P[3], P[2], P[1]], [_v.x, _v.y, _v.z], [A, A, T, A]);
+    }
+    return this;
+  }
+  // 보송보송한 나무 머리: 잎이 여러 장 그려진 조각을 겉에 비스듬히 붙인다. 빛과 빛깔은 나무 머리 전체가 하나의 둥근 덩어리인 것처럼 부드럽게 이어진다
+  crown(B, n, S = .7, seed = 7, [lo2, hi2] = [.44, 1.24]) {
+    const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, lo = Math.min(...B.map(b => b[1] - b[3])), hi = Math.max(...B.map(b => b[1] + b[3])), tot = B.reduce((a, b) => a + b[3] ** 2, 0), mid = [0, 1, 2].map(i => B.reduce((a, b) => a + b[i] * b[3] ** 2, 0) / tot);
+    for (const [x, y, z, r, c, f = 1] of B) this.add(prim.mini, dusk(_d.set(c), .42).getStyle(), [x, y, z], [r * .84, r * .84 * f, r * .84]); this.core ??= this.i.length; this.leaf ??= [];
+    for (const [x, y, z, r, c, f = 1] of B) for (let k = 0, m = Math.round(n * r * r / tot); k < m; k++) {
+      const v = 1 - 2 * (k + .5) / m, q = Math.sqrt(1 - v * v), a = k * 2.39996 + R() * .5, o = .9 + R() * .16; _u.set(q * Math.cos(a), v, q * Math.sin(a)); _p.set(x + _u.x * r * o, y + _u.y * r * o * f, z + _u.z * r * o);
+      let near = 9; for (const e of B) if (e[0] !== x || e[1] !== y || e[2] !== z) near = Math.min(near, Math.hypot(_p.x - e[0], (_p.y - e[1]) / (e[5] || 1), _p.z - e[2]) / e[3]); if (near < .84) continue;
+      const pit = .74 + .26 * Math.min(1, (near - .84) * 3.2), W = _w.set(_u.x + (R() - .5) * 1.5, _u.y + (R() - .5) * 1.5, _u.z + (R() - .5) * 1.5).normalize(), T = _t.set(R() - .5, R() - .5, R() - .5).cross(W).normalize(), H = S * (.4 + R() * .22), at = this.p.length / 3, wx = W.y * T.z - W.z * T.y, wy = W.z * T.x - W.x * T.z, wz = W.x * T.y - W.y * T.x; _d.set(c);
+      for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const X = _p.x + (T.x * i + wx * j) * H, Y = _p.y + (T.y * i + wy * j) * H, Z = _p.z + (T.z * i + wz * j) * H; _v.set(X - mid[0], Y - mid[1], Z - mid[2]).normalize().multiplyScalar(.6).addScaledVector(_u, .55); _v.y += .12; _v.normalize();
+        let h = (Y - lo) / (hi - lo) * .6 + (_v.y * .5 + .5) * .46 - .06; h = h < 0 ? 0 : h > 1 ? 1 : h; const e = h * h * (3 - 2 * h), g = (lo2 + (hi2 - lo2) * e) * pit;
+        this.p.push(X, Y, Z); this.n.push(_v.x, _v.y, _v.z); this.c.push(_d.r * g * (.86 + .2 * e) + .035 * e, _d.g * g * (1.02 - .03 * e) + .035 * e, _d.b * g * (1.4 - .55 * e)); this.leaf.push(this.p.length / 3 - 1, i, j);
+      }
+      this.i.push(at, at + 1, at + 2, at, at + 2, at + 3);
     }
     return this;
   }
@@ -95,6 +114,7 @@ export class Clay {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    if (this.leaf) { const U = new Float32Array(this.p.length / 3 * 2); for (let k = 0; k < this.leaf.length; k += 3) { const v = this.leaf[k] * 2; U[v] = this.leaf[k + 1] > 0 ? .985 : .015; U[v + 1] = this.leaf[k + 2] > 0 ? .985 : .015; } g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.userData.leafy = true; }
     g.setIndex(this.i); g.computeBoundingSphere(); if (this.core) g.userData.core = this.core; else if (this.less.n === this.i.length && this.i.length >= 900) g.userData.less = this.less; if (born) { if (born.length > 4000) born = born.filter(r => r.deref()); born.push(new WeakRef(g)); } return g;
   }
 }
@@ -118,20 +138,32 @@ export const SHAPES = {
 // '생기' 셰이더: 꽃밭이 피어난 원 안만 제 색으로 보이고, 바깥은 시든 색으로 보인다.
 export const life = {
   uSpots: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) },
-  uTime: { value: 0 }, uWither: { value: new THREE.Color('#b3a6b5') }, uSnow: { value: 0 },
+  uTime: { value: 0 }, uWither: { value: new THREE.Color('#b3a6b5') }, uSnow: { value: 0 }, uCloud: { value: 0 },
 };
 // 눈 덮인 마을: 위를 보는 곳마다 하얗게 쌓인다 (uSnow = 1일 때만)
 const SNOW = `if(uSnow>0.){float q=normalize(vSN).y+(sin(vLW.x*6.1+vLW.z*4.3)*sin(vLW.z*7.3-vLW.x*2.9+vLW.y*3.7))*.11;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.925,.985),smoothstep(.4,.6,q)*uSnow);}`, UP = 'vSN=mat3(lm)*objectNormal;';
-export const LIFE = `uniform vec3 uSpots[12];uniform float uTime;varying vec3 vLW;
-float lifeAt(vec2 p){float l=0.;for(int i=0;i<12;i++){vec3 s=uSpots[i];if(s.z>0.)l=max(l,1.-smoothstep(s.z-2.2,s.z,distance(p,s.xy)));}return l;}\n`;
-export const FADE = `{vec2 q=vLW.xz+vec2(sin(vLW.z*.9),cos(vLW.x*.9))*.5;float l=lifeAt(q);float g=dot(diffuseColor.rgb,vec3(.3,.5,.2));
+// 구름 그림자: 땅과 풀과 나무와 집 위로 천천히 지나간다
+export const CLOUDY = `float cloudy(vec2 p){vec2 q=p*.05+vec2(uTime*.021,uTime*.012);float w=sin(q.y*1.3+1.);return smoothstep(.12,.8,sin(q.x*1.7+w*1.4)*sin(q.y*1.9+q.x*1.1+w)+.18*sin(q.x*4.3+q.y*3.4))*uCloud;}\nconst vec3 DIM=vec3(.6,.7,.8);\n`;
+export const LIFE = `uniform vec3 uSpots[12];uniform float uTime,uCloud;varying vec3 vLW;
+${CLOUDY}float lifeAt(vec2 p){if(uSpots[0].z>100.)return 1.;float l=0.;for(int i=0;i<12;i++){vec3 s=uSpots[i];if(s.z>0.)l=max(l,1.-smoothstep(s.z-2.2,s.z,distance(p,s.xy)));}return l;}\n`;
+const AWAKE = 'lifeAt(vLW.xz+vec2(sin(vLW.z*.9),cos(vLW.x*.9))*.5)', TINT = (l, cl) => `{float l=${l};float g=dot(diffuseColor.rgb,vec3(.3,.5,.2));
       diffuseColor.rgb=mix(mix(vec3(g),uWither*(.35+g),.6),diffuseColor.rgb,l);
-      diffuseColor.rgb+=l*(1.-l)*1.5*vec3(1.,.8,.4);}`;
-export function lifeMat({ grow = false, sway = 0, skin, ...o } = {}) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: !o.map && !skin, ...o }), K = skin || {}; m.defines = o.map ? { G_GROUND: '' } : skin ? { G_WET: '' } : grow || sway ? { G_THIN: grow ? '.9' : '.7' } : undefined;
+      diffuseColor.rgb+=l*(1.-l)*1.5*vec3(1.,.8,.4);diffuseColor.rgb*=mix(vec3(1.),DIM,${cl});}`;
+export const FADE = TINT(AWAKE, 'cloudy(vLW.xz)');
+// 잎 조각 그림: 뾰족한 잎 마흔여 장. 붉은 칸 = 밝기, 초록 칸 = 잎이 있는 자리. 화면이 없는 곳에서는 만들지 않는다
+let leafPic = null; const leaves = () => leafPic ??= (() => {
+  const N = 256, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = N; let s = 11; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let k = 0; k < 74; k++) { const f = k / 74, a = k * 2.39996, d = Math.sqrt(1 - f * .93) * 88 * (.8 + R() * .3), x = N / 2 + Math.cos(a) * d, y = N / 2 + Math.sin(a) * d, L = 27 + R() * 13, w = L * (.36 + R() * .1), v = 150 + f * 84 + R() * 20 | 0; g.save(); g.translate(x, y); g.rotate(a + (R() - .5) * 1.5); g.beginPath(); g.moveTo(-L * .8, 0); g.quadraticCurveTo(-L * .1, -w * 1.5, L, 0); g.quadraticCurveTo(-L * .1, w * 1.5, -L * .8, 0); const q = g.createLinearGradient(-L * .8, 0, L, 0); q.addColorStop(0, `rgb(${v - 46},${v - 46},${v - 46})`); q.addColorStop(1, `rgb(${v},${v},${v})`); g.fillStyle = q; g.fill(); g.strokeStyle = `rgba(${v - 60},${v - 60},${v - 60},.5)`; g.lineWidth = 1.3; g.beginPath(); g.moveTo(-L * .7, 0); g.lineTo(L * .8, 0); g.stroke(); g.restore(); }
+  const D = g.getImageData(0, 0, N, N).data, O = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { const a = D[i * 4 + 3]; O[i * 4] = a > 8 ? D[i * 4] : 190; O[i * 4 + 1] = a; O[i * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(O, N, N); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 2; t.needsUpdate = true; return t;
+})();
+const uLeaf = { get value() { return leaves(); } }, LEAF = '{vec4 lf=texture2D(uLeaf,vLf);if(vLf.x>.001){float a=(lf.g-.36)/max(fwidth(lf.g),.06)+.5;if(a<.5)discard;diffuseColor.rgb*=.34+lf.r*.92;}}\n';
+export function lifeMat({ leaf = false, grow = false, sway = 0, skin, ...o } = {}) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: !o.map && !skin, ...o }), K = skin || {}, fine = !o.map && !skin; m.defines = o.map ? { G_GROUND: '' } : skin ? { G_WET: '' } : grow || sway || leaf ? { G_THIN: grow ? '.9' : '.7', ...(leaf && { G_LEAF: '' }) } : undefined;      /* 잘게 나뉜 모양은 살아난 정도와 구름 그림자를 점마다 한 번만 셈한다 */
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, life, K.u);
-    sh.vertexShader = LIFE + 'varying vec3 vSN;\n' + (K.vert || '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    Object.assign(sh.uniforms, life, K.u); if (leaf) sh.uniforms.uLeaf = uLeaf;
+    sh.vertexShader = LIFE + 'varying vec3 vSN;\n' + (fine ? 'varying vec2 vWake;\n' : '') + (leaf ? 'varying vec2 vLf;\n' : '') + (K.vert || '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${leaf ? 'vLf=uv;' : ''}
       mat4 lm=modelMatrix;
       #ifdef USE_INSTANCING
       lm=modelMatrix*instanceMatrix;
@@ -139,34 +171,39 @@ export function lifeMat({ grow = false, sway = 0, skin, ...o } = {}) {
       vec2 lc=(lm*vec4(0.,0.,0.,1.)).xz;
       ${grow ? 'float lg=lifeAt(lc);transformed*=lg*(1.+.35*sin(lg*3.1416));' : ''}
       ${K.key || grow ? '' : UP}${sway ? `transformed.x+=sin(uTime*1.7+lc.x*.6+lc.y*.4)*${sway.toFixed(3)}*transformed.y;` : ''}
-      vLW=(lm*vec4(transformed,1.)).xyz;${K.put || ''}`);
-    sh.fragmentShader = LIFE + 'uniform vec3 uWither;uniform float uSnow;varying vec3 vSN;\n' + (K.pre || '') + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      {${K.color || ''}}${K.key || grow ? '' : SNOW}${FADE}`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (K.bump || ''));
+      vLW=(lm*vec4(transformed,1.)).xyz;${fine ? `vWake=vec2(${AWAKE},cloudy(vLW.xz));` : ''}${K.put || ''}`);
+    sh.fragmentShader = LIFE + 'uniform vec3 uWither;uniform float uSnow;varying vec3 vSN;\n' + (fine ? 'varying vec2 vWake;\n' : '') + (leaf ? 'uniform sampler2D uLeaf;varying vec2 vLf;\n' : '') + (K.pre || '') + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      ${leaf ? LEAF : ''}{${K.color || ''}}${K.key || grow ? '' : SNOW}${fine ? TINT('vWake.x', 'vWake.y') : FADE}`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (K.bump || '')).replace(leaf ? '#include <normal_fragment_begin>' : '\0', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
   };
-  m.customProgramCacheKey = () => 'life' + grow + sway + !!o.map + (K.key || '');
+  m.customProgramCacheKey = () => 'life' + leaf + grow + sway + !!o.map + (K.key || '');
   return m;
 }
 // 집, 가게, 물건의 재질: 눈만 쌓일 줄 안다
-function softMat() {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-  m.onBeforeCompile = sh => { sh.uniforms.uSnow = life.uSnow; sh.vertexShader = 'varying vec3 vSN,vLW;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+function softMat(leaf) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: leaf ? THREE.DoubleSide : THREE.FrontSide }); if (leaf) m.defines = { G_THIN: '.7', G_LEAF: '' };
+  m.onBeforeCompile = sh => { sh.uniforms.uSnow = life.uSnow; sh.uniforms.uTime = life.uTime; sh.uniforms.uCloud = life.uCloud; if (leaf) sh.uniforms.uLeaf = uLeaf; sh.vertexShader = 'uniform float uTime,uCloud;varying vec3 vSN,vLW;varying vec2 vLf;varying float vCl;\n' + CLOUDY + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${leaf ? 'vLf=uv;' : ''}
       mat4 lm=modelMatrix;
       #ifdef USE_INSTANCING
       lm=modelMatrix*instanceMatrix;
       #endif
-      vLW=(lm*vec4(transformed,1.)).xyz;${UP}`); sh.fragmentShader = 'uniform float uSnow;varying vec3 vSN,vLW;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + SNOW); };
-  m.customProgramCacheKey = () => 'soft'; return m;
+      vLW=(lm*vec4(transformed,1.)).xyz;vCl=cloudy(vLW.xz);${UP}`); sh.fragmentShader = 'uniform float uSnow;varying vec3 vSN,vLW;varying vec2 vLf;varying float vCl;uniform sampler2D uLeaf;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + (leaf ? LEAF : '') + SNOW + 'diffuseColor.rgb*=mix(vec3(1.),vec3(.6,.7,.8),vCl);').replace(leaf ? '#include <normal_fragment_begin>' : '\0', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); };
+  m.customProgramCacheKey = () => 'soft' + !!leaf; return m;
 }
 export const MAT = {
   soft: softMat(),
   food: new THREE.MeshLambertMaterial({ vertexColors: true }), /* 먹는 것에는 눈이 쌓이지 않는다 */
   hide: softMat(), /* 거북의 살과 등딱지: 갈색이어도 나뭇결이 생기지 않고, 겨울엔 눈이 쌓인다 */
   sad: new THREE.MeshLambertMaterial({ vertexColors: true, color: '#8f9bb5' }),
-  life: lifeMat(), sway: lifeMat({ sway: .035 }), flower: lifeMat({ grow: true, sway: .12 }), grass: lifeMat({ sway: .14 }),
+  life: lifeMat(), sway: lifeMat({ sway: .035, leaf: true, side: THREE.DoubleSide }), leafy: softMat(true), flower: lifeMat({ grow: true, sway: .12 }), grass: lifeMat({ sway: .14 }),
   gold: new THREE.MeshLambertMaterial({ color: '#ffd24a', emissive: '#a86a00', emissiveIntensity: .55 }),
 };
+// 그림자를 만들 때도 잎 모양대로 비운다
+let leafD = null; export const leafShade = () => leafD ??= (() => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.onBeforeCompile = sh => { sh.uniforms.uLeaf = uLeaf; sh.vertexShader = 'varying vec2 vLf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLf=uv;'); sh.fragmentShader = 'varying vec2 vLf;uniform sampler2D uLeaf;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vLf.x>.001&&texture2D(uLeaf,vLf).g<.36)discard;'); }; m.customProgramCacheKey = () => 'leafD'; return m; })();
+// 잎 그림이 붙은 모양은 잎을 그릴 줄 아는 재질로 바꾼다
+export const leafMat = (g, m) => g?.userData.leafy && (m === MAT.soft || m === MAT.life || m === MAT.hide) ? MAT.leafy : m;
 MAT.food.defines = { G_CLAY: '' }; MAT.hide.defines = { G_CLAY: '' };
-const mesh = (g, m = MAT.soft) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
+const mesh = (g, m = MAT.soft) => { const o = new THREE.Mesh(g, leafMat(g, m)); o.castShadow = true; return o; };
 
 /* ---------- 동물 ---------- */
 const INK = '#3a2a33', PINK = '#ff9fae';
@@ -238,6 +275,7 @@ export function heroModel(L) {
 /* ---------- 나무와 소품 (마을마다 다름) ---------- */
 const PUFF = [[0, 0, 0, 1], [.75, -.25, .1, .7], [-.72, -.2, .15, .72], [.1, -.2, .75, .7], [-.05, -.15, -.75, .7], [.3, .55, .1, .62], [-.35, .5, -.1, .55]];
 export const puffs = (b, col, col2, y, s, n = 1250, L = .26, W = .3, m = 7) => b.fluff(PUFF.slice(0, m).map(([x, q, z, r], i) => [x * s, y + q * s, z * s, r * s, i % 2 ? col2 : col]), n, L, W);
+export const leafage = (b, col, col2, y, s, n = 430, S = .74, m = 7) => b.crown(PUFF.slice(0, m).map(([x, q, z, r], i) => [x * s, y + q * s, z * s, r * s * 1.04, i % 2 ? col2 : col]), n, S);
 const candyStem = h => { const b = clay(); for (let k = 0; k < 8; k++) b.add('tube', k % 2 ? '#ffffff' : '#ff8fae', [0, (k + .5) * h / 8, 0], [.17, h / 8 + .01, .17], [0, k * .4, 0]); return b; };
 function swirl(y, r, c1, c2, arms, way = 1) {
   const b = clay(), A = new THREE.Color(c1), W = new THREE.Color(c2), n = arms * 10, R = [0, .16, .32, .48, .64, .79, .92, 1], tw = q => way * 2.5 * Math.sqrt(q); for (let k = 0; k < 6; k++) b.add('tube', k % 2 ? '#fff' : '#ffd9e4', [0, (k + .5) * y / 6, 0], [.085, y / 6 + .01, .085]);
@@ -251,11 +289,11 @@ function floss(b, lo, hi, y, s) {
 }
 const clamp01 = v => Math.max(0, Math.min(1, v));
 export const TREES = {
-  cherry: () => puffs(clay().add('taper', '#9a6a55', [0, .9, 0], [.24, 1.9, .24]).add('taper', '#9a6a55', [.35, 1.5, 0], [.1, .9, .1], [0, 0, -.7]), '#ffb0ca', '#ffc6da', 2.8, 1.15, 1350, .225, .42),
-  green: () => puffs(clay().add('taper', '#8a6248', [0, .8, 0], [.26, 1.7, .26]), '#7cc668', '#93d67a', 2.6, 1.15),
-  bloom: () => puffs(clay().add('taper', '#8a6656', [0, .9, 0], [.23, 1.9, .23]).add('taper', '#8a6656', [-.33, 1.5, 0], [.1, .9, .1], [0, 0, .7]), '#ffe3ee', '#fff6fa', 2.75, 1.1, 1350, .225, .42),
-  fruit: () => { const b = puffs(clay().add('taper', '#8a6248', [0, .8, 0], [.25, 1.7, .25]), '#58b84f', '#74cc62', 2.6, 1.15); for (let k = 0; k < 13; k++) { const a = k * 2.4, v = .55 - k * .09, q = Math.sqrt(1 - v * v) * 1.36; b.add('mini', k % 3 ? '#ff9a4a' : '#ff7a5a', [Math.cos(a) * q, 2.55 + v * 1.25, Math.sin(a) * q], .13); } return b; },
-  gold: () => puffs(clay().add('taper', '#7d5140', [0, .85, 0], [.24, 1.8, .24]), '#ffc93a', '#ffe06a', 2.7, 1.1),
+  cherry: () => leafage(clay().add('taper', '#9a6a55', [0, .9, 0], [.24, 1.9, .24]).add('taper', '#9a6a55', [.35, 1.5, 0], [.1, .9, .1], [0, 0, -.7]), '#ff9dc0', '#ffb8d2', 2.8, 1.2),
+  green: () => leafage(clay().add('taper', '#8a6248', [0, .8, 0], [.26, 1.7, .26]), '#52b646', '#7fcb44', 2.6, 1.2),
+  bloom: () => leafage(clay().add('taper', '#8a6656', [0, .9, 0], [.23, 1.9, .23]).add('taper', '#8a6656', [-.33, 1.5, 0], [.1, .9, .1], [0, 0, .7]), '#ffd6e6', '#fff0f6', 2.75, 1.15),
+  fruit: () => { const b = leafage(clay().add('taper', '#8a6248', [0, .8, 0], [.25, 1.7, .25]), '#3aa648', '#5dbd45', 2.6, 1.2); for (let k = 0; k < 13; k++) { const a = k * 2.4, v = .55 - k * .09, q = Math.sqrt(1 - v * v) * 1.36; b.add('mini', k % 3 ? '#ff9a4a' : '#ff7a5a', [Math.cos(a) * q, 2.55 + v * 1.25, Math.sin(a) * q], .13); } return b; },
+  gold: () => leafage(clay().add('taper', '#7d5140', [0, .85, 0], [.24, 1.8, .24]), '#ffc93a', '#ffe06a', 2.7, 1.1),
   // 야자잎 하나 = 휘어진 줄기 양옆에 붙은 길쭉한 잎들
   palm: () => {
     const b = clay(), c1 = new THREE.Color('#3f9f58'), c2 = new THREE.Color('#8bdc7c'); for (let k = 0; k < 8; k++) b.add('taper', k % 2 ? '#c99a63' : '#b98650', [k * k * .0125, .2 + k * .39, 0], [.24 - k * .011, .43, .24 - k * .011], [0, 0, -.03 * k]);
@@ -263,8 +301,8 @@ export const TREES = {
       for (let i = 0; i < 10; i++) { const t = i / 10, w = .46 * Math.sin(Math.min(1, t * 1.5 + .28) * 2.2) * (1 - t * .45), q = .8 + (k % 2) * .16; for (const s of [1, -1]) { const A = c1.clone().lerp(c2, t * .5).multiplyScalar(q), T = c2.clone().multiplyScalar(q), P = [at(t, 0, 0), at(t + .13, 0, 0), at(t + .22, s * w, -.17 - t * .1), at(t + .1, s * w * .62, -.06)]; if (s > 0) P.reverse(); const n = [x * .2 - z * s * .25, .92, z * .2 + x * s * .25], C = s > 0 ? [A, T, A, A] : [A, A, T, A]; b.poly(P, n, C).poly([...P].reverse(), [n[0], .35, n[2]], [...C].reverse()); } } }
     for (const [x, z] of [[.16, .13], [-.13, .15], [0, -.19]]) b.add('lo', '#8a5a3a', [.6 + x, 3.0, z], .16); return b;
   },
-  maple: () => puffs(clay().add('taper', '#7d5140', [0, .85, 0], [.25, 1.8, .25]), '#f58a45', '#ffb04d', 2.7, 1.15),
-  redmaple: () => puffs(clay().add('taper', '#7d5140', [0, .85, 0], [.23, 1.8, .23]), '#e55d48', '#f27a55', 2.6, 1.05),
+  maple: () => leafage(clay().add('taper', '#7d5140', [0, .85, 0], [.25, 1.8, .25]), '#f58a45', '#ffb04d', 2.7, 1.15),
+  redmaple: () => leafage(clay().add('taper', '#7d5140', [0, .85, 0], [.23, 1.8, .23]), '#e55d48', '#f27a55', 2.6, 1.05),
   pine: () => clay().add('cyl', '#7d5a48', [0, .4, 0], [.22, .9, .22]).boughs([[1.35, 1.35, 1.35], [1.08, 2.25, 1.35], [.76, 3.1, 1.35]], '#5fa58c', 640, .72),
   // 막대 사탕: 둥글납작한 사탕 앞뒤에 소용돌이 줄무늬를 새긴다
   lolly: () => swirl(2.75, 1.08, '#ff7fa6', '#fff6f8', 3), lolly2: () => swirl(2.3, .92, '#6fcfc6', '#f7fffd', 3, -1),

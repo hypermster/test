@@ -3,7 +3,7 @@ import { SCR } from '../size.js';
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, many, solid, shout, frame, garden, petals, tallNow, own, once, seeded, TREES, PROPS, tr } from './kit.js';
 import { dressPet, PETS } from '../pets.js';
 const THEME = [
-  { ground: '#a6da7c', ground2: '#90cc68', path: '#f7e6bd', path2: '#ecd3a2', edge: '#c9b27c', out: '#8cc76c', sky: '#cdeefa', trees: ['cherry', 'green', 'maple'], props: ['rock', 'mushroom', 'stump'], flowers: ['#ff8fb0', '#ffffff', '#ffd24a'], grass: '#7cc668', bush: ['#6fbf62', '#85cf76', '#ff9fc4'], print: '#8a4a3c' },
+  { ground: '#74d058', ground2: '#42b45a', path: '#f7e6bd', path2: '#ecd3a2', edge: '#c9b27c', out: '#4fb858', sky: '#cdeefa', trees: ['cherry', 'green', 'maple'], props: ['rock', 'mushroom', 'stump'], flowers: ['#ff8fb0', '#ffffff', '#ffd24a'], grass: '#5cbf52', bush: ['#6fbf62', '#85cf76', '#ff9fc4'], print: '#8a4a3c' },
   { ground: '#ecd294', ground2: '#e2c57f', path: '#f7e6c2', path2: '#efd6a4', edge: '#cfae74', out: '#dcbd7c', sky: '#ffe6c8', trees: ['maple', 'redmaple'], props: ['pumpkin', 'leaves', 'stump'], flowers: ['#ff9f5a', '#ffffff', '#e55d48'], grass: '#d9b25e', bush: ['#d9894a', '#ea9d58', '#ffe27a'], print: '#8a4a3c' },
   { ground: '#f2f8ff', ground2: '#e4effb', path: '#e2ecf9', path2: '#d3e1f4', edge: '#bccfe8', out: '#dce9f7', sky: '#cfe2fb', trees: ['pine'], props: ['snowman', 'rock', 'gift'], flowers: ['#ffffff', '#cfe3f8', '#b9d6f5'], grass: '#cfe0f2', bush: ['#8fc3b4', '#a9d6c9', '#ff6f7a'], print: '#5f7fb8' },
 ];
