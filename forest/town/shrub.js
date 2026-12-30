@@ -19,7 +19,7 @@ export function makeShrubs(c, { at, hero, sfx, burst }) {
   // 씨앗이 같은 난수: 언제 와도 같은 자리에 있다
   function places(R, L, free) {
     let n = 7; const rnd = () => (n = n * 16807 % 2147483647) / 2147483647, out = [];
-    const keep = [[at.lake, 9.6], [at.farm, 8], [at.fair, 10], [at.plaza, 6.5], [at.fest, 6], [at.camp, 4.2], [at.nest, 3], [at.fash, 5], [at.shop, 4], [at.dress, 4], [at.post, 4], [at.deco, 4], [at.dex, 5]].filter(q => q[0]);
+    const keep = [[at.lake, 9.6], [at.farm, 8], [at.fair, 10], [at.plaza, 6.5], [at.fest, 6], [at.camp, 5.6], [at.camp && [at.camp[0] + .3, at.camp[1] + 8.4], 5.4], [at.lunch, 5.6], [at.lunch && [at.lunch[0], at.lunch[1] + 5], 5], [at.lake && [at.lake[0] - .7, at.lake[1] + 13], 5], [at.nest, 3], [at.fash, 5], [at.shop, 4], [at.dress, 4], [at.post, 4], [at.deco, 4], [at.dex, 5]].filter(q => q[0]);
     const ok = (x, z, r) => hypot(x, z) > R + 1.6 && keep.every(([p, d]) => hypot(x - p[0], z - p[1]) > d) && free(x, z, r) && out.every(o => hypot(o.x - x, o.z - z) > .95);
     for (let i = 0; i < 900 && out.length < 74; i++) {
       const a = rnd() * 2 * PI, d = R + 1.6 + rnd() * (L - R - 7), x = sin(a) * d, z = cos(a) * d; if (!ok(x, z, 1.9) || out.some(o => o.head && hypot(o.x - x, o.z - z) < 5.4)) continue;

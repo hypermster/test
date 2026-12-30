@@ -17,7 +17,7 @@ const LOOKS = {
   night: P => { const w = P.snow ? 1 : 0; return { lo: C(w ? '#4a5fae' : '#3a4a98'), hi: C('#111a54'), mid: C('#3a4a98'), sun: C('#a9c0ff'), sunI: w ? .95 : 1.15, skyc: C('#8c9ef0'), gnd: C(w ? '#5a6bb4' : '#4a5aa0'), hemI: w ? .92 : 1.12, fog: C(w ? '#4457a4' : '#34438c'), veil: C('#5e6cb0'), stars: 1, moon: 1, hide: 1, cloud: .5, day: C('#b8c2f2'), lamp: 1, win: 1, near: .75, far: 1, at: [-13, 21, 9], sk: [-4, 4, -20] }; },
 };
 // 불을 켜는 꾸미기: [불이 있는 높이, 비추는 넓이, 세기]
-const GLOWS = { moon_lamp: [2.2, 6, 1], lamp: [2.6, 6, 1], g_lamp: [2.05, 5, .9], k_lamp: [2.4, 6, 1], t_camp: [.5, 5, 1] };
+const GLOWS = { moon_lamp: [2.2, 6, 1], lamp: [2.6, 6, 1], g_lamp: [2.05, 5, .9], k_lamp: [2.4, 6, 1], t_camp: [.5, 5, 1], pal_fire: [.7, 5.5, 1] };
 export function makeAir(c) {
   const { S, hero, sfx, modal, icon, hint } = c, G = c.look.G, sky = c.look.sky, cur = blank(), from = blank(), to = blank(), D = G.gPool.value.image.data;
   const wx = makeWeather(c); let play = null, still = false, shine = 0, live = false, now = 'day', u = 1, len = 1, swung = 0, T = 0, W = null, houses = [], lamps = [], more = [], dirty = 0, sign = '', signT = 0, halo = null, held = false, job = null;
@@ -40,9 +40,10 @@ export function makeAir(c) {
     D.fill(0); for (const q of lamps) if (q.v > 0) dab(0, q.x, q.z, 7.5, q.v); for (const q of more) dab(0, q.x, q.z, q.r, q.k); for (const h of houses) if (h.v > 0) { dab(1, h.x, h.z, h.r, h.v); if (h.door) dab(0, h.x, h.z + h.door, 3.4, .5 * h.v); } G.gPool.value.needsUpdate = true; beads();
   }
   /* ---------- 등불 둘레의 뽀얀 빛 ---------- */
+  /* 가까이서 볼 때는 등불 둘레의 빛을 줄인다 */ const soft = { value: 1 };
   function halos() {
     const n = 48, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); A.setUsage(THREE.DynamicDrawUsage); g.setAttribute('spot', A); g.instanceCount = 0;
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending, uniforms: { gN: G.gN, uT: c.look.time }, vertexShader: 'uniform vec4 gN;uniform float uT;attribute vec4 spot;varying vec3 vP;void main(){vec4 v=viewMatrix*vec4(spot.xyz,1.);float r=1.7*(.97+.03*sin(uT*2.3+spot.x*7.));vP=vec3(position.xy,spot.w*gN.x*smoothstep(3.,15.,-v.z));v.xy+=position.xy*r;v.z+=.5;gl_Position=projectionMatrix*v;}', fragmentShader: 'varying vec3 vP;void main(){float d=length(vP.xy);if(d>1.)discard;float a=(1.-d)*(1.-d);gl_FragColor=vec4(vec3(1.,.66,.3)*(a*.42+a*a*a*.5)*vP.z,1.);\n#include <colorspace_fragment>\n}' });
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending, uniforms: { gN: G.gN, uT: c.look.time, uC: soft }, vertexShader: 'uniform vec4 gN;uniform float uT,uC;attribute vec4 spot;varying vec3 vP;void main(){vec4 v=viewMatrix*vec4(spot.xyz,1.);float r=1.7*(.97+.03*sin(uT*2.3+spot.x*7.));vP=vec3(position.xy,spot.w*gN.x*uC*smoothstep(3.,15.,-v.z));v.xy+=position.xy*r;v.z+=.5;gl_Position=projectionMatrix*v;}', fragmentShader: 'varying vec3 vP;void main(){float d=length(vP.xy);if(d>1.)discard;float a=(1.-d)*(1.-d);gl_FragColor=vec4(vec3(1.,.66,.3)*(a*.42+a*a*a*.5)*vP.z,1.);\n#include <colorspace_fragment>\n}' });
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; o.userData.sky = 1; o.userData.own = 1; return o;
   }
   function beads() { if (!halo) return; const A = halo.geometry.attributes.spot; let n = 0; const add = (x, y, z, v) => { if (v > .01 && n < 48) A.setXYZW(n++, x, y, z, v); }; for (const q of lamps) add(q.x, 2.6, q.z, q.v); for (const q of more) add(q.x, q.y, q.z, q.k); halo.geometry.instanceCount = n; A.needsUpdate = true; halo.visible = n > 0; }
@@ -78,7 +79,7 @@ export function makeAir(c) {
   /* 날씨 고르기. 무지개는 해가 있어야 뜨니까 밤에 고르면 낮으로 바꿔 준다 */
   function setSky(k, quiet) { const same = k === skyNow(S), dark = k === 'bow' && !/^(day|morn)$/.test(timeNow(S)); S.air.w = k; S.air.wd = dayNow(); if (dark) { S.air.t = 'day'; c.tune(); hint(tr('무지개는 해가 있어야 떠요. 낮으로 바꿀게요!'), 3.4); } c.save(); badge(); if (quiet) return; same && !dark ? sfx.soft(76) : k === 'rain' ? sfx.drip() : k === 'wind' ? sfx.puff() : sfx.bloom(); }
   function set(k) { const was = timeNow(S); if (!k) S.air.w = ''; S.air.t = k; c.save(); badge(); c.tune(); if (timeNow(S) === was) { sfx.soft(76); if (!k) hint(tr('이제 시계를 따라 하늘이 바뀌어요.'), 3); return; } sfx.bloom(); }
-  return { link: p => { play = p; }, wx, setSky, set shine(v) { if (v > shine) shine = v; }, start, stop, step, choose, set, put, relight, get now() { return now; }, get u() { return u; }, get cur() { return cur; }, get lamps() { return lamps; }, get live() { return live; }, get dim() { return !live ? 1 : 1 - .72 * cur.lamp; }, get near() { return live ? cur.near : 1; }, get far() { return live ? cur.far : 1; },
+  return { link: p => { play = p; }, wx, setSky, set shine(v) { if (v > shine) shine = v; }, start, stop, step, choose, set, put, relight, set close(v) { soft.value = v ? .22 : 1; }, get close() { return soft.value < 1; }, refresh() { if (live) { glows(); dirty = 1; } }, get now() { return now; }, get u() { return u; }, get cur() { return cur; }, get lamps() { return lamps; }, get live() { return live; }, get dim() { return !live ? 1 : 1 - .72 * cur.lamp; }, get near() { return live ? cur.near : 1; }, get far() { return live ? cur.far : 1; },
     /* 화면의 색과 떠다니는 것 */
     grade: k => !live ? k : now === 'night' ? 'moon' : now === 'dusk' ? 'eve' : wx.kind === 'rain' ? 'rainy' : now === 'morn' ? 'dawn' : k, motes: k => !live || now === 'day' || now === 'morn' || k === 'wi' ? k : 'night',
     hud(hide) { const b = $b(); if (b.hidden !== hide) b.hidden = hide; if (!hide) badge(); },
