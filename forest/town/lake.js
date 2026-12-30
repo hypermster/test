@@ -112,7 +112,7 @@ export function makeLake(c) {
     else if (st === 'got' && got) { const y = (hero.y || 0) + 2.5 + got.r + sin(T * 2.6) * .06; got.m.rotation.set(0, PI / 2 + sin(T * 1.4) * .7, sin(T * 6) * .06); fit(got.m, got.k, hero.x, y, hero.z + .15); wrap.set(hero.x, y, hero.z + .15, got.r, glow * .4, .022); }
   }
   return {
-    start, step, stand, stop: () => { if (st !== 'off') quit(); for (const o of outs) if (!o.d) o.b.free(); outs = []; bub?.free(); wrap?.free(); band?.free(); bub = null; }, get busy() { return st !== 'off'; }, get st() { return st; }, press, lift, begin, quit, get q() { return q; }, get layer() { return layer; }, spawn, take(f) { F = f; }, splash: (x, z) => { wave.visible = true; wave.position.set(x, .08, z); wt = 0; },
+    start, step, stand, ripple: (x, z) => splash(x, z, 3), stop: () => { if (st !== 'off') quit(); for (const o of outs) if (!o.d) o.b.free(); outs = []; bub?.free(); wrap?.free(); band?.free(); bub = null; }, get busy() { return st !== 'off'; }, get st() { return st; }, press, lift, begin, quit, get q() { return q; }, get layer() { return layer; }, spawn, take(f) { F = f; }, splash: (x, z) => { wave.visible = true; wave.position.set(x, .08, z); wt = 0; },
     // 방울 대회가 열리는 동안에는 물고기와 배를 치운다
     hush(on) { if (on && st !== 'off') quit(); quiet = on; boat.visible = !on; for (const f of pond) f.m.visible = !on; },
     get F() { return F; }, pond: () => pond,
