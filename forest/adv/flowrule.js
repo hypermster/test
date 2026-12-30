@@ -34,8 +34,9 @@ export function begin(S, x, z) { S.was.set(S.H); S.cut.fill(0); S.pen = { x, z }
 function dab(S, x, z, kind) {
   let n = 0; const r = BR + .26; cells(S, x, z, r, (k, d, i, j) => {
     if (S.hard[k]) return; const p = 1 - sm(.16, BR, d), a = S.was[k];
-    if (kind === 'dig') { if (p > S.cut[k]) { S.cut[k] = p; n += p; } const c = S.cut[k]; if (c > 0) S.H[k] = max(min(a, S.H0[k] - DEEP), min(a - CUT * c, a > S.H0[k] ? S.H0[k] + (a - S.H0[k]) * (1 - c) - CUT * c : a), min(a, S.sill[k])); /* 파낸 모래는 양옆에 살짝 쌓인다 */ else if (d > BR && a > S.H0[k] - .02 && a < S.H0[k] + .04) S.H[k] = max(S.H[k], a + .05 * sm(r, BR + .06, d)); }
-    else { if (p > S.cut[k]) { S.cut[k] = p; n += p; } S.H[k] = max(S.H[k], a + max(0, S.H0[k] + HEAP - a) * S.cut[k]); }
+    if (kind === 'dig') { if (p > S.cut[k]) { S.cut[k] = p; n += p; } const c = S.cut[k]; if (c > 0) S.H[k] = max(min(a, S.H0[k] - (S.deep || DEEP)), min(a - CUT * c, a > S.H0[k] ? S.H0[k] + (a - S.H0[k]) * (1 - c) - CUT * c : a), min(a, S.sill[k])); /* 파낸 모래는 양옆에 살짝 쌓인다 */ else if (d > BR && a > S.H0[k] - .02 && a < S.H0[k] + .04) S.H[k] = max(S.H[k], a + .05 * sm(r, BR + .06, d)); }
+    else if (kind === 'flat') { if (p > S.cut[k]) { S.cut[k] = p; if (abs(S.H0[k] - a) > .02) n += p; } S.H[k] = a + (S.H0[k] - a) * S.cut[k]; }
+    else { if (p > S.cut[k]) { S.cut[k] = p; n += p; } S.H[k] = max(S.H[k], S.tall ? max(a, min(S.H0[k] + S.tall, a + HEAP * 1.25 * S.cut[k])) : a + max(0, S.H0[k] + HEAP - a) * S.cut[k]); }
   }); touch(S, max(0, floor((x - r + S.M.W / 2) / CELL) - 1), max(0, floor((z - r + S.M.D / 2) / CELL) - 1), min(S.nx - 1, ceil((x + r + S.M.W / 2) / CELL) + 1), min(S.nz - 1, ceil((z + r + S.M.D / 2) / CELL) + 1)); return n;
 }
 const seg = (S, a, b, kind) => { const d = near(a, b), n = max(1, ceil(d / .11)); let s = 0; for (let i = 1; i <= n; i++) s += dab(S, a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n, kind); return s; };
@@ -47,6 +48,8 @@ export function flow(S, dt) {
   const { H, w, b, qx, qz, out, nx, nz, n, M } = S, k = 1 / CELL; S.t += dt; if (S.on) S.run = (S.run || 0) + dt;
   /* 오래 걸리면 샘이 조금씩 힘을 낸다: 아무도 막히지 않게 */ const push = 1 + clamp(((S.run || 0) - 32) / 40, 0, 1.2), more = M.ponds.some(p => !p.done);
   if (S.on) for (const s of M.springs) { const c = s.cell ??= (() => { const L = []; cells(S, s.x, s.z, .4, q => L.push(q)); return L; })(); let e = 0; for (const q of c) e += H[q] + w[q]; e /= c.length; const add = RATE * push * clamp((s.L + .03 - e) / .07, 0, 1) * dt / (c.length * CELL * CELL); s.run = add > 0; for (const q of c) { w[q] += add; if (s.k) b[q] += add; } }
+  /* 놀이터의 샘과 비구름: 어디에나 놓을 수 있고, 물감이 섞여 나온다 */
+  if (S.taps) for (const s of S.taps) { if (s.off) continue; const c = s.cell ??= (() => { const L = []; cells(S, s.x, s.z, s.r || .4, q => L.push(q)); return L; })(), top = s.L == null ? 1 : (() => { let e = 0; for (const q of c) e += H[q] + w[q]; return clamp((s.L + .03 - e / c.length) / .07, 0, 1); })(), add = s.rate * top * dt / (max(1, c.length) * CELL * CELL); s.run = top > .1; if (add > 0) for (const q of c) if (w[q] < .5) { w[q] += add; if (s.c) for (let k = 0; k < 3; k++) S.dyes[k][q] += add * s.c[k]; } }
   /* 가장자리마다 흐르는 물의 양 */
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const a = j * nx + i, wa = w[a], ea = H[a] + wa;
@@ -56,11 +59,14 @@ export function flow(S, dt) {
   /* 가진 것보다 많이 내보내지 않게 줄인다 */
   const T = dt * k; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * nx + i; let o = max(0, qx[a]) + max(0, qz[a]); if (i) o += max(0, -qx[a - 1]); if (j) o += max(0, -qz[a - nx]); o *= T; out[a] = o > w[a] ? w[a] / o : 1; }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * nx + i; if (qx[a]) qx[a] *= out[qx[a] > 0 ? a : a + 1]; if (qz[a]) qz[a] *= out[qz[a] > 0 ? a : a + nx]; }
+  /* 물감 세 가지를 먼저 싣고 간다 */
+  /* 나란히 흐르는 두 물은 조금씩 서로 번져서 새 색이 된다 */ if (S.dyes) { const g = S.g ??= new Float32Array(n), D = min(.2, 4.5 * dt); for (const B of S.dyes) { let any = 0; for (let a = 0; a < n; a++) { g[a] = w[a] > 1e-5 ? B[a] / w[a] : 0; if (g[a] > .001) any = 1; } if (any) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * nx + i; if (w[a] < 1e-4) continue; if (i < nx - 1) { const m = min(w[a], w[a + 1]); if (m > 1e-4) { const s = D * m * (g[a] - g[a + 1]); B[a] -= s; B[a + 1] += s; } } if (j < nz - 1) { const m = min(w[a], w[a + nx]); if (m > 1e-4) { const s = D * m * (g[a] - g[a + nx]); B[a] -= s; B[a + nx] += s; } } if (qx[a]) { const v = qx[a] * T, s = v * g[v > 0 ? a : a + 1]; B[a] -= s; B[a + 1] += s; } if (qz[a]) { const v = qz[a] * T, s = v * g[v > 0 ? a : a + nx]; B[a] -= s; B[a + nx] += s; } } } }
   /* 옮긴다. 물감도 흘러 나가는 쪽의 짙기만큼 따라간다 */
   const f = S.f ??= new Float32Array(n); for (let a = 0; a < n; a++) f[a] = w[a] > 1e-5 ? b[a] / w[a] : 0;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * nx + i; if (qx[a]) { const v = qx[a] * T, s = v * f[v > 0 ? a : a + 1]; w[a] -= v; w[a + 1] += v; b[a] -= s; b[a + 1] += s; } if (qz[a]) { const v = qz[a] * T, s = v * f[v > 0 ? a : a + nx]; w[a] -= v; w[a + nx] += v; b[a] -= s; b[a + nx] += s; } }
   /* 얇은 물은 모래가 마시고, 맨 앞줄은 바다로 간다 */
-  const sip = .006 * dt; for (let a = 0; a < n; a++) { if (w[a] <= 0) { w[a] = b[a] = 0; continue; } const v = max(0, w[a] - (w[a] < .02 ? sip * 2.2 : sip * .15)); b[a] = clamp(b[a] * (v / w[a]), 0, v); w[a] = v; } for (let i = 0; i < nx; i++) for (let j = nz - 3; j < nz; j++) { const a = j * nx + i; w[a] = b[a] = 0; }
+  const sip = .006 * dt; for (let a = 0; a < n; a++) { if (w[a] <= 0) { w[a] = b[a] = out[a] = 0; continue; } const v = max(0, w[a] - (w[a] < .02 ? sip * 2.2 : sip * .15)); out[a] = v / w[a]; b[a] = clamp(b[a] * (v / w[a]), 0, v); w[a] = v; } for (let i = 0; i < nx; i++) for (let j = nz - 3; j < nz; j++) { const a = j * nx + i; w[a] = b[a] = out[a] = 0; }
+  if (S.dyes) for (const B of S.dyes) for (let a = 0; a < n; a++) B[a] = clamp(B[a] * out[a], 0, w[a]);
   /* 못 */
   for (const p of M.ponds) { const L = p.cells ??= (() => { const q = []; cells(S, p.x, p.z, p.r * .9, k => q.push(k)); return q; })(); let v = 0, s = 0; for (const a of L) { v += w[a]; s += b[a]; } p.fill = min(1, v / p.vol / .74); p.share = v > .01 ? s / v : .5; if (p.done) for (const a of L) { const t = max(0, p.L - (more ? .005 : .05) - H[a]), g = clamp((t - w[a]) * 2.5 * dt, -.5 * dt, .3 * dt), sh = p.want === 1 ? 1 : p.want === 2 ? .5 : p.want === 0 ? 0 : p.share; w[a] = max(0, w[a] + g); b[a] += (w[a] * sh - b[a]) * min(1, dt * 1.5); } }
   /* 모래성이 젖으면 조금씩 무너진다 */
@@ -68,6 +74,14 @@ export function flow(S, dt) {
   /* 물 곁의 모래는 촉촉해지고, 촉촉함은 조금씩 둘레로 번진다 */
   if ((S.mt += dt) > .12) { S.mt = 0; const m = S.moist, u = S.dry ?? .15; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * nx + i; if (w[a] > WET * 2) m[a] = 1; else if (i && m[a - 1] - u > m[a]) m[a] = m[a - 1] - u; else if (j && m[a - nx] - u > m[a]) m[a] = m[a - nx] - u; } for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const a = j * nx + i; if (i < nx - 1 && m[a + 1] - u > m[a]) m[a] = m[a + 1] - u; else if (j < nz - 1 && m[a + nx] - u > m[a]) m[a] = m[a + nx] - u; } S.damp = true; }
 }
+/* ---------- 내 모래 놀이터 ----------
+   아무것도 없는 모래밭. 물감 세 가지(빨강, 노랑, 파랑)가 물에 실려 다니고, 더 깊이 파고 더 높이 쌓을 수 있다 */
+export function open(W, D, p) { const S = fresh({ W, D, p, springs: [], ponds: [], rocks: [], castles: [], stars: [], way: [], gully: null }), F = () => new Float32Array(S.n); S.dyes = [F(), F(), F()]; S.taps = []; S.deep = .8; S.tall = .95; return S; }
+export const around = cells;
+/* 놓은 물건의 바닥: 모래를 누르거나 돋운 만큼(d)을 기억했다가 치울 때 되돌린다 */
+export function press(S, P, k) { for (const [a, d] of P) { S.H[a] += d * k; S.H0[a] += d * k; } touch(S, 0, 0, S.nx - 1, S.nz - 1); }
+/* 물빛 이름: 0 맑은 물, 1 빨강, 2 노랑, 3 주황, 4 파랑, 5 보라, 6 초록, 7 초콜릿 */
+export function hue(S, a) { const w = S.w[a]; if (w < .004) return 0; const r = S.dyes[0][a] / w, y = S.dyes[1][a] / w, b = S.dyes[2][a] / w, q = max(r, y, b); return q < .16 ? 0 : (r > q * .42 ? 1 : 0) + (y > q * .42 ? 2 : 0) + (b > q * .42 ? 4 : 0); }
 /* 못에 맞는 물일까? 0 = 첫째 샘, 1 = 둘째 샘, 2 = 섞인 물, null = 아무 물이나 */
 export const right = p => p.want == null || (p.want === 0 ? p.share < .16 : p.want === 1 ? p.share > .84 : p.share > .2 && p.share < .8);
 export const full = p => p.fill >= 1;

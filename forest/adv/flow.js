@@ -3,6 +3,7 @@
 import { SCR } from '../size.js';
 import { THREE, MAT, SHAPES, mesh, rnd, pick, clamp, ease, mix, shuffle, RAIN, shout, tallNow, tr, fitter } from './kit.js';
 import { TOP, COURSE, make, fresh, begin, stroke, flow, at, right, full, sail, slope } from './flowrule.js';
+import sandbox from './flowbox.js';
 import { DYE, PAIRS, sand, hills, water, sea, garden, spring, rim, badge, castle, boat, trowel, arc, rock } from './flowart.js';
 const { sin, cos, PI, min, max, abs, hypot, atan2, floor } = Math, HP = PI / 2;
 const HIGH = TOP + .22, sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -10,6 +11,7 @@ const FRIENDS = ['duck', 'penguin', 'rabbit', 'hamster', 'puppy', 'cat', 'bear',
 const TIP = { first: '샘에서 꽃밭까지 손가락으로 모래를 파요!', two: '꽃밭이 여러 곳이에요! 물길을 나눠서 이어 줘요.', castle: '모래성이 젖으면 무너져요! 모래성을 비켜서 파요.', gully: '앗, 물이 모래성으로 가요! 「쌓기」를 골라 둑을 쌓아요.', dye: '샘마다 물빛이 달라요. 꽃밭이 바라는 색을 보내 줘요!', mix: '두 가지 물이 만나면 새로운 색이 돼요!', deep: '한 번 더 그으면 더 깊이 파져요!', wrong: '물빛이 달라요! 다른 샘의 물도 보내 봐요.', melt: '앗, 모래성이 젖고 있어요! 둑을 쌓아 막아요!', stuck: '물이 막혔나요? 「다시」를 누르면 파도가 모래밭을 고쳐 줘요!' };
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20 9.5 15.5M14 3l7 7-3.2 1.6L12.4 6.2zM12.4 6.2 7 11.6a2 2 0 0 0 0 2.8l2.6 2.6a2 2 0 0 0 2.8 0l5.4-5.4" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>', HILL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20c3.2 0 4.2-3 5.6-6.4C8.9 10.3 10.1 7 12 7s3.1 3.3 4.4 6.600C17.8 17 18.8 20 22 20z" fill="currentColor"/></svg>';
 export default function start(c) {
+  if (c.lv === 4) return sandbox(c);
   const L = c.lv - 1, h = c.hero, list = globalThis.__flow || COURSE[L], N = list.length, asp0 = tallNow() ? (SCR.h - 190) / SCR.w : SCR.w / SCR.h * 1.06, D = 12.6, W = clamp(D / asp0, 7.6, 9.4), pen0 = rnd(6), WHO = shuffle(FRIENDS.filter(k => c.names[k]));
   c.look(c.stages[0]); c.sky('#cdeefb', 60, 130); c.fall(null); c.life(1e5); const two = L > 0;
   let no = 0, ph = 'in', pt = 0, S = null, B = null, idle = 0, told = {}, hintT = 0, total = 0, got = 0, back = 0, tool = 'dig', press = null, done = 0, lastWet = 0, noteT = 0, gT = 0, lush = 0, keyPen = false, who = 0, scratch = 0, skip = 0, turnNo = false;

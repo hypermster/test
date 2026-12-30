@@ -4,6 +4,15 @@ import { Clay, SHAPES, DECOS } from './models.js';
 // 사진 게시판에서 사진이 걸리는 자리: 가로, 세로, 기울기
 export const BOARD = [[-.46, 1.68, .05], [.47, 1.65, -.04], [-.45, .94, -.05], [.46, .92, .06]];
 const clay = () => new Clay(), INK = '#3a2a33', TAU = 6.28319, C = Math.cos, S = Math.sin;
+/* 「내 모래 놀이터」의 아기 고래와 등대: 놀이터와 마을에서 같은 모양을 쓴다 */
+export const WHALE = b => {
+  b.add('ball', '#7db8f2', [0, .44, 0], [.66, .48, .8]).add('ball', '#fff8ee', [0, .3, .1], [.6, .34, .74]).add('ball', '#7db8f2', [0, .62, -.66], [.24, .24, .34], [-.7, 0, 0]).pair('ball', '#6aa7e8', [.25, 1, -.92], [.27, .075, .17], [0, .3, .45]).pair('ball', '#6aa7e8', [.68, .3, .08], [.26, .06, .17], [0, 0, -.45]).add('mini', '#5a93d6', [0, .915, .06], [.12, .03, .12]);
+  b.pair('mini', '#33221f', [.4, .5, .6], [.055, .075, .05]).pair('mini', '#ffffff', [.385, .53, .645], .02).pair('mini', '#ffaebb', [.47, .37, .54], [.075, .045, .05]); for (let k = -3; k <= 3; k++) b.add('mini', '#d2694f', [k * .042, .335 + k * k * .0055, .838 - Math.abs(k) * .004], [.03, .018, .018]); for (let k = 0; k < 6; k++) b.add('mini', '#ffffff', [.3 + C(k * TAU / 6) * .075, .87, .22 + S(k * TAU / 6) * .075], [.05, .025, .05]); return b.add('mini', '#ffc93c', [.3, .89, .22], [.045, .03, .045]);
+};
+export const LIGHT = b => {
+  b.add('ball', '#f3dcae', [0, .06, 0], [.82, .2, .76]).add('ball', '#d8d2e4', [.56, .16, .3], [.2, .16, .18]).add('ball', '#ece8f2', [-.52, .14, .4], [.16, .13, .15]); for (let k = 0; k < 5; k++) { const r = .46 - k * .045; b.add(new THREE.CylinderGeometry(r - .045, r, .34, 26), k % 2 ? '#fffaf2' : '#ff7f8e', [0, .3 + k * .34, 0]); } b.add('disc', '#fffaf2', [0, 1.86, 0], [.36, .07, .36]).add('cyl', '#ffe58a', [0, 2.04, 0], [.2, .32, .2]).add('disc', '#ff7f8e', [0, 2.21, 0], [.3, .05, .3]).add('cone', '#ff7f8e', [0, 2.38, 0], [.27, .32, .27]).add('mini', '#ffd25e', [0, 2.57, 0], .055);
+  for (let k = 0; k < 8; k++) b.add('cyl', '#ffffff', [C(k * TAU / 8) * .32, 1.96, S(k * TAU / 8) * .32], [.018, .18, .018]); return b.add('box', '#a8704a', [0, .36, .45], [.2, .34, .05]).add('ball', '#a8704a', [0, .53, .45], [.1, .09, .026]).add('mini', '#ffd25e', [.055, .36, .485], .018).add('mini', '#7cc7f0', [0, .98, .375], [.07, .085, .03]).add('mini', '#7cc7f0', [0, 1.5, .31], [.06, .075, .03]).add(SHAPES.star, '#ffa686', [.4, .19, .55], [.12, .12, .07], [-Math.PI / 2, 0, .4]).add('mini', '#8fcf62', [-.36, .2, .52], [.13, .07, .09]).add('mini', '#ff9fc0', [-.36, .28, .54], .045);
+};
 const arc = (r, t, a = Math.PI) => new THREE.TorusGeometry(r, t, 8, 30, a);
 const RB = ['#ff7f7a', '#ffb04d', '#ffe27a', '#8fd68a', '#7fc8f0', '#b79af0'];
 Object.assign(DECOS, {
@@ -105,6 +114,14 @@ Object.assign(DECOS, {
     for (const [x, z, q] of [[-1.05, .7, '#ff9fb4'], [.5, .82, '#ffffff'], [1.1, .52, '#ffd25e'], [-.4, .9, '#b9a4f5']]) for (let k = 0; k < 5; k++) b.add('mini', k ? q : '#ffc93c', [x + (k ? Math.cos(k * 1.571) * .075 : 0), .17 + (k ? 0 : .02), z + (k ? Math.sin(k * 1.571) * .075 : 0)], k ? .055 : .042); return b;
   }, 'herd'],
   // 졸졸 물길: 바위에서 솟은 물이 모래 언덕의 물길을 지나 꽃이 핀 못으로 흐르고, 나뭇잎 배가 떠 있다
+  bx_mill: ['꽃 물레방아', 0, () => {
+    const b = clay().add('disc', '#a5da70', [0, .05, 0], [1.3, .12, 1.05]).add('disc', '#5cc8e6', [0, .12, .1], [.62, .03, .74]).add('disc', '#a8eef4', [-.12, .135, .2], [.36, .02, .44]); for (let k = 0; k < 13; k++) { const a = k / 13 * TAU; b.add('mid', ['#ffffff', '#efe6dc', '#dcd2dc'][k % 3], [C(a) * .7, .14, .1 + S(a) * .82], [.12, .09, .11]); }
+    for (const s of [-1, 1]) { for (const t of [-1, 1]) b.add('cyl', '#c98d5e', [s * .52, .62, t * .3], [.07, 1.3, .07], [t * .46, 0, 0]); b.add('ball', '#e8b684', [s * .52, 1.12, 0], [.13, .14, .14]); b.add(new THREE.TorusGeometry(.76, .06, 8, 30), '#e0a56e', [s * .2, 1.08, 0], 1, [0, Math.PI / 2, 0]); for (let k = 0; k < 6; k++) b.add('mini', '#ffffff', [s * .34, 1.08 + C(k * TAU / 6) * .15, S(k * TAU / 6) * .15], [.04, .09, .09]); b.add('mini', '#ffc93c', [s * .37, 1.08, 0], [.05, .1, .1]); }
+    b.add('cyl', '#a8704a', [0, 1.08, 0], [.06, 1.2, .06], [0, 0, Math.PI / 2]); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; b.add('box', RB[k % RB.length], [0, 1.08 + C(a) * .84, S(a) * .84], [.52, .34, .07], [a, 0, 0]); } for (let k = 0; k < 4; k++) for (const x of [-.2, .2]) b.add('cyl', '#c98d5e', [x, 1.08, 0], [.04, 1.52, .04], [k * Math.PI / 4, 0, 0]);
+    for (const [x, z, q] of [[-1, .4, '#ff9fb4'], [-.92, -.4, '#ffd25e'], [1, .3, '#b9a4f5'], [.94, -.5, '#ffffff'], [1.05, -.08, '#8fd0ff'], [-1.08, 0, '#ff9d7a']]) { b.add('stem', '#6fb552', [x, .22, z], [.02, .28, .02]); for (let k = 0; k < 5; k++) b.add('mini', q, [x + C(k * 1.2566) * .09, .37, z + S(k * 1.2566) * .09], [.065, .035, .065]); b.add('mini', '#ffc93c', [x, .395, z], .045); } return b;
+  }, 'wish:4'],
+  bx_whale: ['뿜뿜 아기 고래', 0, () => { const b = clay().add('disc', '#f3dcae', [0, .06, 0], [1.24, .12, 1.3]).add('disc', '#5cc8e6', [0, .12, 0], [1.02, .04, 1.08]).add('disc', '#a8eef4', [-.2, .14, .34], [.6, .02, .5]); WHALE(b); for (let k = 0; k < 7; k++) { const a = k / 7 * TAU; for (let i = 0; i < 4; i++) b.add('mini', i % 2 ? '#ffffff' : '#9fe4f6', [C(a) * i * .1, 1.02 + [0, .3, .46, .4][i], .06 + S(a) * i * .1], [.065 - i * .006, .085, .065 - i * .006]); } return b; }, 'wish:9'],
+  bx_light: ['모래톱 등대', 0, () => LIGHT(clay()), 'wish:16'],
   g_flow: ['졸졸 물길 정원', 0, () => {
     const b = clay().add('disc', '#f3dcae', [0, .1, 0], [1.42, .2, 1.18]).add('disc', '#a5da70', [0, .05, 0], [1.52, .12, 1.28]);
     for (const [x, z, r, h] of [[-.86, -.5, .5, .62], [-.46, -.74, .42, .48], [-1.02, -.02, .34, .4]]) b.add('ball', '#f3dcae', [x, .16, z], [r, h, r]); b.add('ball', '#d8d2e4', [-.84, .74, -.56], [.3, .26, .26]).add('ball', '#ece8f2', [-.62, .66, -.7], [.2, .2, .18]).add('ball', '#8fcf62', [-.88, .97, -.58], [.22, .09, .18]);

@@ -27,7 +27,13 @@ const FEEL = `if(gA.x>0.){
   {vec3 p=vGp*.55;vec4 t=textureGrad(gGrain,vec3(p.zx,6.),dFdx(p).zx,dFdy(p).zx);normal=normalize(normal+normalMatrix*vec3(t.y-.5,0.,t.x-.5)*(.63*gA.x/(length(normalMatrix[1])+1e-4)));gCav=1.+min(t.a-.5,0.)*.1;
   if(gA.z>.5){vec3 f=floor(vGp*26.);float h=fract(sin(dot(f,vec3(12.99,78.23,37.72)))*43758.5),e=fract(h*17.+dot(normalize(vViewPosition),vec3(3.1,5.7,1.9))*2.3);gGloss+=vec3(.85,.93,1.)*step(.93,h)*smoothstep(.9,1.,e)*.9*(1.-smoothstep(12.,30.,length(vViewPosition)));}}
   #else
-  vec3 q=sqrt(max(diffuseColor.rgb,0.));float mx=max(q.r,max(q.g,q.b)),mn=min(q.r,min(q.g,q.b)),sat=(mx-mn)/(mx+.001),hue=(q.g-q.b)/(q.r-q.b+.001),k=0.,a=.5,c=.1,z=1.1,ro=1.;
+  /* 구름 그림자나 아직 안 깨어난 잿빛이 섞이기 전의 제 빛깔로 알아본다. 안 그러면 하얀 것이 그늘에서 돌처럼 바뀐다 */
+  #if !defined(G_GROUND)&&!defined(USE_MAP)&&(defined(USE_COLOR)||defined(USE_COLOR_ALPHA)||defined(USE_INSTANCING_COLOR)||defined(USE_BATCHING_COLOR))
+  vec3 q=sqrt(max(diffuse*vColor.rgb,0.));
+  #else
+  vec3 q=sqrt(max(diffuseColor.rgb,0.));
+  #endif
+  float mx=max(q.r,max(q.g,q.b)),mn=min(q.r,min(q.g,q.b)),sat=(mx-mn)/(mx+.001),hue=(q.g-q.b)/(q.r-q.b+.001),k=0.,a=.5,c=.1,z=1.1,ro=1.;
   #ifdef G_GROUND
     k=5.;a=.55;c=.13;z=.55;gSp=.02;gWax=0.;
     if(gA.z>.5||(sat<.12&&mx>.86)){k=6.;a=.5;c=.07;z=.24;gSp=.05;gWax=1.1;}
