@@ -70,6 +70,7 @@ export function water(c, S) {
   const R = new Float32Array(n), DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
   return {
     m, dye(L) { U.uC.value = L.flatMap(k => DYE[k].map(C)); },
+    now(T) { U.t.value = T % 500; },
     step(S, T, dt) {
       U.t.value = T % 500; const { H, w, b, qx, qz } = S, k0 = min(1, dt * 16); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const a = j * nx + i, q = a * 4, d = w[a]; if (d > .004) { const k = 1 / max(d, .05); R[a] = d; P[a * 3 + 1] = H[a] + d; A[q + 1] = ((i ? qx[a - 1] : 0) + qx[a]) * .5 * k; A[q + 2] = ((j ? qz[a - nx] : 0) + qz[a]) * .5 * k; A[q + 3] = b[a] / d; continue; }
