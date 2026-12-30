@@ -18,7 +18,7 @@ const HAT = {
 export const snowPal = (face, hat) => { const b = new Clay().add('ball', '#ffffff', [0, 0, 0], 1).pair('lo', INK, [.36, .2, .9], .13).pair('lo', '#ffffff', [.4, .26, 1.0], .045).pair('lo', '#ffb3c6', [.6, -.16, .78], [.17, .11, .09]); for (let k = 0; k < 5; k++) b.add('lo', INK, [(k - 2) * .13, -.34 - (2 - Math.abs(k - 2)) * .07, .93 - Math.abs(k - 2) * .02], .045); if (face) FACE[face][1](b); if (hat) HAT[hat][1](b); return b.build(); };
 export default function start(c) {
   const L = c.lv - 1, h = c.hero, MANY = [2, 2, 3][L], TM = [150, 135, 175][L], NEED = [1.18, .88, .64], SITE = [[0, -3.2], [-3.7, -1.3], [3.7, -1.3]].slice(0, MANY);
-  c.look(c.stages[3]); c.sky('#d8ecfb', 45, 100); c.fall('#ffffff'); c.life(1e5); solid(c, 'disc', '#eef5fd', [0, -.36, 0], [46, .6, 46]).receiveShadow = true;
+  c.look({ ...c.stages[3], light: { hemi: ['#ffffff', '#c3d5f0', 1.7], sun: ['#ffefdc', 1.95], at: [15, 24, 11] } }); c.sky('#d8ecfb', 45, 100); c.fall('#ffffff'); c.life(1e5); solid(c, 'disc', '#eef5fd', [0, -.36, 0], [46, .6, 46]).receiveShadow = true;
   // 새 눈의 결: 칸마다 0(밟은 눈) ~ 1(새 눈)
   const F = new Float32Array(N * N).fill(1), px = new Uint8Array(N * N * 4).fill(255), tex = new THREE.DataTexture(px, N, N); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = tex.minFilter = THREE.LinearFilter; const field = new THREE.Mesh(new THREE.CircleGeometry(R, 56), new THREE.MeshLambertMaterial({ map: tex })); field.rotation.x = -Math.PI / 2; field.position.y = -.02; field.receiveShadow = true; field.userData.own = true; c.g.add(field);
   const paint = () => { for (let i = 0; i < N * N; i++) { const f = F[i], k = i * 4; px[k] = 168 + f * 87; px[k + 1] = 199 + f * 56; px[k + 2] = 236 + f * 19; } tex.needsUpdate = true; }; paint();
