@@ -17,6 +17,8 @@ vec4 gTap(vec3 p,vec3 n,float k,out vec3 b){
 const FEEL = `if(gA.x>0.){
   #if defined(G_BLADE)
   gRo=.6;gThin=.8;gWax=.2;
+  #elif defined(G_LEAF)
+  gRo=.62;gThin=float(G_THIN);gWax=.5;gSp=.028;
   #elif defined(G_WET)
   gRo=.13;gSp=.05;gWax=0.;
   #else
@@ -67,7 +69,9 @@ void RE_IndirectDiffuse_Lambert(const in vec3 irradiance,const in vec3 geometryP
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
 `;
 const OUT = `if(gA.x>0.){vec3 v=normalize(vViewPosition),r=inverseTransformDirection(reflect(-v,normal),viewMatrix);float nv=saturate(dot(normal,v)),f=gSp+max(0.,1.-gRo-gSp)*pow(1.-nv,5.)*.75;
+  #if !defined(G_BLADE)&&!defined(G_LEAF)
   gGloss+=textureLod(gSky,vec2(atan(r.z,r.x)*.1591549+.5,acos(clamp(r.y,-1.,1.))*.3183099),gRo*5.5).rgb*f*gA.y*gCav;
+  #endif
   #if NUM_DIR_LIGHTS>0
   if(gThin>0.){vec3 l=directionalLights[0].direction;float t=saturate(.35-dot(normal,l)*.65)*(.45+.55*pow(saturate(dot(-l,v)),3.));gGloss+=directionalLights[0].color*diffuseColor.rgb*vec3(.95,1.,.55)*t*gThin*.075;}
   #endif
@@ -75,9 +79,14 @@ const OUT = `if(gA.x>0.){vec3 v=normalize(vViewPosition),r=inverseTransformDirec
 vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance + gGloss;`;
 // 부드러운 그림자: 가린 물건이 바닥에서 멀수록 넓게 번진다
 const SOFT = `
+  #if defined(G_BLADE)||defined(G_LEAF)
+  /* 풀잎과 나뭇잎은 아주 많이 겹치므로 그림자를 네 번만 짚어 본다 */
+  {vec2 gt=1./shadowMapSize;float gr=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));vec2 u=vec2(cos(gr),sin(gr))*gt*1.7,v=vec2(-u.y,u.x)*.6;shadow=.25*(texture2DCompare(shadowMap,shadowCoord.xy+u,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy-u,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+v,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy-v,shadowCoord.z));}
+  #else
   vec2 gt=1./shadowMapSize;float gr=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),zb=0.,nb=0.;mat2 gm=mat2(cos(gr),sin(gr),-sin(gr),cos(gr));
   for(int i=0;i<5;i++){float f=float(i),s=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+gm*vec2(cos(f*2.39996),sin(f*2.39996))*sqrt(f*.25)*gt*8.6));if(s<shadowCoord.z){zb+=s;nb+=1.;}}
   if(nb>0.){float w=clamp((shadowCoord.z-zb/nb)*150.,1.3,9.);shadow=0.;for(int i=0;i<10;i++){float f=float(i);shadow+=texture2DCompare(shadowMap,shadowCoord.xy+gm*vec2(cos(f*2.39996),sin(f*2.39996))*sqrt((f+.5)/10.)*gt*w,shadowCoord.z-w*.00012);}shadow*=.1;}
+  #endif
 `;
 let done = false;
 export function patch(grain, sky) {

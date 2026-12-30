@@ -2,13 +2,13 @@
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, many, garden, petals, own, once, tallNow, tr } from './kit.js';
 import { TEAM, seat, toWorld, player, pads, call, ready, board, bump, pushTo } from './duo.js';
 const THEME = [
-  { ground: '#a9df8b', ground2: '#98d47c', path: '#f3e2bb', out: '#90cf79', sky: '#d3f0fb', trees: ['cherry', 'green'], fl: ['#ff9fc4', '#ffffff', '#ffd24a'], paper: '#fffdf6', line: '#f0e6d6' },
+  { ground: '#74d058', ground2: '#42b45a', path: '#f3e2bb', out: '#4fb858', sky: '#d3f0fb', trees: ['cherry', 'green'], fl: ['#ff9fc4', '#ffffff', '#ffd24a'], paper: '#fffdf6', line: '#f0e6d6' },
   { ground: '#e9cf8f', ground2: '#e2c57f', path: '#f4e3bd', out: '#d8b873', sky: '#ffe6cc', trees: ['maple', 'redmaple'], fl: ['#ff9f5a', '#ffffff', '#e55d48'], paper: '#fffaf0', line: '#f2e2c8' },
   { ground: '#ffe0ec', ground2: '#ffd0e2', path: '#fff4f8', out: '#fbc6da', sky: '#e9dcff', trees: ['lolly', 'cotton'], fl: ['#b79af0', '#ffffff', '#ffe27a'], paper: '#fffafd', line: '#f6e2ee' },
 ];
 const W = 5, D = 7.6, K = 34, G = .5, NX = 2 * W / G, NZ = Math.round(2 * D / G), TIME = 45;
 export default function start(c) {
-  const L = c.lv - 1, two = c.two, h = c.hero, Q = THEME[L], P0 = { name: 'paint', flowers: Q.fl, fall: '#ffffff', grass: '#79c465', wither: '#c9c2b8', props: [], ...Q };
+  const L = c.lv - 1, two = c.two, h = c.hero, Q = THEME[L], P0 = { name: 'paint', flowers: Q.fl, fall: '#ffffff', grass: '#5cbf52', wither: '#c9c2b8', props: [], ...Q };
   c.look(P0); c.sky(Q.sky, 44, 86); c.fall(null); c.ground(P0, [], [{ x: 0, z: 0, r: 10 }], 17);
   garden(c, 12.5, 26, 80, Q.trees, (x, z) => Math.abs(x) < 8.6 && Math.abs(z) < 11 || z > 15 || x > 17); petals(c, 9, 16, 90, Q.fl, (x, z) => Math.abs(x) < 6.2 && Math.abs(z) < 9);
   // 도화지

@@ -2,14 +2,14 @@
 import { SCR } from '../size.js';
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, stars, many, count, shout, garden, once, TREES, PROPS, tr } from './kit.js';
 const THEME = [
-  { ground: '#a4dc88', ground2: '#94d27a', path: '#efdcb4', out: '#8fcf78', sky: '#c6ebfb', trees: ['cherry', 'green'], props: ['mushroom', 'stump', 'rock'], bush: ['#6fbf62', '#85cf76'], bud: '#ff9fc4', fl: ['#ff9fc4', '#ffffff', '#ffd24a'] },
+  { ground: '#74d058', ground2: '#42b45a', path: '#efdcb4', out: '#4fb858', sky: '#c6ebfb', trees: ['cherry', 'green'], props: ['mushroom', 'stump', 'rock'], bush: ['#6fbf62', '#85cf76'], bud: '#ff9fc4', fl: ['#ff9fc4', '#ffffff', '#ffd24a'] },
   { ground: '#e9cf8f', ground2: '#e2c57f', path: '#f4e3bd', out: '#d8b873', sky: '#ffe3c4', trees: ['maple', 'redmaple'], props: ['pumpkin', 'leaves', 'stump'], bush: ['#d9894a', '#ea9d58'], bud: '#ffe27a', fl: ['#ff9f5a', '#ffffff', '#e55d48'] },
   { ground: '#f2f8ff', ground2: '#e4effb', path: '#dfeaf8', out: '#dce9f7', sky: '#cfe2fb', trees: ['pine'], props: ['snowman', 'rock', 'gift'], bush: ['#8fc3b4', '#a9d6c9'], bud: '#ff6f7a', fl: ['#ffffff', '#cfe3f8', '#b9d6f5'] },
 ];
 const CHANT = () => tr('무궁화 꽃이 피었습니다');
 export default function start(c) {
   const L = c.lv - 1, h = c.hero, Q = THEME[L], LEN = [38, 46, 54][L], Z0 = LEN / 2, ZT = -LEN / 2, TZ = ZT + 2.1, XW = 5.6, GRACE = [.36, .3, .26][L], RUN = 5.5, CHASE = [4.7, 5.05, 5.3][L], FAKE = [0, .16, .3][L], WHO = ['bear', 'fox', 'penguin'][L];
-  const P = { name: 'still', flowers: Q.fl, fall: '#ffffff', grass: '#79c465', wither: '#c9c2b8', ...Q }; c.look(P); c.sky(Q.sky, 46, 92); c.fall(L === 2 ? '#ffffff' : null);
+  const P = { name: 'still', flowers: Q.fl, fall: '#ffffff', grass: '#5cbf52', wither: '#c9c2b8', ...Q }; c.look(P); c.sky(Q.sky, 46, 92); c.fall(L === 2 ? '#ffffff' : null);
   c.ground(P, [[0, Z0 + 3, rnd(-3, 3), 0, 0, ZT + 1]], [{ x: 0, z: ZT + 1.5, r: 3.4 }, { x: 0, z: Z0 + 1, r: 3.2 }], LEN / 2 + 8);
   // 길을 막거나 가려 주는 것들
   const cover = [], hard = [], slick = [], far = (x, z, r, l) => l.every(q => Math.hypot(q.x - x, q.z - z) > r + q.r);

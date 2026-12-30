@@ -17,7 +17,7 @@ export default function start(c) {
   c.look(c.stages[0]); c.sky('#cfeefc', 60, 130); c.fall('#ffd0de'); c.life(1e5);
   // 기둥마다 한 바퀴 도는 길이 있는지(lp), 들어오는 자리(zi)와 나가는 자리(zo)
   let pc = Array(N).fill(0); const lp = (i, q = pc) => F ? q[i - 1] === 2 : !!LOOP && i === LOOP, zi = (i, q = pc) => lp(i, q) ? -ZL : F || !LOOP ? 0 : i < LOOP ? -ZL : ZL, zo = (i, q = pc) => lp(i, q) ? ZL : zi(i, q);
-  { const gr = solid(c, 'disc', '#b5e48f', [0, -.3, 0], [70, .6, 70]); gr.castShadow = false; gr.receiveShadow = true; const lane = solid(c, 'box', '#d8f2ae', [0, -.28, 0], [XE * 2 + 9, .6, 4.4]); lane.castShadow = false; lane.receiveShadow = true; }
+  { const gr = solid(c, 'disc', '#70cd57', [0, -.3, 0], [70, .6, 70]); gr.castShadow = false; gr.receiveShadow = true; const lane = solid(c, 'box', '#a6e27c', [0, -.28, 0], [XE * 2 + 9, .6, 4.4]); lane.castShadow = false; lane.receiveShadow = true; }
   garden(c, 8, 40, 170, ['cherry', 'green', 'cherry', 'rock', 'mushroom'], (x, z) => z > -4.2 && z < 13 || z > 0 && Math.abs(x) < 14 || z < 0 && z > -13 && Math.abs(x + (tall ? 0 : 6)) < 7); petals(c, 2, 26, 240, ['#ff8fb0', '#fff', '#ffd24a', '#c3a5f0'], (x, z) => Math.abs(z) < 2.5 && Math.abs(x) < XE + 4);
   // 뒤쪽 놀이동산: 대관람차, 천막, 열기구
   const WR = 5.4, wx = tall ? 1.5 : -6, wheel = once(mesh(wheelGeo(WR))), cabs = many(c, c.G3('cstC', cabinGeo), new THREE.MeshLambertMaterial(), Array.from({ length: 8 }, (_, k) => ({ x: 0, z: 0, c: RAIN[k % 6] })), true); own(cabs).frustumCulled = false; wheel.position.set(wx, WR + 1.5, -15); c.g.add(wheel); for (const s of [1, -1]) solid(c, 'box', '#ffd98a', [wx + s * 1.5, (WR + 1.5) / 2, -15], [.35, WR + 2, .35]).rotation.z = s * .44;

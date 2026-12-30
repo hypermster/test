@@ -3,13 +3,13 @@ import { SCR } from '../size.js';
 import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, RAIN, many, garden, petals, own, once, ride, tallNow, tr } from './kit.js';
 import { TEAM, seat, player, call, ready, board, bump } from './duo.js';
 const THEME = [
-  { ground: '#a9df8b', ground2: '#98d47c', path: '#f3e2bb', out: '#90cf79', sky: '#c9eefb', trees: ['cherry', 'green'], fl: ['#ff9fc4', '#ffffff', '#ffd24a'], water: ['#86dcf2', '#b8effb'], rim: ['#fff6ea', '#ffc2d1'] },
+  { ground: '#74d058', ground2: '#42b45a', path: '#f3e2bb', out: '#4fb858', sky: '#c9eefb', trees: ['cherry', 'green'], fl: ['#ff9fc4', '#ffffff', '#ffd24a'], water: ['#86dcf2', '#b8effb'], rim: ['#fff6ea', '#ffc2d1'] },
   { ground: '#fbe6b8', ground2: '#f4d99f', path: '#fff1d0', out: '#f0d498', sky: '#bdeaf8', trees: ['palm'], fl: ['#ff9fc4', '#ffffff', '#7fd6e8'], water: ['#6fd3e6', '#a5ecf2'], rim: ['#ffffff', '#8fd8f0'] },
   { ground: '#ffe0ec', ground2: '#ffd0e2', path: '#fff4f8', out: '#fbc6da', sky: '#e9dcff', trees: ['lolly', 'cotton'], fl: ['#b79af0', '#ffffff', '#ffe27a'], water: ['#f7a8cf', '#ffd3e8'], rim: ['#ffffff', '#c9b2f7'] },
 ];
 const W = 3.5, D = 5.7, GOAL = 1.8, BR = .42, PR = .82, CR = 1.25, X90 = Math.PI / 2, WIN = 5;
 export default function start(c) {
-  const L = c.lv - 1, two = c.two, h = c.hero, Q = THEME[L], P0 = { name: 'splash', flowers: Q.fl, fall: '#ffffff', grass: '#79c465', wither: '#c9c2b8', props: [], ...Q };
+  const L = c.lv - 1, two = c.two, h = c.hero, Q = THEME[L], P0 = { name: 'splash', flowers: Q.fl, fall: '#ffffff', grass: '#5cbf52', wither: '#c9c2b8', props: [], ...Q };
   c.look(P0); c.sky(Q.sky, 40, 80); c.fall(null); c.ground(P0, [], [{ x: 0, z: 0, r: 8.2 }], 15);
   garden(c, 10.5, 24, 70, Q.trees, (x, z) => Math.abs(x) < 7.6 && Math.abs(z) < 9.5 || z > 13 || x > 15); petals(c, 7.4, 14, 90, Q.fl, (x, z) => Math.abs(x) < 4.8 && Math.abs(z) < 7.4);
   // 수영장: 둥근 모서리, 양쪽 골대

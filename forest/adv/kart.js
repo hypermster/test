@@ -5,8 +5,8 @@ import { dusk, DUSK } from './kartdusk.js'; import { garage } from './kartcar.js
 const HW = 4.4, LAPS = 3, TAU = 6.28319, BIG = 1.22;
 // 길: 지나갈 점들(닫힌 곡선), 땅 색, 길 색, 언덕. over = 다리로 건너는 곳
 const TRACK = [
-  { pts: [[-36, 2], [-33, -18], [-15, -27], [3, -17], [19, -25], [37, -15], [38, 7], [21, 18], [2, 12], [-19, 22]], road: ['#f3dcc0', '#ecd1b0'], kerb: ['#ff8fa8', '#ffffff'], bank: '#8fcf78', hill: [.8, 2], ramps: [], pads: [.3, .78],
-    P: { ground: '#a4dc88', ground2: '#94d27a', path: '#f3dcc0', out: '#8fcf78', sky: '#bfe6fb', trees: ['cherry', 'green'], props: ['mushroom', 'rock', 'stump'], flowers: ['#ff9fc4', '#ffffff', '#ffd24a', '#b79af0'], fall: '#ffd1e0', grass: '#79c465', wither: '#c9c2b8' } },
+  { pts: [[-36, 2], [-33, -18], [-15, -27], [3, -17], [19, -25], [37, -15], [38, 7], [21, 18], [2, 12], [-19, 22]], road: ['#f3dcc0', '#ecd1b0'], kerb: ['#ff8fa8', '#ffffff'], bank: '#5cc05a', hill: [.8, 2], ramps: [], pads: [.3, .78],
+    P: { ground: '#74d058', ground2: '#42b45a', path: '#f3dcc0', out: '#4fb858', sky: '#bfe6fb', trees: ['cherry', 'green'], props: ['mushroom', 'rock', 'stump'], flowers: ['#ff9fc4', '#ffffff', '#ffd24a', '#b79af0'], fall: '#ffd1e0', grass: '#5cbf52', wither: '#c9c2b8' } },
   { pts: [[-42, 8], [-40, -16], [-22, -28], [-9, -13], [7, -8], [21, -24], [40, -21], [43, 0], [27, 9], [12, 13], [7, 29], [-13, 33], [-22, 17]], road: ['#dcb583', '#d2a873'], kerb: ['#5fb8e8', '#ffffff'], bank: '#efd6a0', hill: [.7, 3], ramps: [.5], pads: [.16, .66, .9],
     P: { ground: '#f7e2b0', ground2: '#f1d9a2', path: '#dcb583', out: '#f0d79f', sky: '#aee6f5', trees: ['palm'], props: ['shell', 'parasol', 'sandcastle', 'rock'], flowers: ['#ff9f94', '#ffffff', '#ffd24a'], fall: '#ffffff', grass: '#a9cf7a', wither: '#cfc6b4' } },
   { pts: [[-40, -3], [-32, -23], [-13, -22], [0, 0], [13, 22], [32, 24], [42, 4], [32, -21], [13, -22], [0, 0], [-13, 22], [-32, 21]], road: ['#ffe9cf', '#ffdfbd'], kerb: ['#b79af0', '#ffffff'], bank: '#ffc4dc', hill: [0, 1], over: 5.2, ramps: [.36], pads: [.1, .58, .86],
