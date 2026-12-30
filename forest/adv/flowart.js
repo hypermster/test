@@ -46,7 +46,11 @@ export function hills(c, S) {
 const bush = () => { const b = new Clay(); for (const [x, y, z, r, q] of [[0, .3, 0, .46, '#7fc65a'], [.4, .2, .12, .32, '#8fd268'], [-.38, .22, .06, .34, '#74bb52'], [.05, .2, .36, .32, '#97d86e']]) b.add('ball', q, [x, y, z], [r, r * .82, r]); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .2 + (i % 3) * .14; b.add('mini', ['#ff9fc0', '#ffffff', '#ffd45e'][i % 3], [cos(a) * r, .62 - r * .55 + (i % 2) * .05, sin(a) * r + .06], .06); } return b.build(); };
 
 /* ---------- 물 ---------- */
-const FRAG = `precision highp float;varying vec3 vW;varying vec4 vA;uniform float t;uniform vec3 uC[6];uniform vec3 uSun;uniform float uSeaK;
+const FRAG = `precision highp float;varying vec3 vW;varying vec4 vA;uniform float t;uniform vec3 uC[6];
+#ifdef RYB
+varying vec3 vD;uniform vec3 uK[8];
+#endif
+uniform vec3 uSun;uniform float uSeaK;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 nd(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),d=6.*f*(1.-f);float a=h1(i),b=h1(i+vec2(1.,0.)),c=h1(i+vec2(0.,1.)),e=h1(i+vec2(1.,1.));return vec3(mix(mix(a,b,u.x),mix(c,e,u.x),u.y),d*(vec2(b-a,c-a)+(a-b-c+e)*u.yx));}
 void main(){
@@ -55,6 +59,9 @@ void main(){
   float f0=fract(t*.8),f1=fract(t*.8+.5),k=abs(f0-.5)*2.;vec3 n=mix(nd((p-v*(f0-.5)*1.2)*3.1+7.),nd((p-v*(f1-.5)*1.2)*3.1+19.),k),m=mix(nd((p-v*(f0-.5)*1.2)*7.3+3.),nd((p-v*(f1-.5)*1.2)*7.3+31.),k);
   vec2 s=(n.yz*.13+m.yz*.1)*(.55+.45*min(sp,1.4))-v*.13;vec3 N=normalize(vec3(-s.x,1.,-s.y)),V=normalize(cameraPosition-vW),H=normalize(V+uSun);
   float b=vA.w,u=smoothstep(.12,.24,b)*(1.-smoothstep(.76,.88,b)),w=step(.5,b);vec3 lo=mix(mix(uC[0],uC[2],w),uC[4],u),hi=mix(mix(uC[1],uC[3],w),uC[5],u);
+  #ifdef RYB
+  float qd=max(vD.r,max(vD.g,vD.b));vec3 e=clamp(vD/max(qd,.001),0.,1.);e=smoothstep(.12,.8,e);vec3 dk=mix(mix(mix(uK[0],uK[1],e.r),mix(uK[2],uK[3],e.r),e.g),mix(mix(uK[4],uK[5],e.r),mix(uK[6],uK[7],e.r),e.g),e.b);float dm=smoothstep(.05,.34,qd);lo=mix(lo,mix(dk,vec3(1.),.45),dm);hi=mix(hi,dk,dm);
+  #endif
   float deep=smoothstep(.015,mix(.3,1.1,uSeaK),dep);vec3 c=mix(lo,hi,deep*.85+.15*n.x);
   float fr=pow(clamp(1.-dot(N,V),0.,1.),4.);c=mix(c,vec3(.86,.95,1.),fr*.55);
   float edge=smoothstep(.055+uSeaK*.05,.012,dep+(n.x-.5)*(.05+uSeaK*.12)),lap=uSeaK*smoothstep(.1,.02,abs(dep-.3+.16*sin(t*.9+n.x*2.))-.02)*smoothstep(.35,.7,m.x),rush=smoothstep(.56,.78,n.x*.6+m.x*.5)*smoothstep(.45,1.5,sp),foam=clamp(edge*mix(mix(.3,.9,smoothstep(.04,.4,sp)),.8,uSeaK)+rush*.52+lap*.3,0.,1.);
@@ -62,25 +69,27 @@ void main(){
   gl_FragColor=vec4(c,smoothstep(.0005,.03,dep)*clamp(mix(.62+uSeaK*.14,.95,deep)+foam*.3,0.,1.));
   #include <colorspace_fragment>
 }`;
+/* 물감 세 가지가 섞인 빛깔: 0 맑은 물, 1 빨강, 2 노랑, 3 주황, 4 파랑, 5 보라, 6 초록, 7 초콜릿 */
+export const HUES = [DYE.water[1], DYE.red[1], DYE.yellow[1], DYE.orange[1], DYE.blue[1], DYE.purple[1], DYE.green[1], '#8d5636'];
 const uni = (cols, sea) => ({ t: { value: 0 }, uC: { value: cols.flatMap(k => DYE[k].map(C)) }, uSun: { value: new THREE.Vector3(.45, .8, .35).normalize() }, uSeaK: { value: sea } });
 export function water(c, S) {
   const { nx, nz, n } = S, P = new Float32Array(n * 3), A = new Float32Array(n * 4).fill(-.2), g = new THREE.BufferGeometry(), I = []; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; if ((i + j) & 1) I.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1); else I.push(a, a + nx, a + nx + 1, a, a + nx + 1, a + 1); }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const q = (j * nx + i) * 3; P[q] = S.X(i); P[q + 1] = -9; P[q + 2] = S.Z(j); } const pa = new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage), aa = new THREE.BufferAttribute(A, 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', pa); g.setAttribute('wat', aa); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 14);
-  const U = uni(['water', 'water', 'water'], 0), m = own(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: 'attribute vec4 wat;varying vec3 vW;varying vec4 vA;void main(){vA=wat;vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: FRAG }))); m.renderOrder = 2; c.g.add(m);
+  const U = uni(['water', 'water', 'water'], 0), E = S.dyes ? new Float32Array(n * 3) : null, ea = E && new THREE.BufferAttribute(E, 3).setUsage(THREE.DynamicDrawUsage); if (E) { g.setAttribute('dye', ea); U.uK = { value: HUES.map(C) }; } const m = own(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, defines: E ? { RYB: 1 } : {}, transparent: true, depthWrite: false, vertexShader: 'attribute vec4 wat;varying vec3 vW;varying vec4 vA;\n#ifdef RYB\nattribute vec3 dye;varying vec3 vD;\n#endif\nvoid main(){\n#ifdef RYB\nvD=dye;\n#endif\nvA=wat;vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: FRAG }))); m.renderOrder = 2; c.g.add(m);
   const R = new Float32Array(n), DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
   return {
     m, dye(L) { U.uC.value = L.flatMap(k => DYE[k].map(C)); },
     now(T) { U.t.value = T % 500; },
     step(S, T, dt) {
       U.t.value = T % 500; const { H, w, b, qx, qz } = S, k0 = min(1, dt * 16); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-        const a = j * nx + i, q = a * 4, d = w[a]; if (d > .004) { const k = 1 / max(d, .05); R[a] = d; P[a * 3 + 1] = H[a] + d; A[q + 1] = ((i ? qx[a - 1] : 0) + qx[a]) * .5 * k; A[q + 2] = ((j ? qz[a - nx] : 0) + qz[a]) * .5 * k; A[q + 3] = b[a] / d; continue; }
+        const a = j * nx + i, q = a * 4, d = w[a]; if (d > .004) { const k = 1 / max(d, .05); R[a] = d; P[a * 3 + 1] = H[a] + d; A[q + 1] = ((i ? qx[a - 1] : 0) + qx[a]) * .5 * k; A[q + 2] = ((j ? qz[a - nx] : 0) + qz[a]) * .5 * k; A[q + 3] = b[a] / d; if (E) for (let k = 0; k < 3; k++) E[a * 3 + k] = S.dyes[k][a] / d; continue; }
         /* 마른 자리는 옆 물낯을 그대로 이어서 모래 속으로 집어넣는다: 물가가 매끈해진다 */
-        let e = 0, r = 0, x = 0, z = 0, s = 0; for (let k = 0; k < 8; k++) { const u = i + DX[k], v = j + DZ[k]; if (u < 0 || v < 0 || u >= nx || v >= nz) continue; const o = v * nx + u; if (w[o] > .004) { e += H[o] + w[o]; s += b[o] / w[o]; x += A[o * 4 + 1]; z += A[o * 4 + 2]; r++; } }
-        if (r) { e /= r; P[a * 3 + 1] = min(e, H[a] + .004); R[a] = e > H[a] ? -.035 : max(-.2, e - H[a]); A[q + 1] = x / r; A[q + 2] = z / r; A[q + 3] = s / r; } else { P[a * 3 + 1] = H[a] - .06; R[a] = -.2; }
+        let e = 0, r = 0, x = 0, z = 0, s = 0, c0 = 0, c1 = 0, c2 = 0; for (let k = 0; k < 8; k++) { const u = i + DX[k], v = j + DZ[k]; if (u < 0 || v < 0 || u >= nx || v >= nz) continue; const o = v * nx + u; if (w[o] > .004) { e += H[o] + w[o]; s += b[o] / w[o]; x += A[o * 4 + 1]; z += A[o * 4 + 2]; r++; if (E) { c0 += S.dyes[0][o] / w[o]; c1 += S.dyes[1][o] / w[o]; c2 += S.dyes[2][o] / w[o]; } } }
+        if (r) { e /= r; P[a * 3 + 1] = min(e, H[a] + .004); R[a] = e > H[a] ? -.035 : max(-.2, e - H[a]); A[q + 1] = x / r; A[q + 2] = z / r; A[q + 3] = s / r; if (E) { E[a * 3] = c0 / r; E[a * 3 + 1] = c1 / r; E[a * 3 + 2] = c2 / r; } } else { P[a * 3 + 1] = H[a] - .06; R[a] = -.2; }
       }
       /* 물이 번지는 앞머리가 모눈대로 각지지 않게: 옆자리와 섞고, 시간으로도 부드럽게 */
       for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const a = j * nx + i, r = R[a], u = R[a - 1], v = R[a + 1], y = R[a - nx], z = R[a + nx], g = (r > 0) + (u > 0) + (v > 0) + (y > 0) + (z > 0), t = g && g < 5 ? r * .44 + (max(u, -.04) + max(v, -.04) + max(y, -.04) + max(z, -.04)) * .14 : r, q = a * 4; A[q] = t < -.19 && A[q] < -.03 ? -.2 : A[q] + (t - A[q]) * k0; }
-      pa.needsUpdate = aa.needsUpdate = true;
+      pa.needsUpdate = aa.needsUpdate = true; if (E) ea.needsUpdate = true;
     },
   };
 }
@@ -112,9 +121,9 @@ export function garden(c, S) {
 }
 
 /* ---------- 놓이는 것들 ---------- */
-const STONE = { water: ['#e6e1ee', '#d2ccdf', '#f4f0f8'], red: ['#ffb3c1', '#f58aa0', '#ffd4dc'], yellow: ['#ffe28a', '#f8c94e', '#fff0bd'], blue: ['#a9d8fb', '#77b9f0', '#d3ecff'] };
+const STONE = { water: ['#e6e1ee', '#d2ccdf', '#f4f0f8'], red: ['#ffb3c1', '#f58aa0', '#ffd4dc'], yellow: ['#ffe28a', '#f8c94e', '#fff0bd'], blue: ['#a9d8fb', '#77b9f0', '#d3ecff'], rain: ['#ffb3c1', '#ffe28a', '#a9d8fb', '#b9ecb0', '#dcbcff'] };
 /* 샘: 둥근 돌을 두른 옹달샘. 앞쪽은 물이 나가게 트여 있다 */
-export const spring = (c, k) => mesh(c.G3('flSpring' + k, () => { const b = new Clay(), q = STONE[k]; for (let i = 0; i < 11; i++) { const a = HP + .62 + i / 10 * (TAU - 1.24), r = .74 + (i % 2) * .04, s = .19 + (i * 5 % 3) * .025; b.add('ball', q[i % 3], [cos(a) * r, .1, sin(a) * r], [s, s * .8, s * .9], [0, i, 0]); } b.add('ball', q[1], [-.1, .3, -.86], [.42, .5, .3]).add('ball', q[0], [.24, .22, -.84], [.34, .36, .28]).add('ball', '#8fcf62', [-.12, .74, -.86], [.3, .13, .22]).add('mini', '#ff9fc0', [-.05, .88, -.8], .06).add('mini', '#ffffff', [-.22, .85, -.78], .05); return b.build(); }));
+export const spring = (c, k) => mesh(c.G3('flSpring' + k, () => { const b = new Clay(), q = STONE[k]; for (let i = 0; i < 11; i++) { const a = HP + .62 + i / 10 * (TAU - 1.24), r = .74 + (i % 2) * .04, s = .19 + (i * 5 % 3) * .025; b.add('ball', q[i % q.length], [cos(a) * r, .1, sin(a) * r], [s, s * .8, s * .9], [0, i, 0]); } b.add('ball', q[1], [-.1, .3, -.86], [.42, .5, .3]).add('ball', q[0], [.24, .22, -.84], [.34, .36, .28]).add('ball', '#8fcf62', [-.12, .74, -.86], [.3, .13, .22]).add('mini', '#ff9fc0', [-.05, .88, -.8], .06).add('mini', '#ffffff', [-.22, .85, -.78], .05); return b.build(); }));
 /* 못 둘레의 조약돌과 시든 새싹 */
 export function rim(c, p, tint) {
   const G = new THREE.Group(), n = 17, m = own(new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7), lam({}), n)), L = [], col = tint ? [DYE[tint][0], '#fffaf2', DYE[tint][1]] : ['#efe6dc', '#ffffff', '#d9cfd8']; m.castShadow = m.receiveShadow = true; for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(.12), r = p.r + .1 + rnd(-.04, .06); L.push({ x: p.x + cos(a) * r, z: p.z + sin(a) * r, s: rnd(.1, .16), a }); m.setColorAt(i, K.set(col[i % 3])); } m.frustumCulled = false; G.add(m);

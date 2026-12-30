@@ -138,6 +138,7 @@ export function makeVillage(c) {
     snowy: [n => tr('눈싸움 이기기 {0}/{1}', S.snowy?.w || 0, n), n => tr('눈싸움에서 {0}번 이기면 드려요.', n)],
     derby: [n => tr('방울 대회 1등 {0}/{1}', S.derby?.w || 0, n), n => tr('방울 대회에서 1등을 {0}번 하면 드려요.', n)],
     bday: [n => tr('생일잔치 {0}/{1}', S.party?.n || 0, n), n => tr('생일잔치를 {0}번 열면 드려요.', n)],
+    wish: [n => tr('모래 놀이터 친구 바람 {0}/{1}', S.box?.sand?.n || 0, n), n => tr('「졸졸 물길」의 내 모래 놀이터에서 바람을 {0}가지 들어주면 드려요.', n)],
     toy: [() => tr('인형 뽑기에서 뽑기'), () => tr('놀이동산의 인형 뽑기에서 뽑을 수 있어요.')], lost: [() => tr('콩알 대모험에서 찾기'), () => tr('「콩알 대모험」의 숨은 샛길에 있어요.')], tale: [() => tr('이야기책 선물'), n => tr('이야기책에서 「{0}」 결말을 보면 드려요.', ENDS[n].name)],
   }, gift = (adv, i) => { const [p, n] = adv.split(':'), A = c.ADV[adv]; return n && GIFT[p] ? GIFT[p][i](n) : !A ? tr('선물이에요!') : i ? tr('깜짝 모험 「{0}」에서 별 셋을 받으면 드려요.', tr(A.name)) : tr('「{0}」 선물', tr(A.name)); };
   function html() {
