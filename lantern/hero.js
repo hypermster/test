@@ -3,9 +3,10 @@ import * as T from '../forest/vendor/three.module.min.js';
 import { toon, white } from './toon.js'; import { Face, LOOKS } from './face.js';
 const A = { uint8: Uint8Array, int8: Int8Array, uint16: Uint16Array, uint32: Uint32Array, float32: Float32Array };
 export async function loadHero(url, { face = 1024, cloth = null } = {}) {
+  const shade = new Image(); shade.src = new URL('./bang.webp', import.meta.url).href; await shade.decode().catch(() => {});
   const b = await (await fetch(url)).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), base = 4 + n, arr = ([o, l, t]) => new A[t](b.slice(base + o, base + o + l * A[t].BYTES_PER_ELEMENT));
   const bones = h.bones.map(([k, p, at]) => { const q = new T.Bone(); q.name = k; q.userData.at = new T.Vector3(...at); return q; }), B = {}; h.bones.forEach(([k, p, at], i) => { const q = bones[i]; B[k] = q; q.position.set(...at); if (p >= 0) { bones[p].add(q); q.position.sub(bones[p].userData.at); } q.userData.rest = q.position.clone(); });
-  const g = new T.Group(); g.add(bones[0]); g.updateMatrixWorld(true); const sk = new T.Skeleton(bones), F = new Face(face), ft = new T.CanvasTexture(F.cv); ft.colorSpace = T.SRGBColorSpace; ft.anisotropy = 4; ft.generateMipmaps = true; ft.minFilter = T.LinearMipmapLinearFilter; F.draw(LOOKS.calm);
+  const g = new T.Group(); g.add(bones[0]); g.updateMatrixWorld(true); const sk = new T.Skeleton(bones), F = new Face(face), ft = new T.CanvasTexture(F.cv); ft.colorSpace = T.SRGBColorSpace; ft.anisotropy = 4; ft.generateMipmaps = true; ft.minFilter = T.LinearMipmapLinearFilter; F.bang = shade.naturalWidth ? shade : null; F.draw(LOOKS.calm);
   const maps = { face: ft, cloth }, meshes = [], lines = [];
   for (const m of h.meshes) {
     const G = new T.BufferGeometry(), q = arr(m.pos), P = new Float32Array(q.length); for (let i = 0; i < q.length; i++) P[i] = m.lo[i % 3] + q[i] / 65535 * (m.hi[i % 3] - m.lo[i % 3]);

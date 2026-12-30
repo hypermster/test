@@ -43,6 +43,9 @@ void main(){
  vec4 tx=texture2D(map,vU);vec3 base=tx.rgb*vC;
 #ifdef LINE
  vec3 lc=pow(base,vec3(1.35))*vec3(.30,.20,.27);
+#ifdef HAIR
+ lc=base*vec3(.24,.13,.15);
+#endif
 #ifdef SKIN
  lc=base*vec3(.46,.19,.17);
 #endif
@@ -50,31 +53,54 @@ void main(){
 #include <colorspace_fragment>
 return;
 #endif
- float sh=shadow(),nl=dot(n,uKey);
+ float sh=1.,nl=dot(n,uKey);
+#ifndef FACE
+ sh=shadow();
+#endif
 #ifdef HAIR
- float k=ns(vU.x*7.+vS*3.7),k2=ns(vU.x*23.+vS*1.3+vU.y*.8);base*=.90+.12*k+.08*k2;float eg=smoothstep(.0,.10,vU.x)*smoothstep(1.,.90,vU.x);base*=mix(.74,1.,eg);
+ float k=ns(vU.x*9.+vS*3.7),k2=ns(vU.x*26.+vS*1.3+vU.y*.8);base*=.95+.05*k+.05*k2;float eg=smoothstep(.0,.20,vU.x)*smoothstep(1.,.80,vU.x);base*=mix(vec3(.66,.52,.58),vec3(1.),eg)*mix(vec3(.86,.78,.80),vec3(1.),smoothstep(.0,.22,vU.y));
 #endif
  float w=
 #ifdef SKIN
- .055;float lit=smoothstep(-w,w,nl+.12)*mix(.0,1.,sh);
+ .07;float lit=smoothstep(-w,w,nl+
+#ifdef FACE
+ .22
+#else
+ .12
+#endif
+ )*sh;
 #elif defined(HAIR)
- .09;float lit=smoothstep(-w,w,nl-.02+(k-.5)*.22)*sh;
+ .16;float lit=smoothstep(-w,w,nl+.04+(k-.5)*.26)*mix(.25,1.,sh);
 #else
  .10;float lit=smoothstep(-w,w,nl-.02)*sh;
 #endif
  vec3 amb=mix(uGnd,uSky,n.y*.5+.5);
  vec3 shc=uSh;
 #ifdef SKIN
- shc=mix(uSh,vec3(.98,.60,.58),.42);
+ shc=mix(uSh,vec3(1.,.66,.64),.55);
+#endif
+#ifdef HAIR
+ shc=mix(uSh,vec3(.88,.60,.64),.50);
 #endif
  float band=exp(-pow((nl+.02)/.16,2.))*sh; /* 그늘 가장자리에 붉은 기운 */
- vec3 c=base*(uKeyC*mix(shc,vec3(1.),lit)+amb);
+ float mid=smoothstep(.02,.62,nl+.10*n.y); /* 밝은 곳 안에서도 둥글게 한 번 더 */
+ vec3 c=base*(uKeyC*mix(shc,vec3(1.),lit)*mix(mix(shc,vec3(1.),
+#ifdef FACE
+ .80
+#elif defined(SKIN)
+ .72
+#elif defined(HAIR)
+ .50
+#else
+ .62
+#endif
+ ),vec3(1.03),mid)+amb);
 #ifdef SKIN
  c+=base*uKeyC*band*vec3(.10,.0,-.02);
 #endif
  for(int i=0;i<${N};i++){vec3 d=uPP[i]-vP;float r2=dot(d,d);d*=inversesqrt(r2);float q=dot(n,d);float a=1./(1.+r2*1.4);c+=base*uPC[i]*a*(smoothstep(-.12,.22,q)*.75+.25*(q*.5+.5));}
 #ifdef HAIR
- float hy=n.y*.86+dot(n,V)*.22+(k-.5)*.13,ring=smoothstep(.60,.635,hy)*smoothstep(.80,.745,hy+(k2-.5)*.10)*eg*smoothstep(.15,.5,dot(n,V));c=mix(c,(base*1.75+vec3(.10,.08,.09))*uKeyC*(.45+.55*lit),ring*.72);
+ float hy=n.y*.82+dot(n,V)*.24,jg=(k-.5)*.20+(k2-.5)*.10,ring=smoothstep(.56+jg,.62+jg,hy)*(1.-smoothstep(.80,.97,hy+jg*.4))*eg*smoothstep(.05,.4,dot(n,V));c=mix(c,(vec3(1.,.93,.90)*.86+base*.22)*uKeyC*(.50+.50*lit),ring*.80);c+=base*vec3(.16,.09,.08)*uKeyC*smoothstep(.40,.60,hy+jg)*(1.-ring)*lit;
 #endif
 #ifdef SHEEN
  vec3 h=normalize(V+uKey);c+=vC*uKeyC*smoothstep(.86,.93,dot(n,h))*.10*lit;
@@ -86,7 +112,7 @@ return;
 }`;
 export const white = (() => { const t = new T.DataTexture(new Uint8Array([255, 255, 255, 128]), 1, 1); t.needsUpdate = true; return t; })();
 export function toon(kind, map, def = {}) {
-  const mk = line => new T.ShaderMaterial({ uniforms: { ...LIT, map: { value: map || white } }, vertexShader: 'uniform vec2 uPx;uniform float uLine;\n' + VS, fragmentShader: FS, defines: { ...(kind === 'skin' || kind === 'face' ? { SKIN: '' } : kind === 'hair' ? { HAIR: '' } : {}), ...(line ? { LINE: '' } : {}), ...def }, side: line ? T.BackSide : T.FrontSide });
+  const mk = line => new T.ShaderMaterial({ uniforms: { ...LIT, map: { value: map || white } }, vertexShader: 'uniform vec2 uPx;uniform float uLine;\n' + VS, fragmentShader: FS, defines: { ...(kind === 'face' ? { SKIN: '', FACE: '' } : kind === 'skin' ? { SKIN: '' } : kind === 'hair' ? { HAIR: '' } : {}), ...(line ? { LINE: '' } : {}), ...def }, side: line ? T.BackSide : T.FrontSide });
   return [mk(false), mk(true)];
 }
 // 주인공만의 그림자 판
