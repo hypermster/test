@@ -173,7 +173,7 @@ export function lifeMat({ leaf = false, grow = false, sway = 0, skin, ...o } = {
       ${K.key || grow ? '' : UP}${sway ? `transformed.x+=sin(uTime*1.7+lc.x*.6+lc.y*.4)*${sway.toFixed(3)}*transformed.y;` : ''}
       vLW=(lm*vec4(transformed,1.)).xyz;${fine ? `vWake=vec2(${AWAKE},cloudy(vLW.xz));` : ''}${K.put || ''}`);
     sh.fragmentShader = LIFE + 'uniform vec3 uWither;uniform float uSnow;varying vec3 vSN;\n' + (fine ? 'varying vec2 vWake;\n' : '') + (leaf ? 'uniform sampler2D uLeaf;varying vec2 vLf;\n' : '') + (K.pre || '') + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      ${leaf ? LEAF : ''}{${K.color || ''}}${K.key || grow ? '' : SNOW}${fine ? TINT('vWake.x', 'vWake.y') : FADE}`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (K.bump || '')).replace(leaf ? '#include <normal_fragment_begin>' : '\0', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
+      ${leaf ? LEAF : ''}{${K.color || ''}}${K.key || grow ? '' : '\n#ifndef G_HEAP\n' + SNOW + '\n#endif\n'}${fine ? TINT('vWake.x', 'vWake.y') : FADE}`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (K.bump || '')).replace(leaf ? '#include <normal_fragment_begin>' : '\0', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
   };
   m.customProgramCacheKey = () => 'life' + leaf + grow + sway + !!o.map + (K.key || '');
   return m;
@@ -202,7 +202,7 @@ export const MAT = {
 let leafD = null; export const leafShade = () => leafD ??= (() => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.onBeforeCompile = sh => { sh.uniforms.uLeaf = uLeaf; sh.vertexShader = 'varying vec2 vLf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLf=uv;'); sh.fragmentShader = 'varying vec2 vLf;uniform sampler2D uLeaf;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vLf.x>.001&&texture2D(uLeaf,vLf).g<.36)discard;'); }; m.customProgramCacheKey = () => 'leafD'; return m; })();
 // 잎 그림이 붙은 모양은 잎을 그릴 줄 아는 재질로 바꾼다
 export const leafMat = (g, m) => g?.userData.leafy && (m === MAT.soft || m === MAT.life || m === MAT.hide) ? MAT.leafy : m;
-MAT.food.defines = { G_CLAY: '' }; MAT.hide.defines = { G_CLAY: '' };
+MAT.heap = lifeMat(); MAT.heap.defines = { G_HEAP: '' }; MAT.food.defines = { G_CLAY: '' }; MAT.hide.defines = { G_CLAY: '' };
 const mesh = (g, m = MAT.soft) => { const o = new THREE.Mesh(g, leafMat(g, m)); o.castShadow = true; return o; };
 
 /* ---------- 동물 ---------- */

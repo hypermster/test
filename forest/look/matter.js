@@ -21,6 +21,11 @@ const FEEL = `if(gA.x>0.){
   gRo=.62;gThin=float(G_THIN);gWax=.5;gSp=.028;
   #elif defined(G_WET)
   gRo=.13;gSp=.05;gWax=0.;
+  #elif defined(G_HEAP)
+  /* 눈 둔덕: 아주 많이 겹쳐 놓으므로 결은 위에서 한 번만 짚고, 하늘은 비추지 않는다 */
+  gRo=.7;gSp=.02;gWax=1.1;gInk=vec3(.016,.045,.095);
+  {vec3 p=vGp*.55;vec4 t=textureGrad(gGrain,vec3(p.zx,6.),dFdx(p).zx,dFdy(p).zx);normal=normalize(normal+normalMatrix*vec3(t.y-.5,0.,t.x-.5)*(.63*gA.x/(length(normalMatrix[1])+1e-4)));gCav=1.+min(t.a-.5,0.)*.1;
+  if(gA.z>.5){vec3 f=floor(vGp*26.);float h=fract(sin(dot(f,vec3(12.99,78.23,37.72)))*43758.5),e=fract(h*17.+dot(normalize(vViewPosition),vec3(3.1,5.7,1.9))*2.3);gGloss+=vec3(.85,.93,1.)*step(.93,h)*smoothstep(.9,1.,e)*.9*(1.-smoothstep(12.,30.,length(vViewPosition)));}}
   #else
   vec3 q=sqrt(max(diffuseColor.rgb,0.));float mx=max(q.r,max(q.g,q.b)),mn=min(q.r,min(q.g,q.b)),sat=(mx-mn)/(mx+.001),hue=(q.g-q.b)/(q.r-q.b+.001),k=0.,a=.5,c=.1,z=1.1,ro=1.;
   #ifdef G_GROUND
@@ -69,7 +74,7 @@ void RE_IndirectDiffuse_Lambert(const in vec3 irradiance,const in vec3 geometryP
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
 `;
 const OUT = `if(gA.x>0.){vec3 v=normalize(vViewPosition),r=inverseTransformDirection(reflect(-v,normal),viewMatrix);float nv=saturate(dot(normal,v)),f=gSp+max(0.,1.-gRo-gSp)*pow(1.-nv,5.)*.75;
-  #if !defined(G_BLADE)&&!defined(G_LEAF)
+  #if !defined(G_BLADE)&&!defined(G_LEAF)&&!defined(G_HEAP)
   gGloss+=textureLod(gSky,vec2(atan(r.z,r.x)*.1591549+.5,acos(clamp(r.y,-1.,1.))*.3183099),gRo*5.5).rgb*f*gA.y*gCav;
   #endif
   #if NUM_DIR_LIGHTS>0
@@ -79,8 +84,8 @@ const OUT = `if(gA.x>0.){vec3 v=normalize(vViewPosition),r=inverseTransformDirec
 vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance + gGloss;`;
 // 부드러운 그림자: 가린 물건이 바닥에서 멀수록 넓게 번진다
 const SOFT = `
-  #if defined(G_BLADE)||defined(G_LEAF)
-  /* 풀잎과 나뭇잎은 아주 많이 겹치므로 그림자를 네 번만 짚어 본다 */
+  #if defined(G_BLADE)||defined(G_LEAF)||defined(G_HEAP)
+  /* 풀잎과 나뭇잎, 눈 둔덕은 아주 많이 겹치므로 그림자를 네 번만 짚어 본다 */
   {vec2 gt=1./shadowMapSize;float gr=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));vec2 u=vec2(cos(gr),sin(gr))*gt*1.7,v=vec2(-u.y,u.x)*.6;shadow=.25*(texture2DCompare(shadowMap,shadowCoord.xy+u,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy-u,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+v,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy-v,shadowCoord.z));}
   #else
   vec2 gt=1./shadowMapSize;float gr=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),zb=0.,nb=0.;mat2 gm=mat2(cos(gr),sin(gr),-sin(gr),cos(gr));
