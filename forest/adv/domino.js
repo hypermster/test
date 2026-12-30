@@ -1,7 +1,7 @@
 // 도르르 도미노: 손가락으로 길을 그리면 도미노가 줄줄이 선다. 톡 밀면 도르르 쓰러지며 종을 울려 잠꾸러기 친구들을 깨운다.
 // 규칙은 dominorule.js, 모양은 dominoart.js, 여기는 그리기·밀기·카메라·놀이의 흐름.
 import { SCR } from '../size.js';
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, pick, clamp, ease, mix, shuffle, RAIN, shout, own, tallNow, tr } from './kit.js';
+import { THREE, Clay, SHAPES, MAT, mesh, rnd, pick, clamp, ease, mix, shuffle, RAIN, shout, own, tallNow, tr, flat4, fitter } from './kit.js';
 import { SP, DIRS, COURSE, PN, PICS, paint, make, fresh, begin, stroke, finish, undo, wave, wrap } from './dominorule.js';
 import { DW, DH, DT, slab, pile, candy, yard, bed, badge, rock, pad, brook, burrow, mole, marble } from './dominoart.js';
 const { sin, cos, PI, min, max, abs, hypot, atan2, floor } = Math, HP = PI / 2, TAU = PI * 2;
@@ -82,12 +82,7 @@ export default function start(c) {
   function why() { const w = S.why; if (!w || hintT > 0) return; if (w === 'max') { hintT = 5; c.sfx.no(); c.hint(tr('도미노를 다 썼어요! 조금 지우고 더 짧은 길을 찾아봐요.'), 4); } else if (w === 'wet' && !told.wet) { told.wet = 1; hintT = 5; say(B.M.ball ? 'ball' : B.M.holes.length ? 'hole' : 'bridge', 4); } }
   const turnBall = () => { const b = B.M.ball; b.d = (b.d + 1) % DIRS; B.ball.aim(b.d); c.sfx.click(); c.sfx.soft(72 + b.d * 2, .1); idle = 0; };
   /* ---------- 카메라 ---------- */
-  let fitK = '', fitV = null; const box = (w, d, z0 = 0, y = 0) => [[-w / 2, 0, z0 - d / 2], [w / 2, 0, z0 - d / 2], [-w / 2, 0, z0 + d / 2], [w / 2, 0, z0 + d / 2], [0, y, z0 - d / 2]];
-  function fit(key, P0, a, r, yw = 0) {
-    const k0 = [key, SCR.w, SCR.h, c.cam.fov, yw, ...r].join(); if (k0 === fitK) return fitV; const cy = cos(yw), sy = sin(yw), pts = P0.map(([x, y, z]) => [x * cy - z * sy, y, x * sy + z * cy]); const w = SCR.w, hh = SCR.h, f = Math.tan(c.cam.fov * PI / 360), asp = w / hh, sa = sin(a), ca = cos(a), X0 = r[0] / w * 2 - 1, X1 = r[2] / w * 2 - 1, Y0 = 1 - r[3] / hh * 2, Y1 = 1 - r[1] / hh * 2; let k = 26, lx = 0, lz = 0;
-    for (let n = 0; n < 50; n++) { let u0 = 9, u1 = -9, v0 = 9, v1 = -9; for (const [x, y, z] of pts) { const dz = z - lz, dep = k - y * sa - dz * ca, u = (x - lx) / (dep * f * asp), v = (y * ca - dz * sa) / (dep * f); u0 = min(u0, u); u1 = max(u1, u); v0 = min(v0, v); v1 = max(v1, v); } const q = max((u1 - u0) / (X1 - X0), (v1 - v0) / (Y1 - Y0)); k *= 1 + (q - 1) * .8; lx += ((u0 + u1) / 2 - (X0 + X1) / 2) * k * f * asp * .8; lz -= ((v0 + v1) / 2 - (Y0 + Y1) / 2) * k * f / sa * .8; }
-    const bk = (x, z) => [x * cy + z * sy, z * cy - x * sy], p = bk(lx, lz), q = bk(lx, lz + ca * k); fitK = k0; return fitV = { l: [p[0], 0, p[1]], e: [q[0], sa * k, q[1]] };
-  }
+  const box = flat4, fit = fitter(c);
   const area = () => { const t = tallNow(), p = document.getElementById('bPause').getBoundingClientRect(), up = (p.width ? p.bottom : 60) + 6, q = bar.getBoundingClientRect(); return t ? [8, up, SCR.w - 8, (q.width ? q.top : SCR.h - 80) - 8] : [8, up, (q.width ? q.left : SCR.w - 130) - 8, SCR.h - 8]; };
   const side = () => tallNow() === tall0 ? 0 : HP, front = { x: 0, z: 0 }; let yaw = 0;
   /* ---------- 그리기 ---------- */

@@ -56,6 +56,16 @@ export function under(d) { const m = document.getElementById('msg'); if (d.class
 export function ride(h, wide = 0, up = 0) { const b = h.b; b.legL.rotation.set(-1.35 + wide * .5, 0, wide * .55); b.legR.rotation.set(-1.35 + wide * .5, 0, -wide * .55); b.footL.rotation.set(0, 0, 0); b.footR.rotation.set(0, 0, 0); if (up) { b.armL.rotation.set(0, 0, 1.9); b.armR.rotation.set(0, 0, -1.9); } else { b.armL.rotation.set(-.85, 0, 0); b.armR.rotation.set(-.85, 0, 0); } b.foreL.rotation.set(-.3, 0, 0); b.foreR.rotation.set(-.3, 0, 0); }
 // 너비 w, 앞뒤 d, 높이 hh인 판이 화면에 꼭 들어오게 카메라를 놓는다. a = 내려다보는 각도, up = 위쪽 글자 자리만큼 밀기
 export function frame(c, l, e, x, z, w, d, hh = 1.5, a = 1, up = 0) { const f = Math.tan(c.cam.fov * Math.PI / 360), k = Math.max(w / 2 / (f * c.cam.aspect) + d / 2 * Math.cos(a), (d / 2 * Math.sin(a) + hh / 2 * Math.cos(a)) / f + d / 2 * Math.cos(a) * .5); l.set(x, hh * .3, z - up * k); e.set(x, hh * .3 + Math.sin(a) * k, z - up * k + Math.cos(a) * k); return k; }
+/* 바닥의 네모(와 높은 점들)가 화면의 r = [왼, 위, 오른, 아래] 안에 꼭 들어오게 하는 카메라 자리. a = 내려다보는 각도, yw = 옆으로 도는 각도. k가 같으면 다시 세지 않는다 */
+export const flat4 = (w, d, z0 = 0, y = 0) => [[-w / 2, 0, z0 - d / 2], [w / 2, 0, z0 - d / 2], [-w / 2, 0, z0 + d / 2], [w / 2, 0, z0 + d / 2], [0, y, z0 - d / 2]];
+export function fitter(c) {
+  const { sin, cos, max, min, PI } = Math; let was = '', out = null;
+  return (key, P0, a, r, yw = 0) => {
+    const k0 = [key, SCR.w, SCR.h, c.cam.fov, yw, ...r].join(); if (k0 === was) return out; const cy = cos(yw), sy = sin(yw), pts = P0.map(([x, y, z]) => [x * cy - z * sy, y, x * sy + z * cy]); const w = SCR.w, hh = SCR.h, f = Math.tan(c.cam.fov * PI / 360), asp = w / hh, sa = sin(a), ca = cos(a), X0 = r[0] / w * 2 - 1, X1 = r[2] / w * 2 - 1, Y0 = 1 - r[3] / hh * 2, Y1 = 1 - r[1] / hh * 2; let k = 26, lx = 0, lz = 0;
+    for (let n = 0; n < 50; n++) { let u0 = 9, u1 = -9, v0 = 9, v1 = -9; for (const [x, y, z] of pts) { const dz = z - lz, dep = k - y * sa - dz * ca, u = (x - lx) / (dep * f * asp), v = (y * ca - dz * sa) / (dep * f); u0 = min(u0, u); u1 = max(u1, u); v0 = min(v0, v); v1 = max(v1, v); } const q = max((u1 - u0) / (X1 - X0), (v1 - v0) / (Y1 - Y0)); k *= 1 + (q - 1) * .8; lx += ((u0 + u1) / 2 - (X0 + X1) / 2) * k * f * asp * .8; lz -= ((v0 + v1) / 2 - (Y0 + Y1) / 2) * k * f / sa * .8; }
+    const bk = (x, z) => [x * cy + z * sy, z * cy - x * sy], p = bk(lx, lz), q = bk(lx, lz + ca * k); was = k0; return out = { l: [p[0], 0, p[1]], e: [q[0], sa * k, q[1]] };
+  };
+}
 export const own = m => { m.userData.own = true; return m; }, once = m => { m.userData.geo = true; return m; };   // 모험이 끝나면 함께 치울 것: own = 모양과 색, once = 모양만
 export const tallNow = () => SCR.w < SCR.h;
 // 둘레에 나무와 꽃 심기: in(x, z)가 참인 자리는 비운다

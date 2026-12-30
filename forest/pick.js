@@ -6,7 +6,7 @@ export const SORTS = {
   think: ['생각', '곰곰이 생각해요', 'globe', 'train room case echo popup globe domino crayon show'],
   hand: ['솜씨', '내 솜씨를 보여 줘요', 'bake', 'bake cake shop song snow star pop golf'],
   quest: ['탐험', '두근두근 탐험해요', 'sea', 'dig sea bean balloon maze'],
-  help: ['도와주기', '친구를 도와줘요', 'vet', 'vet bath fish night'],
+  help: ['도와주기', '친구를 도와줘요', 'vet', 'vet herd bath fish night'],
 };
 /* 단추 그림에서 크게 보여 줄 곳 */
 const EYE = { sled: '52% 73%', globe: '76% 38%', bake: '97% 85%', sea: '97% 3%', vet: '41% 45%', splash: '100% 15%', doodle: '87% 0', puppet: '70% 38%', fly: '18% 22%' };
