@@ -41,7 +41,7 @@ export function makeFair(c) {
     if (!open || t > .8 && hypot(input.x, input.y) > .5) return leave(); hero.sp = 0;
     if (ride.k === 'wheel') {
       // 폴짝 뛰어올라 자리에 앉고, 한 바퀴 돌면 내린다
-      const m = cabs[ride.i].position, q = min(1, t / .75), u = q * q * (3 - 2 * q), side = ride.pal ? -.52 : 0; hero.x = mix(ride.from[0], m.x + side, u); hero.z = mix(ride.from[1], m.z - .12, u); hero.y = mix(0, m.y + SEAT, u) + sin(u * PI) * 1.1; hero.a = q < .5 ? PI : hero.a * (1 - min(1, dt * 10)); if (q === 1 && !ride.shut) { ride.shut = 1; flat(ride.pal?.m, 0); sfx.pop(); burst(m.x, m.y + .4, m.z + 1.3, 8, 'star', undefined, 2, .14); }
+      const m = ride.at = cabs[ride.i].position, q = min(1, t / .75), u = q * q * (3 - 2 * q), side = ride.pal ? -.52 : 0; hero.x = mix(ride.from[0], m.x + side, u); hero.z = mix(ride.from[1], m.z - .12, u); hero.y = mix(0, m.y + SEAT, u) + sin(u * PI) * 1.1; hero.a = q < .5 ? PI : hero.a * (1 - min(1, dt * 10)); if (q === 1 && !ride.shut) { ride.shut = 1; flat(ride.pal?.m, 0); sfx.pop(); burst(m.x, m.y + .4, m.z + 1.3, 8, 'star', undefined, 2, .14); }
       if (ride.p >= 1) leave(); else if (m.y > WY + 3 && Math.random() < dt * 1.6) burst(m.x + rnd(-3, 3), m.y + rnd(0, 2), wz + rnd(-1, 2), 2, 'star', undefined, 1.2, .14);
     }
     else { const a = caro.rotation.y + ride.i / 6 * TAU, q = min(1, t / .75), u = q * q * (3 - 2 * q), f = -.1; hero.x = mix(ride.from[0], caro.position.x + sin(a) * HR + cos(a) * f, u); hero.z = mix(ride.from[1], caro.position.z + cos(a) * HR - sin(a) * f, u); hero.y = mix(0, horses[ride.i].position.y + 1.12 - HIP, u) + sin(u * PI) * .8; hero.a = q < .4 ? PI : a + PI / 2; if (t > 17.5) leave(); }

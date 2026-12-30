@@ -48,6 +48,10 @@ export const GRADES = {
   room: { lift: [.002, .0008, 0], gain: [1.02, 1, .975], sat: 1.05, con: .06, vig: .2, shade: [.46, .32, .32], ray: 0, glow: .28, cut: .92 },
   night: { lift: [0, .0005, .003], gain: [1, 1, 1.03], sat: 1.06, con: .06, vig: .28, shade: [.3, .3, .5], ray: .4, glow: .6, cut: .6 },
   dusk: { lift: [0, .001, .006], gain: [1.03, .995, .97], sat: 1.05, con: .16, vig: .28, shade: [.32, .36, .66], ray: 1.3, glow: .5, cut: .8 },
+  /* 마을의 아침, 노을, 달밤 */
+  dawn: { lift: [.001, .001, .003], gain: [1.02, 1.005, 1.01], sat: 1.08, con: .08, vig: .12, shade: [.4, .36, .54], ray: 1.2, glow: .4, cut: .9 },
+  eve: { lift: [.001, .0005, .004], gain: [1.02, .99, .98], sat: 1.08, con: .12, vig: .22, shade: [.36, .32, .6], ray: 1.1, glow: .5, cut: .82 },
+  moon: { lift: [0, .0008, .004], gain: [1.02, 1, 1.02], sat: 1.12, con: .08, vig: .24, shade: [.3, .3, .55], ray: 0, glow: .75, cut: .62 },
   sea: { lift: [0, .001, .0025], gain: [1, 1, 1], sat: 1.05, con: .06, vig: .26, shade: [.3, .42, .55], ray: 0, glow: .5, cut: .7 },
 };
 export function makeLens({ renderer, sun, grain }) {

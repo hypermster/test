@@ -35,5 +35,5 @@ export function makeFest(c) {
     T += dt; if (hello > 0 && open && !c.busy() && (hello -= dt) <= 0) { hello = 0; S.saw = seasonNow(S); hint(tr(HELLO[S.saw]), 5); sfx.twinkle(); c.save(); }
     if (to) { turnT += dt; const [s, col] = FALL[to]; if (Math.random() < dt * 40) { const a = rnd(6.28), r = rnd(1, 3.2 + turnT * 4); burst(TX + sin(a) * r, rnd(2.4, 5), TZ + cos(a) * r, 3, s, col, 2.4, .2); } if (turnT > 1.15) { to = null; c.reseason(); } }
   }
-  return { start, step, choose, set, near: () => null, get flags() { return flags; }, get busy() { return !!to; }, tap: () => !!to, press: () => [], stop() { to = null; flags = null; } };
+  return { skip: () => { hello = 0; }, start, step, choose, set, near: () => null, get flags() { return flags; }, get busy() { return !!to; }, tap: () => !!to, press: () => [], stop() { to = null; flags = null; } };
 }

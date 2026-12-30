@@ -24,7 +24,9 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
     tier(v, at) { n = at; if (!fix && !bad && v !== q) { q = v; level(); } save(); },
     snow(v) { G.gA.value.z = v ? 1 : 0; },
     // 세상의 빛깔이 바뀔 때마다: 물건에 비치는 하늘도 새로 만든다
-    light(lo, hi, at = [13, 27, 9], k = 1, band = null) { C.copy(hemi.groundColor); sky.set(lo, hi, C, sun.color, at, k, band); },
+    light(lo, hi, at = [13, 27, 9], k = 1, band = null) { me.noon(); C.copy(hemi.groundColor); sky.set(lo, hi, C, sun.color, at, k, band); },
+    // 밤의 불빛을 모두 끈다 (마을을 떠날 때, 작은 그림을 찍을 때). 돌려준 것을 부르면 다시 켜진다
+    noon() { const n = G.gN.value, d = G.gDay.value, a = n.x, y = n.y, z = n.z, r = d.r, g = d.g, b = d.b; n.set(0, 0, 0, n.w); d.set('#fff'); return () => { n.x = a; n.y = y; n.z = z; d.setRGB(r, g, b); }; },
     // 모험처럼 하늘빛이 저절로 흘러가는 곳에서는 많이 달라졌을 때만 따라간다
     follow(bg) { if (!bg?.isColor || Math.abs(bg.r - sky.lo.r) + Math.abs(bg.g - sky.lo.g) + Math.abs(bg.b - sky.lo.b) < .22) return; const h = C.copy(bg).multiplyScalar(.82).clone(); sky.set(bg.clone(), h, hemi.groundColor.clone(), sun.color.clone(), sun.position.clone().sub(sun.target.position).toArray(), .8); },
     draw(dt, T, who) {

@@ -56,5 +56,5 @@ function build(k) {
   g.add('smile', INK, [0, -H * .1, Z * .955], [.05, .04, .04], [0, 0, PI]); return g.build();
 }
 export const FISHPRIZE = Object.keys(DECOS).filter(k => /^fish:/.test(DECOS[k][3])).map(k => [k, +DECOS[k][3].slice(5)]).sort((a, b) => a[1] - b[1]);   // 여러 가지를 낚으면 받는 물건
-export const isNight = (h = new Date().getHours()) => h >= 18 || h < 6;
+export const pondClock = { hour: () => new Date().getHours() }; export const isNight = (h = pondClock.hour()) => h >= 18 || h < 6;
 export const outNow = k => { const w = POND[k][4]; return !w || (w === 'n') === isNight(); };

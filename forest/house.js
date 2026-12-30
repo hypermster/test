@@ -9,7 +9,7 @@ import { ITEMS, DISHES, LOVES, brew, soupCol, foodGeo } from './shop/food.js';
 import { ROOMS, W, H, B, F, PAPERS, FLOORS, build, sheetOf, skyMats, blob, halo, doorGeo } from './rooms.js';
 import { darkness, ride } from './adv/kit.js';
 import { music } from './sound.js';
-import { tr, has as josa } from './lang.js';
+import { tr, has as josa } from './lang.js'; import { hourNow } from './town/hours.js';
 const { sin, cos, abs, hypot, min, max, PI } = Math, X = PI / 2, TAU = PI * 2, clamp = (v, a, b) => max(a, min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 export const DEF = k => INDOOR[k.split(':')[0]], hue = (D, c) => D.cols ? D.cols[c ?? 0] : '';
 export { INDOOR, ROOMKINDS, ITEMS, DISHES, PAPERS, FLOORS, ROOMS };
@@ -68,7 +68,7 @@ export function makeHouse(c) {
   function plan(r) { sfx.pop(); const less = r.price - S.stars; modal(`<h2>${tr(r.id === 'bath' ? '욕실을 지을까요?' : '놀이방을 지을까요?')}</h2><div class="news five">${EXTRA[r.id].slice(0, 5).map(q => `<img alt="" src="${thumb('i', q[0])}">`).join('')}</div><p>${tr('안에 놓을 가구도 함께 와요!')}</p><div class="row"><button class="btn soft" data-k="no">${tr('나중에')}</button><button class="btn sun" data-k="yes">${icon('star')} ${r.price}</button></div>`, k => { if (k !== 'yes') return; if (less > 0) { sfx.no(); return hint(tr('별이 {0}개 더 필요해요. 모험에서 모아 봐요!', less)); } c.pay(r.price); R().has[r.id] = 1; const L = unpack(EXTRA[r.id]); R().it.push(...L); shell(); L.forEach(place); refresh(); sfx.win(); for (let i = -2; i < 3; i++) burst(r.x + i * 1.6, 1.4, 1, 12, 'star', PAL, 5); go(r.x, 1.4); save(); }); }
   const refresh = () => { walls = boxes(); };
   function start() {
-    ensure(); J?.begin(); land.m = null; G = c.world(); O = []; Q = []; foods = []; out = null; live = true; walk = grab = dance = picked = drag = brush = null; snow = 0; plots = []; pot.length = 0; stage = 'pick'; const h = new Date().getHours(); day = J ? 0 : h >= 21 || h < 5 ? 2 : h >= 18 ? 1 : 0; dayK = 0;
+    ensure(); J?.begin(); land.m = null; G = c.world(); O = []; Q = []; foods = []; out = null; live = true; walk = grab = dance = picked = drag = brush = null; snow = 0; plots = []; pot.length = 0; stage = 'pick'; const h = hourNow(c.S); day = J ? 0 : h >= 21 || h < 5 ? 2 : h >= 18 ? 1 : 0; dayK = 0;
     door = new THREE.Mesh(c.G3('hdoor', doorGeo), MAT.soft); door.position.set(3.1, 0, B + .06); door.receiveShadow = true; G.add(door); shell(); R().it.forEach(place); refresh(); veil = darkness({ g: G }, '#3c4388'); veil.mesh.userData.own = true; veil.mesh.visible = false; dayNow();
     Object.assign(hero, { x: 2.6, y: 0, z: 1.2, a: 0, sp: 0, throwT: 0, cheer: 1.2, sit: null, eff: null, sc: 1, tilt: 0, vy: 0 }); me.tag = c.bubble(''); me.tag.classList.add('talk'); const s = c.sun.shadow.camera; wasShadow ??= [s.left, s.right, s.top, s.bottom]; [s.left, s.right, s.top, s.bottom] = [-13, 13, 11, -11]; s.updateProjectionMatrix();
     const here = G, own = J ? [J.kind] : Object.keys(S.dex).filter(k => ANIMALS[k]), kin = own.sort(() => Math.random() - .5).slice(0, 4), come = () => { if (c.world() !== here) return; if (J) return J.ready(guest(J.kind, -1.3, 1.1)); kin.filter(k => c.loaded([k])).forEach((k, i) => guest(k, [-1.6, 1.4, 8.2, -8.4][i] + rnd(-.4, .4), 1.7)); }; if (!kin.length) kin.push('rabbit'); c.loaded(kin) ? come() : c.need(kin).then(come);

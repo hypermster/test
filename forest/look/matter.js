@@ -2,9 +2,11 @@
 // 모양을 만드는 곳은 하나도 고치지 않아도 된다: 빛깔을 보고 나무인지 돌인지 잎인지 알아챈다.
 import * as THREE from '../vendor/three.module.min.js';
 const same = v => (v.clone = () => v, v);               // 재질마다 베끼지 않고 하나를 같이 쓴다
-export const G = { gA: { value: same(new THREE.Vector4(1, 1, 0, 0)) }, gGrain: { value: null }, gSky: { value: null } };        // gA = 결의 세기, 하늘 비침, 눈, 때
+export const G = { gA: { value: same(new THREE.Vector4(1, 1, 0, 0)) }, gGrain: { value: null }, gSky: { value: null }, gN: { value: same(new THREE.Vector4(0, 0, 0, 0)) }, gPool: { value: null }, gDay: { value: same(new THREE.Color('#fff')) } };        // gA = 결의 세기, 하늘 비침, 눈, 때
+// gDay = 빛을 받지 않는 캐릭터 그림에 씌우는 때의 빛깔 (밤에는 달빛). gN = 등불의 세기, 젖은 정도, 창문 불빛. gPool = 위에서 내려다본 불빛 지도 (붉은 칸: 등불이 비추는 자리, 초록 칸: 불 켜진 집). 등불이 몇 개든 한 번만 짚으면 된다
+export const POOL = 256, FIELD = 128; const pool = same(new THREE.DataTexture(new Uint8Array(POOL * POOL * 2), POOL, POOL, THREE.RGFormat)); pool.minFilter = pool.magFilter = THREE.LinearFilter; G.gPool.value = pool;
 const TOP = `precision highp sampler2DArray;
-uniform mat3 normalMatrix;uniform vec4 gA;uniform sampler2DArray gGrain;uniform sampler2D gSky;varying vec3 vGp,vGn;
+uniform mat3 normalMatrix;uniform vec4 gA,gN;uniform sampler2DArray gGrain;uniform sampler2D gSky,gPool;varying vec3 vGp,vGn,vGw;
 float gRo=.6,gSp=.04,gThin=0.,gWax=.4,gCav=1.;vec3 gGloss=vec3(0.),gInk=vec3(.085,.03,.022);
 vec4 gTap(vec3 p,vec3 n,float k,out vec3 b){
   vec3 w=abs(n)+1e-4;w*=w;w*=w;w/=w.x+w.y+w.z;vec3 dx=dFdx(p),dy=dFdy(p);vec4 s=vec4(0.),t;b=vec3(0.);
@@ -14,7 +16,8 @@ vec4 gTap(vec3 p,vec3 n,float k,out vec3 b){
   return s/max(.05,step(.04,w.x)*w.x+step(.04,w.y)*w.y+step(.04,w.z)*w.z);}
 `;
 // 빛깔 → 겉면. k = 결, a = 울퉁불퉁, c = 얼룩, z = 결의 크기
-const FEEL = `if(gA.x>0.){
+const FEEL = `if(gN.y>0.)diffuseColor.rgb*=1.-.24*gN.y;
+if(gA.x>0.){
   #if defined(G_BLADE)
   gRo=.6;gThin=.8;gWax=.2;
   #elif defined(G_LEAF)
@@ -63,6 +66,8 @@ const FEEL = `if(gA.x>0.){
   {float cv=length(fwidth(vGn))/(length(fwidth(vGp))+1e-4);gRo=mix(max(gRo,.52),gRo,smoothstep(.15,1.6,cv));}
   gThin*=.5+.5*t.a;
   #endif
+  /* 비에 젖으면 매끈해져서 하늘이 비친다 */
+  if(gN.y>0.){gRo=mix(gRo,gRo*.5,gN.y);gSp+=.03*gN.y;}
   if(gA.z>.5&&k==6.){vec3 f=floor(vGp*26.);float h=fract(sin(dot(f,vec3(12.99,78.23,37.72)))*43758.5),e=fract(h*17.+dot(normalize(vViewPosition),vec3(3.1,5.7,1.9))*2.3);gGloss+=vec3(.85,.93,1.)*step(.93,h)*smoothstep(.9,1.,e)*.9*(1.-smoothstep(12.,30.,length(vViewPosition)));}
   #endif
 }
@@ -87,7 +92,14 @@ const OUT = `if(gA.x>0.){vec3 v=normalize(vViewPosition),r=inverseTransformDirec
   if(gThin>0.){vec3 l=directionalLights[0].direction;float t=saturate(.35-dot(normal,l)*.65)*(.45+.55*pow(saturate(dot(-l,v)),3.));gGloss+=directionalLights[0].color*diffuseColor.rgb*vec3(.95,1.,.55)*t*gThin*.075;}
   #endif
 }
-vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance + gGloss;`;
+/* 밤: 등불 둘레는 따뜻하게 밝아지고, 유리창과 등불은 스스로 빛난다. 유리와 등불은 정해 둔 빛깔로 알아본다 */
+vec4 gGlow=vec4(0.);if(gN.x>0.){vec2 gl=texture2D(gPool,vGw.xz*${(1 / FIELD).toFixed(7)}+.5).rg;gGloss+=diffuseColor.rgb*vec3(1.,.6,.27)*gl.r*gN.x*(1.-smoothstep(1.6,5.4,vGw.y));
+  #if !defined(G_GROUND)&&!defined(USE_MAP)&&(defined(USE_COLOR)||defined(USE_COLOR_ALPHA))
+  {vec3 v=vColor.rgb;float a=abs(v.r-v.b*.3152)+abs(v.g-v.b*.7558),b=abs(v.r-v.b*.5209)+abs(v.g-v.b*.8228),w=step(min(a,b),.004)*step(.5,v.b)*gl.g*gN.z,h=step(abs(v.g-v.r*.8880)+abs(v.b-v.r*.4342),.004)*step(.6,v.r)*smoothstep(.55,.8,gl.r)*gN.x+step(abs(v.g-v.r*.9216)+abs(v.b-v.r*.5841),.004)*step(.6,v.r)*step(.5,gl.g)*gN.z*.8;
+  gGlow=vec4(vec3(1.,.5,.14)*(a<b?1.15:1.75)*w+vec3(1.,.7,.3)*1.6*h,max(w,h));}
+  #endif
+}
+vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance + gGloss;outgoingLight=mix(outgoingLight,gGlow.rgb/max(gGlow.a,.001),min(1.,gGlow.a));`;
 // 부드러운 그림자: 가린 물건이 바닥에서 멀수록 넓게 번진다
 const SOFT = `
   #if defined(G_BLADE)||defined(G_LEAF)||defined(G_HEAP)
@@ -104,12 +116,12 @@ export function patch(grain, sky) {
   G.gGrain.value = same(grain); G.gSky.value = same(sky); if (done) return; done = true;
   const s = THREE.ShaderLib.lambert, C = THREE.ShaderChunk, swap = (a, b, c) => { if (!a.includes(b)) throw Error('재질을 고칠 자리가 없어요: ' + b); return a.replace(b, () => c); };
   Object.assign(s.uniforms, G);
-  s.vertexShader = swap(swap(s.vertexShader, 'varying vec3 vViewPosition;', 'varying vec3 vViewPosition,vGp,vGn;'), 'vViewPosition = - mvPosition.xyz;', `vViewPosition = - mvPosition.xyz;
+  s.vertexShader = swap(swap(s.vertexShader, 'varying vec3 vViewPosition;', 'varying vec3 vViewPosition,vGp,vGn,vGw;'), 'vViewPosition = - mvPosition.xyz;', `vViewPosition = - mvPosition.xyz;
   {mat4 gm=modelMatrix;
   #ifdef USE_INSTANCING
   gm=modelMatrix*instanceMatrix;
   #endif
-  vec3 gs=vec3(length(gm[0].xyz),length(gm[1].xyz),length(gm[2].xyz));vGp=position*gs;vGn=normal/max(gs,vec3(1e-4));
+  vec3 gs=vec3(length(gm[0].xyz),length(gm[1].xyz),length(gm[2].xyz));vGp=position*gs;vGn=normal/max(gs,vec3(1e-4));vGw=(gm*vec4(transformed,1.)).xyz;
   #ifdef USE_INSTANCING
   vGp+=fract(instanceMatrix[3].xyz*.371)*3.;
   #endif
