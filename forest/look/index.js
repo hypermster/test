@@ -35,6 +35,11 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
       time.value = T; if ((t += dt) > 1.2) { t = 0; if (me.free) me.follow(scene.background); }
       motes.p.visible = q > 0 && me.dust; if (motes.p.visible) motes.step(T, me.at.x, me.at.y, me.at.z);
       const P = me.pool; mirror.draw(cam, q > 2 && P && on(P.o) ? P.o : null, P?.r, P?.y, P?.hide || me.unseen(), P?.k ?? 1, P?.every ?? 1, P?.far);
+      const E = me.eye; if (E && who && me.see > 0) { cam.updateMatrixWorld(); a.copy(who); a.y += .3; a.applyMatrix4(cam.matrixWorldInverse); E.value.set(a.x, a.y, a.z, me.see); }
+      try { me.shot(dt, T, who); } finally { if (E) E.value.w = 0; }
+    },
+    /* 비쳐 보이는 주인공 둘레: eye = 셈에 쓰는 값, see = 정도 */ eye: null, see: 0,
+    shot(dt, T, who) {
       if (q < 2) return renderer.render(scene, cam);
       if (who) { a.copy(who).project(cam); b.copy(who); b.y += 1.05; b.project(cam); const h = Math.max(.04, Math.abs(b.y - a.y) * .5); H[0] = a.x * .5 + .5; H[1] = a.y * .5 + .5; H[2] = h * 1.05 / cam.aspect; H[3] = h * 1.2; } else H[0] = -9;
       lens.draw(scene, cam, { q, dt, grade: me.grade, time: T, hero: H, motion: still ? 0 : me.motion, base: me.base, sharp: me.sharp });
