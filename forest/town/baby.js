@@ -3,19 +3,17 @@ import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT, ANIMALS, DECOS, heartTree } from '../models.js';
 import { dressPet } from '../pets.js';
-import { worn } from '../coat.js';
+import { gape, mouthOf } from '../mouth.js';
 import { tr } from '../lang.js';
 import { music } from '../sound.js';
 import { rnd, clamp, mix, pick, shuffle } from '../adv/kit.js';
 import { layered } from './art.js';
-import { festKit } from './festkit.js';
+import { festKit, fitView } from './festkit.js';
 import { reach, standing } from './hand.js';
 import { RIDDLE, NAMES, levelOf, starsOf, offer, knocks, BEAT, same, mixKey, mixCol, wants, BOXES, peeks, WALK, GAIT, newWalk, sway } from './babyrule.js';
-import { TREE, CRADLE, CP, HANG, MATT, LANE, SEAT, HUES, SHROOM, PUREE, TABLE, BOXH, nestGeo, yardGeo, glowGeo, moonGeo, quiltGeo, petalGeo, fruitGeo, capGeo, tableGeo, potGeo, bowlGeo, mushGeo, blobGeo, mouthGeo, planeGeo, boxGeo, lidGeo, lampGeo, shadeGeo, beeGeo, frogGeo } from './babyart.js';
+import { TREE, CRADLE, CP, HANG, MATT, LANE, SEAT, HUES, SHROOM, PUREE, TABLE, BOXH, nestGeo, yardGeo, glowGeo, moonGeo, quiltGeo, petalGeo, fruitGeo, capGeo, tableGeo, potGeo, bowlGeo, mushGeo, blobGeo, planeGeo, boxGeo, lidGeo, lampGeo, shadeGeo, beeGeo, frogGeo } from './babyart.js';
 const { sin, cos, hypot, atan2, min, max, abs, PI, random, floor, exp } = Math, TAU = PI * 2, ease = u => u * u * (3 - 2 * u), DRY = new THREE.MeshLambertMaterial({ vertexColors: true });
 const HEAD = { rabbit: 1.75, bear: 1.5, penguin: 1.6, sheep: 1.55, duck: 1.45, hamster: 1.45, cat: 1.5, fox: 1.5, puppy: 1.4, hedgehog: 1.15, seal: 1.35, squirrel: 1.5, deer: 1.7, turtle: 1.15, unicorn: 1.7 };
-/* 벌린 입 자리: 눈에서 아래로. 부리가 있는 친구는 없다 */
-const MOUTH = { rabbit: .098, deer: .155, fox: .112, cat: .102, turtle: .1, squirrel: .14, hedgehog: .104, bear: .135, puppy: .166, seal: .152, sheep: .13, unicorn: .168, hamster: .135 };
 /* 자란 만큼: [몸 크기, 머리 위 새싹] */
 const GROW = [[.56, '_bud0'], [.56, '_bud0'], [.59, '_bud1'], [.63, '_bud1'], [.67, '_bud1'], [.72, '_bloom']];
 const DO = ['', '밥 먹이기', '재워 주기', '까꿍 놀이', '첫걸음 떼기'], WISH = ['', '꼬르륵… 배고파요!', '하아암… 졸려요.', '심심해요! 놀아 줘요!', '나도 걷고 싶어요!'];
@@ -53,7 +51,7 @@ export function makeBaby(c) {
   const babyName = n => tr(n.name || '아기'), hearts = s => `<span class="bgr">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= s ? 'on' : ''}">${icon('heart')}</i>`).join('')}</span>`;
   function card() {
     if (st !== 'off') return; sfx.pop(); const d = D(), n = d.now, q = kit.prizes.find(q => q[1] > d.w), all = Object.keys(RIDDLE), have = all.filter(k => d.done[k]).length;
-    c.modal(`<h2>${tr('마음 나무의 아기 친구')}</h2>${n ? `<div class="bnow"><img alt="" src="${c.thumb('a', n.k)}"><div><b>${n.s ? babyName(n) : tr('하트 열매')}</b>${hearts(n.s)}</div></div>` : `<p class="rl">${tr('하트 열매 속에 아기 친구가 잠들어 있어요. 깨우고, 돌봐 주고, 첫걸음까지 함께해요!')}</p>`}<div class="balb">${all.map(k => d.done[k] ? `<i><img alt="" src="${c.thumb('a', k)}"><span>${tr(d.done[k].name)}</span></i>` : `<i class="no"><img alt="" src="${c.thumb('a', k)}"><span>?</span></i>`).join('')}</div><p class="sit2">${q ? tr('{0}마리 더 키우면 선물 「{1}」!', q[1] - d.w, tr(DECOS[q[0]][0])) : tr('아기 친구 {0}/{1}', have, all.length)}</p><div class="row"><button class="btn soft" data-k="x">${tr('닫기')}</button><button class="btn" data-k="go">${tr(n ? '돌봐 주기' : '열매 고르기')}</button></div>`, k => { if (k === 'go') go(); });
+    c.modal(`<h2>${tr('마음 나무의 아기 친구')}</h2>${n ? `<div class="bnow"><img alt="" src="${c.thumb('a', n.k)}"><div><b>${n.s ? babyName(n) : tr('하트 열매')}</b>${hearts(n.s)}</div></div>` : `<p class="rl">${tr('하트 열매 속에 아기 친구가 잠들어 있어요. 깨우고, 돌봐 주고, 첫걸음까지 함께해요!')}</p>`}<div class="balb">${all.map(k => d.done[k] ? `<button data-k="b_${k}" class="${d.out === k ? 'out' : ''}"><img alt="" src="${c.thumb('a', k)}"><span>${tr(d.done[k].name)}</span></button>` : `<i class="no"><img alt="" src="${c.thumb('a', k)}"><span>?</span></i>`).join('')}</div><p class="sit2">${q ? tr('{0}마리 더 키우면 선물 「{1}」!', q[1] - d.w, tr(DECOS[q[0]][0])) : tr('아기 친구 {0}/{1}', have, all.length)}</p><div class="row"><button class="btn soft" data-k="x">${tr('닫기')}</button><button class="btn" data-k="go">${tr(n ? '돌봐 주기' : '열매 고르기')}</button></div>`, k => { if (k === 'go') go(); else if (k.startsWith('b_')) c.outing.page(k.slice(2)); });
   }
 
   /* ---------- 시작과 끝 ---------- */
@@ -69,11 +67,11 @@ export function makeBaby(c) {
     c.lit(); if (!n) pickGo(); else if (!n.s) knockGo(); else { born(n); hubGo(); } c.snapCam();
   }
   const LAMP = [-1.5, -1.35];
-  function born(n) { const b = c.addAnimal(n.k, X, Z, { look: look(n) }), live = b.m.userData.live; b.a = 0; b.k = GROW[n.s][0]; Q = { b, k: n.k, tag: kit.tag(), say: 0, x: 0, y: SEAT - .12, z: 0, a: 0, mouth: null }; if (live) live.act = act; const e = b.m.bones?.eyeL?.userData.at, h = b.m.bones?.head; if (e && h && b.m.userData.coat?.fit) { const m = Q.mouth = new THREE.Mesh(mouthGeo(), worn(b.m.userData.coat.fit, .1, new THREE.MeshBasicMaterial({ vertexColors: true }))); m.position.set(0, e.y - (MOUTH[n.k] || .12) - h.userData.at.y, e.z + .09 - h.userData.at.z); m.visible = false; m.frustumCulled = false; m.onBeforeRender = (r, sc, cam) => m.material.userData.aim(cam); h.add(m); } return Q; }
+  function born(n) { const b = c.addAnimal(n.k, X, Z, { look: look(n) }), live = b.m.userData.live; b.a = 0; b.k = GROW[n.s][0]; Q = { b, k: n.k, tag: kit.tag(), say: 0, x: 0, y: SEAT - .12, z: 0, a: 0 }; b.lips = 1; if (live) live.act = act; return Q; }
   const look = n => ({ h: GROW[n.s][1], n: '_bib', nc: n.c });
   function grow(s) { const n = N(); n.s = s; n.m = n.m || []; n.m[s - 1] = miss; miss = 0; if (Q) dressPet(Q.b.m, n.k, look(n)); c.save(); }
   function clean() {
-    if (Q) { const b = Q.b, live = b.m.userData.live; b.trk?.stop?.(); Q.tag.remove(); if (live) live.act = null; Q.mouth?.removeFromParent(); Q.mouth?.material.dispose(); b.m.removeFromParent(); c.free(b.m); Q = null; } if (G) G.removeFromParent(); for (const m of mats) m.dispose(); mats = []; G = null; O = {}; F = []; hold = null; if (B.moon) B.moon.rotation.z = 0; kit.shut(); kit.bare(); document.body.classList.remove('inderby', 'insoup', 'inbaby'); hero.y = 0; hero.cheer = 0; hero.sp = 0; if (hero.m) hero.m.g.rotation.x = hero.m.g.rotation.z = 0;
+    if (Q) { const b = Q.b, live = b.m.userData.live; b.trk?.stop?.(); Q.tag.remove(); if (live) live.act = null; b.m.removeFromParent(); c.free(b.m); Q = null; } if (G) G.removeFromParent(); for (const m of mats) m.dispose(); mats = []; G = null; O = {}; F = []; hold = null; if (B.moon) B.moon.rotation.z = 0; kit.shut(); kit.bare(); document.body.classList.remove('inderby', 'insoup', 'inbaby'); hero.y = 0; hero.cheer = 0; hero.sp = 0; if (hero.m) hero.m.g.rotation.x = hero.m.g.rotation.z = 0;
   }
   function leave() { clean(); st = 'off'; kit.recall(); hero.x = X; hero.z = Z + 3.5; hero.a = PI; music(-1); c.tune(); c.lit(); c.snapCam(); const s = c.spots.find('baby'); if (s) s.label = N() ? '아기 보러 가기' : '아기 친구 만나기'; }
   function stop() { if (st !== 'off') { clean(); kit.lose(); } dropKids(); kit.forget(); B.gm?.dispose(); st = 'off'; yard = tree = null; B = {}; }
@@ -138,7 +136,7 @@ export function makeBaby(c) {
     if (mixKey(bowl) === w1) { sfx.bloom(); flyT(X, 1.2, Z + TABLE.z, tr('바로 이 색!'), '#fff'); burst(X, .9, Z + TABLE.z, 12, 'star', undefined, 2.4, .13); laugh = .8; ph = 'ok'; pt = 0; } else if (bowl.length >= w1.length) { miss++; tries++; ph = 'no'; pt = 0; sfx.no(); talk(pick(['으응, 이 색이 아니에요.', '다른 색이 먹고 싶어요!']), 1.8); hyTo = .5; }
   }
   function spoonGo() { st = 'spoon'; t = 0; idle = 0; O.plane.visible = O.load.visible = true; O.load.material.color.copy(col); sp = { x: .75, y: 1.15, vx: 0, vy: 0, h: 0, r: 0 }; turnS = 0; dir = null; win = 0; late = 0; openTo = 0; if (!tipped.sp) { tipped.sp = 1; kit.note(`<b>${tr('슝~ 비행기 숟가락!')}</b><span>${tr('빙글빙글 돌리면 까르르 웃어요. 입을 아~ 벌리면 쏙!')}</span>`); soon(3.4, () => kit.note('')); } sfx.whee?.(); }
-  const mouthAt = () => { if (Q.mouth) { Q.mouth.updateWorldMatrix(true, false); V3.setFromMatrixPosition(Q.mouth.matrixWorld); return [V3.x - X, V3.y - .02, V3.z - Z]; } return [Q.x, Q.y + .4, Q.z + .3]; };
+  const mouthAt = () => { const o = mouthOf(Q.b.m, Q.k); if (o) { o.updateWorldMatrix(true, false); V3.setFromMatrixPosition(o.matrixWorld); return [V3.x - X, V3.y - .02, V3.z - Z]; } return [Q.x, Q.y + .4, Q.z + .3]; };
   function stepSpoon(dt) {
     const i = c.input; let gx = sp.x, gy = sp.y; if (hold && hold.id !== 'key') { const [a, b] = plane(hold.x, hold.y, .78); gx = clamp(a, -1.25, 1.25); gy = clamp(b, .62, 1.75); } else if (abs(i.x) + abs(i.y) > .1) { gx = clamp(sp.x + i.x * dt * 16 * .3, -1.25, 1.25); gy = clamp(sp.y - i.y * dt * 16 * .3, .62, 1.75); } const k = min(1, dt * 15), ox = sp.x, oy = sp.y; sp.x += (gx - ox) * k; sp.y += (gy - oy) * k; const vx = (sp.x - ox) / max(.001, dt), vy = (sp.y - oy) / max(.001, dt), v = hypot(vx, vy); sp.vx = vx; sp.vy = vy;
     if (v > .55) { const a = atan2(vy, vx); if (dir !== null && !win) { const d = abs(atan2(sin(a - dir), cos(a - dir))); if (d < 1.6) turnS += d; } dir = a; idle = 0; } const M = mouthAt(), need = LAUGH[lv] * TAU * (late ? .6 : 1); hyTo = clamp((sp.x - Q.x) * .75, -.7, .7); hxTo = clamp((M[1] - sp.y) * .5, -.35, .25);
@@ -197,14 +195,14 @@ export function makeBaby(c) {
   function hugGo() { st = 'hug'; t = 0; for (const s of 'lr') $b('.h' + s).hidden = true; kit.note(''); hold = null; sfx.cheer(); talk('해냈어요!', 2); laugh = 2; }
   function photoGo() { st = 'photo'; hide(); $b('.dt').hidden = true; Object.assign(Q, { x: -.42, y: .08, z: 3.1, a: .12, roll: 0, tilt: 0 }); Q.b.hop = 0; hero.x = X + .5; hero.z = Z + 2.75; hero.a = -.06; hero.cheer = 0; music('joy', true); }
   function finish() {
-    st = 'card'; const n = N(), m = n.m || [], L = [0, 1, 2, 3, 4].map(i => starsOf(m[i] || 0)), n3 = max(1, Math.round(L.reduce((a, b) => a + b) / 5)), name = babyName(n); D().done[n.k] = { name: n.name, n3: max(n3, D().done[n.k]?.n3 || 0) }; D().now = null; const have = Object.keys(D().done).length; dropKids();
-    kit.finish({ win: true, n3, lv: 0, plus: L.reduce((a, b) => a + b), shot, tall: tall(), title: tr('{0}, 무럭무럭 자랐어요!', name), sub: `${tr('이제 마음 나무 아래에서 언제든 만날 수 있어요.')}<br>${tr('아기 친구 {0}/{1}', have, 15)}` }, l => { leave(); if (l >= 0) go(); });
+    st = 'card'; const n = N(), m = n.m || [], L = [0, 1, 2, 3, 4].map(i => starsOf(m[i] || 0)), n3 = max(1, Math.round(L.reduce((a, b) => a + b) / 5)), name = babyName(n); D().done[n.k] = { ...D().done[n.k], name: n.name, c: n.c, n3: max(n3, D().done[n.k]?.n3 || 0) }; D().now = null; D().out = n.k; const have = Object.keys(D().done).length; dropKids();
+    kit.finish({ win: true, n3, lv: 0, plus: L.reduce((a, b) => a + b), shot, tall: tall(), title: tr('{0}, 무럭무럭 자랐어요!', name), sub: `${tr('이제 같이 나들이를 가요! 처음 보는 곳에 가면 이름을 가르쳐 주세요.')}<br>${tr('아기 친구 {0}/{1}', have, 15)}` }, l => { leave(); if (l >= 0) go(); });
   }
 
   /* ---------- 아기의 몸짓 ---------- */
   const act = () => {
     const N1 = Q?.b.m.bones; if (!N1) return; N1.head.scale.setScalar(1.18); N1.head.rotation.y += hy; N1.head.rotation.x += hx; const l = min(1, laugh * 3); if (l > 0) { N1.head.rotation.x += -.12 * l + sin(T * 26) * .05 * l; for (const [n, d] of [['armL', 1], ['armR', -1], ['wingL', 1], ['wingR', -1]]) if (N1[n]) N1[n].rotation.z += d * (.5 + .4 * sin(T * 22)) * l; if (N1.tail) N1.tail.rotation.y += sin(T * 24) * .5 * l; }
-    if (st === 'chew') { N1.head.rotation.x += sin(t * 17) * .09; } const e = max(.07, 1 - max(shut, l > .3 && !open ? .55 : 0)); if (N1.eyeL && e < 1) N1.eyeL.scale.y = N1.eyeR.scale.y = min(N1.eyeL.scale.y, e); if (Q.mouth) { Q.mouth.visible = open > .05 && !!MOUTH[Q.k]; Q.mouth.scale.set(.78 + .3 * open, .12 + .95 * open, 1); }
+    if (st === 'chew') { N1.head.rotation.x += sin(t * 17) * .09; } const e = max(.07, 1 - max(shut, l > .3 && !open ? .55 : 0)); if (N1.eyeL && e < 1) N1.eyeL.scale.y = N1.eyeR.scale.y = min(N1.eyeL.scale.y, e); gape(Q.b.m, Q.k, open);
   };
   function stepBaby(dt) {
     if (!Q) return; const b = Q.b, k = min(1, dt * 7); shut += (shutTo - shut) * min(1, dt * 4); open += (max(openTo, laugh > .3 ? .75 : 0) - open) * min(1, dt * 14); laugh = max(0, laugh - dt); hy += (hyTo - hy) * k; hx += (hxTo - hx) * k; b.tilt = Q.tilt || 0; b.roll = Q.roll || 0; b.sy = Q.sy || 1; b.moving = false; let kk = GROW[N()?.s ?? 5][0];
@@ -219,10 +217,12 @@ export function makeBaby(c) {
   const SPOTS = [[-2.1, 2.7], [2.3, 2.9], [-1.5, 4.6], [1.5, 4.9], [-3.9, 1.4], [3.3, .3], [2.1, -1.9], [-1.6, -2.3]];
   function dropKids() { for (const q of kids) { q.tag.remove(); q.b.m.removeFromParent(); c.free(q.b.m); } kids = []; kidsAsk = 0; }
   function hideKids() { for (const q of kids) { q.b.m.visible = false; if (q.tag) q.tag.hidden = true; } }
+  /* 마음 나무 아래의 아기를 누르면 낱말 수첩이 열린다 */
+  function tapKid(e) { if (st !== 'off' || !kids.length || hypot(hero.x - X, hero.z - Z) > 16) return false; const { origin: o, direction: d } = c.ray(e); for (const q of kids) { const x = q.b.x - o.x, y = .55 - o.y, z = q.b.z - o.z, k = x * d.x + y * d.y + z * d.z; if (q.b.m.visible && hypot(x - d.x * k, y - d.y * k, z - d.z * k) < .55) { jump(q.b); sfx.giggle(3); c.outing.page(q.k); return true; } } return false; }
   function stepKids(dt, near1) {
-    if (!near1) { hideKids(); return; } const done = Object.keys(D().done); if (!kids.length && !kidsAsk && done.length) { kidsAsk = 1; const w0 = W, L = shuffle(done).slice(0, c.look.q > 1 ? 3 : 2); c.need(L).then(() => { if (c.world() !== w0 || W !== w0 || kids.length) return; kids = L.map((k, i) => { const p = SPOTS[i * 2], b = c.addAnimal(k, X + p[0], Z + p[1], { look: { h: '_bloom', n: '_bib', nc: i } }); b.k = .7; return { b, k, g: p, wait: rnd(1, 3), tag: kit.tag(), say: 0, hi: 0 }; }); }).catch(() => { kidsAsk = 0; }); }
+    if (!near1) { hideKids(); return; } const done = Object.keys(D().done); if (!kids.length && !kidsAsk && done.length) { kidsAsk = 1; const w0 = W, L = shuffle(done.filter(k => k !== D().out)).slice(0, c.look.q > 1 ? 3 : 2); if (!L.length) return; c.need(L).then(() => { if (c.world() !== w0 || W !== w0 || kids.length) return; kids = L.map((k, i) => { const p = SPOTS[i * 2], b = c.addAnimal(k, X + p[0], Z + p[1], { look: { h: '_bloom', n: '_bib', nc: i } }); b.k = .7; return { b, k, g: p, wait: rnd(1, 3), tag: kit.tag(), say: 0, hi: 0 }; }); }).catch(() => { kidsAsk = 0; }); }
     for (const q of kids) {
-      const b = q.b; b.m.visible = true; const dh = hypot(hero.x - b.x, hero.z - b.z); b.moving = false; q.hi = max(0, q.hi - dt); if (dh < 2.6 && !q.hi && !kids.some(o => o.say > 0)) { q.hi = 14; kit.talk(q, tr(pick(['{0} 왔어요!', '나 {0} 기억하죠?', '{0} 많이 컸죠?']), tr(D().done[q.k].name)), 2.6); jump(b); sfx.giggle(random() * 6 | 0); burst(b.x, 1, b.z, 6, 'heart', ['#ff8fb0', '#ffd0de'], 1.8, .12); }
+      const b = q.b; b.m.visible = true; const dh = hypot(hero.x - b.x, hero.z - b.z); b.moving = false; q.hi = max(0, q.hi - dt); if (dh < 2.6 && !q.hi && !kids.some(o => o.say > 0)) { q.hi = 14; kit.talk(q, tr(pick(['{0} 왔어요!', '나 {0} 기억하죠?', '{0} 많이 컸죠?', ...D().out ? [] : ['{0} 나들이 가고 싶어요!']]), tr(D().done[q.k].name)), 2.6); jump(b); sfx.giggle(random() * 6 | 0); burst(b.x, 1, b.z, 6, 'heart', ['#ff8fb0', '#ffd0de'], 1.8, .12); }
       if (q.say > 0) turn(b, atan2(hero.x - b.x, hero.z - b.z), dt * 7); else if ((q.wait -= dt) < 0) { const gx = X + q.g[0], gz = Z + q.g[1], dx = gx - b.x, dz = gz - b.z, d = hypot(dx, dz); if (d < .12) { q.wait = rnd(1.2, 4); q.g = pick(SPOTS); if (random() < .4) jump(b); } else { const v = min(d, 1.25 * dt); let nx = b.x + dx / d * v, nz = b.z + dz / d * v; /* 둥지는 돌아서 간다 */ const ox = nx - X, oz = nz - Z, o = hypot(ox, oz); if (o < 1.5) { nx += (-oz / o * (dx * -oz + dz * ox > 0 ? 1 : -1)) * v + ox / o * (1.5 - o); nz += (ox / o * (dx * -oz + dz * ox > 0 ? 1 : -1)) * v + oz / o * (1.5 - o); } turn(b, atan2(nx - b.x, nz - b.z), dt * 8); b.x = nx; b.z = nz; b.moving = true; } }
       c.drawAnimal(b, dt); kit.say(q, b.x, (HEAD[q.k] || 1.5) * .74 + .15, b.z, dt);
     }
@@ -254,8 +254,7 @@ export function makeBaby(c) {
   };
   const place = () => st === 'pick' ? 'tree' : /mix|spoon|chew/.test(st) ? 'feed' : st === 'burp' || st === 'done' && N().s === 1 ? 'burp' : /lull|slept/.test(st) ? 'lull' : st === 'peek' || st === 'done' && N().s === 3 ? 'peek' : st === 'walk' || st === 'hug' ? 'walk' : /photo|card/.test(st) ? 'photo' : st === 'cut' ? camT || 'nest' : 'nest';
   function rect(k) { const w1 = SCR.w, h = SCR.h, v = tall(), low = h < 460; if (v) return k === 'tree' ? [10, h * .1, w1 - 10, h * .74] : k === 'feed' ? [8, h * .32, w1 - 8, h * .84] : k === 'photo' ? [8, h * .16, w1 - 8, h * .86] : /walk/.test(k) ? [16, h * .3, w1 - 16, h * .8] : k === 'peek' ? [8, h * .3, w1 - 8, h * .82] : [12, h * .3, w1 - 12, h * .8]; const l = /tree|feed|peek|nest|burp|lull/.test(k) ? w1 * .3 : w1 * .16; return [l, low ? 20 : 74, w1 - (l > w1 * .2 ? 18 : w1 * .16), h - (low ? 14 : 44)]; }
-  /* 점들이 화면의 네모 안에 꼭 들어오는 카메라 자리: 낮은 각도에서도 되게 바라보는 높이를 맞춘다 */
-  function fitY(P0, a, r) { const f = Math.tan(c.cam.fov * PI / 360), asp = SCR.w / SCR.h, sa = sin(a), ca = cos(a), x0 = r[0] / SCR.w * 2 - 1, x1 = r[2] / SCR.w * 2 - 1, y0 = 1 - r[3] / SCR.h * 2, y1 = 1 - r[1] / SCR.h * 2, lz = P0.reduce((s, p) => s + p[2], 0) / P0.length; let k = 9, lx = 0, ly = .8; for (let n = 0; n < 60; n++) { let u0 = 9, u1 = -9, v0 = 9, v1 = -9; for (const [x, y, z] of P0) { const dep = max(.4, k - (y - ly) * sa - (z - lz) * ca), u = (x - lx) / (dep * f * asp), v = ((y - ly) * ca - (z - lz) * sa) / (dep * f); u0 = min(u0, u); u1 = max(u1, u); v0 = min(v0, v); v1 = max(v1, v); } const q = max((u1 - u0) / (x1 - x0), (v1 - v0) / (y1 - y0)); k = max(2, k * (1 + (q - 1) * .7)); lx += ((u0 + u1) / 2 - (x0 + x1) / 2) * k * f * asp * .7; ly += ((v0 + v1) / 2 - (y0 + y1) / 2) * k * f / ca * .7; } return { l: [lx, ly, lz], e: [lx, max(.35, ly + sa * k), lz + ca * k] }; }
+  const fitY = (P0, a, r) => fitView(c.cam, P0, a, r);
   const fit1 = k => { const key = [k, lv, SCR.w, SCR.h, c.cam.fov].join(), q = fits[k]; if (q?.key === key) return q.f; const [pts, a] = VIEW[k](), f = fitY(pts, a, rect(k)); fits[k] = { key, f }; return f; }, goal = () => { const k = place(); if (k !== 'walk') return fit1(k); const a = fit1('walk0'), b = fit1('walk1'), u = clamp((bz - 2.4) / (LANE[1] - 3), 0, 1), q = (p, r) => p.map((x, i) => mix(x, r[i], u)); return { l: q(a.l, b.l), e: q(a.e, b.e) }; };
   function glide(dt) { const f = goal(), k = place(); if (!cam) cam = { l: [...f.l], e: [...f.e] }; const q = min(1, dt * (k === camT ? 5 : 3)); camT = k; for (let i = 0; i < 3; i++) { cam.l[i] += (f.l[i] - cam.l[i]) * q; cam.e[i] += (f.e[i] - cam.e[i]) * q; } }
   function view(l, e) { if (!alive()) return false; if (!cam) { const f = goal(); cam = { l: [...f.l], e: [...f.e] }; } const s = shake > 0 ? sin(T * 72) * shake * .12 : 0; l.set(X + cam.l[0], cam.l[1] + s, Z + cam.l[2]); e.set(X + cam.e[0], cam.e[1] + s, Z + cam.e[2]); return true; }
@@ -271,7 +270,7 @@ export function makeBaby(c) {
   }
 
   return {
-    start, stop, step, view, card, go, tap() { }, near: () => null, press: () => [], get busy() { return st !== 'off'; }, get clear() { return alive(); }, mow: () => [], fires: () => yard ? SHROOM.slice(0, 4).map(([x, z, s]) => ({ x: X + x, z: Z + z, y: .5 * s, r: 2.6, k: .3 })) : [], pose(m) { if (alive() && m.b?.armR) standing(m, () => act1(m)); },
+    start, stop, step, view, card, go, again: dropKids, tap: tapKid, near: () => { const q = st === 'off' && !D().out && hypot(hero.x - X, hero.z - Z - 3.3) > 2.4 && kids.find(q => q.b.m.visible && hypot(hero.x - q.b.x, hero.z - q.b.z) < 1.9); return q ? { id: 'bout', label: '같이 나들이 가기', icon: 'paw', run: () => c.outing.join(q.k) } : null; }, press: () => [], get busy() { return st !== 'off'; }, get clear() { return alive(); }, mow: () => [], fires: () => yard ? SHROOM.slice(0, 4).map(([x, z, s]) => ({ x: X + x, z: Z + z, y: .5 * s, r: 2.6, k: .3 })) : [], pose(m) { if (alive() && m.b?.armR) standing(m, () => act1(m)); },
     get st() { return st; }, set st(v) { st = v; t = 0; }, get t() { return t; }, set t(v) { t = v; }, get X() { return X; }, get Z() { return Z; }, get Q() { return Q; }, get P() { return P; }, get K() { return K; }, get R() { return R; }, get ph() { return ph; }, get miss() { return miss; }, get F() { return F; }, get want() { return WA[rnd1]; }, get rnd() { return rnd1; }, get win() { return win; }, get sp() { return sp; }, get w() { return w; }, get bz() { return bz; }, get sleep() { return sleep; }, get ev() { return ev; }, get th() { return th; }, get kids() { return kids; }, set hold(v) { hold = v; }, get beat() { return beat; }, get tree() { return tree; }, get pn() { return pn; }, get lv() { return lv; }, _n: 0, _r: -1, _w: "", set lv(v) { lv = v; }, nextAt: () => at(pn), mouthAt, boxAt, choose, rap, scoop, pat, calm, guess, main, tickle, hubGo, born, POTX,
   };
 }

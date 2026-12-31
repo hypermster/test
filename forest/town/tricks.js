@@ -87,7 +87,7 @@ export function makeTricks(c) {
         const p = R.at(R.x, 0, R.z); V.set(0, R.cy * m.scale.y, R.cz * m.scale.z); m.position.copy(V).applyQuaternion(QY); V.applyQuaternion(m.quaternion); m.position.sub(V); m.position.x += p.x; m.position.z += p.z; m.position.y += R.y * R.b + (a.y || 0); /* 손에 든 것은 몸이 자리를 잡은 다음에 */ for (const [p, f] of late) f(p);
       }, stop: () => stop(false),
     };
-    function stop(ok) { if (a.trk !== X) return; a.trk = null; live.delete(a); ops = []; R.eye = 1; bones(); b.act = null; if (fit) { fit.lift = 1; if (fit.uPuff) fit.uPuff.value = 0; } for (const m of Object.values(props)) m.removeFromParent(); a.m.position.set(a.x, a.y || 0, a.z); a.m.rotation.set(0, a.a, 0, 'YXZ'); a.m.scale.setScalar(a.crown ? 1.12 : .98); if (ok) o.then?.(); }
+    function stop(ok) { if (a.trk !== X) return; a.trk = null; live.delete(a); a.joy = 1.1; ops = []; R.eye = 1; bones(); b.act = null; if (fit) { fit.lift = 1; if (fit.uPuff) fit.uPuff.value = 0; } for (const m of Object.values(props)) m.removeFromParent(); a.m.position.set(a.x, a.y || 0, a.z); a.m.rotation.set(0, a.a, 0, 'YXZ'); a.m.scale.setScalar(a.crown ? 1.12 : .98); if (ok) o.then?.(); }
     live.add(a); return true;
   }
   return { play, stopAll() { for (const a of [...live]) a.trk?.stop(); live.clear(); }, live };
