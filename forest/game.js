@@ -8,7 +8,7 @@ import { ADV, END, MEDAL, load, today } from './adv.js';
 import { link, here as inLink, qrSvg } from './dare.js';
 import { CHAPTERS, ENDS, pipMesh } from './tale.js';
 import { makeVillage } from './village.js';
-import { META, KINDS, PALN, defCol } from './shop/index.js';
+import { META, KINDS, PALN, defCol, enroll } from './shop/index.js';
 import { skin, furnish, litter, prints, near } from './lands.js'; import { THEME, FROST, seasonNow } from './town/season.js'; import { hourNow } from './town/hours.js';
 import { WEAR, adorn, holdPose, wearMesh } from './wear.js'; import { backThumb } from './backs.js';
 import { makeAlbum } from './album.js'; import { makeGroup } from './town/askalbum.js'; import { makeLook } from './look/index.js'; import { lighten, restore } from './look/less.js';
@@ -61,7 +61,7 @@ const cam = new THREE.PerspectiveCamera(34, 1, .5, 160);
 const hemi = new THREE.HemisphereLight('#ffffff', '#e6c6d2', 1.85), sun = new THREE.DirectionalLight('#ffeccf', 1.9);
 sun.castShadow = true; sun.shadow.mapSize.set(1600, 1600); Object.assign(sun.shadow.camera, { left: -25, right: 25, top: 25, bottom: -25, near: 1, far: 70 }); sun.shadow.bias = -.0008; sun.shadow.normalBias = .04;
 scene.add(hemi, sun, sun.target);
-const LOOK = makeLook({ renderer, scene, cam, sun, hemi }), SHADE = saveShadows(renderer, sun); renderer.setOpaqueSort(byKind);
+enroll(); const LOOK = makeLook({ renderer, scene, cam, sun, hemi }), SHADE = saveShadows(renderer, sun); renderer.setOpaqueSort(byKind);
 let W = 1, H = 1, ratio = Math.min(devicePixelRatio || 1, 2), stale = false, close = false;
 // 옷장처럼 가까이 보는 화면에서는 휴대폰 화면만큼 촘촘하게 그린다 (느린 휴대폰은 그대로)
 const crisp = () => close ? Math.min(devicePixelRatio || 1, 2.6) : ratio;
