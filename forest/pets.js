@@ -58,7 +58,15 @@ const CROWN = ['왕관', 't', 0, '', null, b => {
   return b.add('mini', '#ffdf7c', [0, .1, .19], [.04, .05, .02]).add('mini', '#e63b55', [0, .1, .2], [.029, .038, .022]).add('bit', '#ffc3cc', [-.009, .114, .219], [.008, .009, .005]);
 }];
 const SEAT = { rabbit: [1.02, .17, .74, .05], deer: [1.17, .13, .74], cat: [1.22, .13, .82, .13], fox: [1.2, .11, .78], squirrel: [1.33, .09, .8, .2], hamster: [1.17, .06, .88, .2], unicorn: [1.23, -.06, .8], bear: [1.2, .05, .8], sheep: [1.27, .13, .95, .16] };      // 왕관만의 자리 [높이, 앞뒤, 크기, 앞으로 당김]. 없으면 모자 자리
-const item = id => id === '_crown' ? CROWN : PETS[id];
+/* 아기 친구만 쓰는 것: 턱받이와 머리 위 새싹 (한 잎 → 두 잎 → 하트 꽃). 고르는 물건이 아니다 */
+const stalk = (b, h) => b.add('stem', '#5fae4a', [0, h / 2 - .05, 0], [.024, h + .08, .024]).add('mini', '#5fae4a', [0, .004, 0], [.042, .03, .042]), BIB = ['#ffb3c7', '#ffd873', '#a8d6f8', '#cbb6f5', '#a9e3c6'];
+const BABY = {
+  _bud0: ['', 't', 0, '', null, b => stalk(b, .17).add('mid', '#8fdc6f', [.075, .2, 0], [.1, .035, .06], [0, 0, .75]).add('bit', '#c9f2ae', [.08, .222, .005], [.06, .012, .018], [0, 0, .75])],
+  _bud1: ['', 't', 0, '', null, b => { stalk(b, .24); for (const s of [1, -1]) b.add('mid', '#7ccf5c', [s * .125, .265, 0], [.14, .038, .08], [0, 0, s * .42]).add('bit', '#c0efa4', [s * .125, .287, .005], [.095, .012, .022], [0, 0, s * .42]); return b; }],
+  _bloom: ['', 't', 0, '', null, b => { stalk(b, .3); for (const s of [1, -1]) b.add('mid', '#7ccf5c', [s * .11, .16, 0], [.12, .034, .07], [0, 0, s * .5]); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; b.add('mid', '#ffd3e0', [C(a) * .1, .345, S(a) * .1], [.085, .03, .06], [0, -a, .3]); } return b.add(SHAPES.heart, '#ff6f94', [0, .47, 0], [.15, .15, .13]); }],
+  _bib: ['', 'n', 0, '', BIB, (b, c, h, r, low, k) => { const y = low ? -.075 : -.105, v = low ? .085 : .115; (NECK[k] ? b.add(hug(k, .024, .03, .012), c, [0, 0, 0]) : b.add(torus(r, .028, 30), c, [0, .02 + r * .24, -r * .95], 1, [1.82, 0, 0])).add('mid', '#ffffff', [0, y, .02], [.16, v + .015, .03], [-.22, 0, 0]).add('mid', c, [0, y, .034], [.14, v - .005, .026], [-.22, 0, 0]); return b.add(SHAPES.heart, '#ffffff', [0, y - .005, .064], [.042, .042, .02], [-.22, 0, 0]); }],
+};
+const item = id => id === '_crown' ? CROWN : BABY[id] || PETS[id];
 export const spotOf = id => PETS[id][1] === 'n' ? 'n' : 'h', petIds = s => Object.keys(PETS).filter(k => spotOf(k) === s);
 const geos = {}, geo = (id, i, r, low, k) => { const P = item(id), c = P[4]?.[(i || 0) % P[4].length] || '#fff'; return geos[id + c + (P[1] === 'n' ? r + '' + low + (NECK[k] ? k : '') : '')] ??= finely(() => P[5](new Clay(), c, up(c), r, low, k), 2.5).build(); };
 export const petItem = (id, i) => { const m = new THREE.Mesh(geo(id, i, .3), MAT.soft); return m; };
