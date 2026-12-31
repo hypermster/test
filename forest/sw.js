@@ -1,6 +1,6 @@
 // Offline support for 숲속 마을 구조대. The page and its scripts are fetched network-first so updates
 // arrive as soon as you are online; everything else is served from the cache.
-const CACHE = 'forest-v93';
+const CACHE = 'forest-v94';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'manifest.en.webmanifest', 'manifest.es.webmanifest', 'manifest.ja.webmanifest', 'manifest.pt.webmanifest', 'manifest.de.webmanifest', 'manifest.fr.webmanifest', 'manifest.zh.webmanifest', 'fonts/jua.woff2', 'fonts/ko.woff2', 'fonts/fredoka.woff2', 'fonts/ja.woff2', 'fonts/jk.woff2', 'fonts/zh.woff2', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'game.js', 'friends.js', 'pace.js', 'size.js', 'face.js', 'bare.js', 'dare.js', 'daily.js', 'pick.js', 'album.js', 'bread.js', 'models.js', 'lands.js', 'pets.js', 'toys.js', 'secrets.js', 'lush.js', 'rig.js', 'coat.js', 'backs.js', 'wings.js', 'chars.js', 'puzzles.js', 'sound.js', 'music/band.js', 'music/songs.js', 'music/shelf.js', 'lang.js', 'lang/en.js', 'lang/es.js', 'lang/ja.js', 'lang/jk.js', 'lang/pt.js', 'lang/de.js', 'lang/fr.js', 'lang/zh.js', 'decos.js', 'lost.js', 'adv.js', 'adv/kit.js', 'village.js', 'house.js', 'rooms.js', 'tale.js', 'bugs.js', 'wear.js', ...'base plants things town ground index indoor food big'.split(' ').map(n => `shop/${n}.js`), 'vendor/three.module.min.js', 'assets/closet.webp',
   ...'jump sled fly night maze shop song dig bath train golf cake fish snow star kart pop still room splash paint floe whale coaster case show puppet balloon sea crayon bean bake mole cans claw vet echo popup globe domino herd flow'.split(' ').flatMap(n => [`adv/${n}.js`, `assets/adv_${n}.jpg`]),
@@ -10,8 +10,8 @@ const CORE = ['./', 'index.html', 'manifest.webmanifest', 'manifest.en.webmanife
   ...'shape houses rides trails gear packs pay stand shop index'.split(' ').map(n => `style/${n}.js`),
   ...'grain sky matter lens motes mirror less cast clouds index'.split(' ').map(n => `look/${n}.js`),
   'assets/sky/clouds.webp', ...['home', 0, 1, 2, 3, 4].map(n => `assets/go_${n}.jpg`), ...[1, 2, 3, 4, 5, 6].map(n => `assets/tale_${n}.jpg`),
-  ...'bear cat cloud_bad cloud_good deer duck fox h_bag h_bee h_beret h_bob h_bun h_bunny h_butterfly h_cape h_crown h_curl h_fairy h_gown h_hanbok h_long h_overall h_pony h_rain h_ribbon h_straw h_wizard h_wreath hamster hedgehog penguin puppy rabbit seal sheep squirrel tree turtle unicorn'.split(' ').map(n => `bodies/${n}.js`),
-  ...'t_hero face wings bear cat cloud_bad cloud_good deer duck fox hamster hedgehog hero penguin puppy rabbit seal sheep squirrel tree turtle unicorn'.split(' ').map(n => `skins/${n}.webp`),
+  ...'b_bear b_cat cloud_bad cloud_good b_deer b_duck b_fox h_bag h_bee h_beret h_bob h_bun h_bunny h_butterfly h_cape h_crown h_curl h_fairy h_gown h_hanbok h_long h_overall h_pony h_rain h_ribbon h_straw h_wizard h_wreath b_hamster b_hedgehog b_penguin b_puppy b_rabbit b_seal b_sheep b_squirrel tree b_turtle b_unicorn'.split(' ').map(n => `bodies/${n}.js`),
+  ...'t_hero face wings b_bear b_cat cloud_bad cloud_good b_deer b_duck b_fox b_hamster b_hedgehog hero b_penguin b_puppy b_rabbit b_seal b_sheep b_squirrel tree b_turtle b_unicorn'.split(' ').map(n => `skins/${n}.webp`),
   ...'bag bee beret bob bun bunny butterfly cape crown curl fairy gown hanbok long overall pony rain ribbon straw wizard wreath'.split(' ').map(n => `skins/h_${n}.webp`)];
 
 self.addEventListener('install', e => {
@@ -35,8 +35,8 @@ self.addEventListener('fetch', e => {
   const isCode = url.origin === location.origin && /\.js$/.test(url.pathname) && !url.pathname.includes('/vendor/');
   if (isCode) {
     e.respondWith(quick(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-      return res;
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res; }
+      return caches.match(req, { ignoreSearch: true }).then(hit => hit || res);      // 새 판에서 치운 파일은 갖고 있던 것으로
     }).catch(() => caches.match(req, { ignoreSearch: true })));
     return;
   }
