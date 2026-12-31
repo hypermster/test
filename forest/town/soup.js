@@ -2,7 +2,7 @@
 import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT } from '../models.js';
-import { SPOT } from '../pets.js';
+import { SPOT } from '../neck.js';
 import { tr } from '../lang.js';
 import { music } from '../sound.js';
 import { rnd, clamp, mix, pick, shuffle, fitter } from '../adv/kit.js';

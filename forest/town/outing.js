@@ -1,4 +1,5 @@
 // 「아기와 첫나들이」: 다 키운 아기 하나가 마을을 아장아장 따라다닌다. 처음 보는 것 앞에서 "저건 뭐예요?" 하고 물으면, 그림을 골라 낱말을 가르쳐 주고 한 글자씩 같이 말해 본다
+import { kidLook } from '../pets.js';
 import { SCR } from '../size.js';
 import { DECOS } from '../models.js';
 import { gape } from '../mouth.js';
@@ -43,7 +44,7 @@ export function makeOuting(c) {
   function stop() { if (alive()) { shutUi(); kit.lose(); } kit.forget(); drop(); live = false; st = 'off'; }
   const beside = () => { const b = Q.b, s = hero.a; b.x = hero.x + cos(s) * .95 - sin(s) * .3; b.z = hero.z - sin(s) * .95 - cos(s) * .3; b.a = hero.a; b.roll = 0; path = []; spot = null; };
   function load(k) {
-    ask = k; const w0 = c.world(); c.need([k]).then(() => { if (ask !== k) return; ask = 0; if (!live || c.world() !== w0 || D().out !== k || Q) return; const b = c.addAnimal(k, hero.x, hero.z, { look: { h: '_bloom', n: '_bib', nc: D().done[k].c ?? k.length % 5 } }); b.k = .01; Q = { b, k, tag: kit.tag(), say: 0, on: 0, v: 0 }; beside(); }).catch(() => { ask = 0; next = T + 20; });
+    ask = k; const w0 = c.world(); c.need([k]).then(() => { if (ask !== k) return; ask = 0; if (!live || c.world() !== w0 || D().out !== k || Q) return; const b = c.addAnimal(k, hero.x, hero.z, { look: kidLook(D().done[k], k.length % 5) }); b.k = .01; Q = { b, k, tag: kit.tag(), say: 0, on: 0, v: 0 }; beside(); }).catch(() => { ask = 0; next = T + 20; });
   }
   function join(k) { if (!D().done[k]) return; const d = D(); d.out = k; drop(); ask = 0; heard = {}; next = T + 6; c.baby().again(); c.save(); sfx.cheer(); hero.cheer = 1; hint(tr('{0} 나들이를 따라와요! 처음 보는 곳에 가면 이름을 가르쳐 주세요.', bodyName(k)), 5); }
   function part() { const k = D().out; D().out = ''; if (Q) { burst(Q.b.x, .7, Q.b.z, 9, 'heart', PINKS, 2.2, .13); sfx.friend(2); } drop(); c.baby().again(); c.save(); if (k) hint(tr('{0} 마음 나무 아래로 돌아갔어요.', bodyName(k)), 3.4); }
@@ -51,7 +52,7 @@ export function makeOuting(c) {
   /* ---------- 낱말 수첩 ---------- */
   function page(k) {
     const q = D().done[k]; if (!q) return; const w = my(k), n = Object.keys(w).length, out = D().out === k, g = prizesOf('word').find(g => !S.gift[DECOS[g[0]][3]]);
-    c.modal(`<h2>${bodyName(k)}</h2><div class="bnow"><img alt="" src="${c.thumb('a', k)}"><div><b>${tr('배운 낱말 {0}/{1}', n, ALLW.length)}</b>${kit.stars(q.n3 || 1)}</div></div><div class="wbook">${ALLW.map(j => w[j] ? `<i>${pic(WORDS[j], w[j])}<span>${plain(wordOf(j, w[j]))}</span></i>` : `<i class="no">${pic(WORDS[j])}<span>?</span></i>`).join('')}</div>${g ? `<p class="sit2">${tr('낱말을 {0}개 더 가르쳐 주면 선물 「{1}」!', max(1, g[1] - wordsOf(S)), tr(DECOS[g[0]][0]))}</p>` : ''}<div class="row"><button class="btn soft" data-k="x">${tr('닫기')}</button><button class="btn" data-k="${out ? 'home' : 'out'}">${tr(out ? '집에 데려다주기' : '같이 나들이 가기')}</button></div>`, a => { if (a === 'out') join(k); else if (a === 'home') part(); });
+    c.modal(`<h2>${bodyName(k)}</h2><div class="bnow"><img alt="" src="${c.thumb('a', k, 0, kidLook(q, k.length % 5))}"><div><b>${tr('배운 낱말 {0}/{1}', n, ALLW.length)}</b>${kit.stars(q.n3 || 1)}</div></div><div class="wbook">${ALLW.map(j => w[j] ? `<i>${pic(WORDS[j], w[j])}<span>${plain(wordOf(j, w[j]))}</span></i>` : `<i class="no">${pic(WORDS[j])}<span>?</span></i>`).join('')}</div>${g ? `<p class="sit2">${tr('낱말을 {0}개 더 가르쳐 주면 선물 「{1}」!', max(1, g[1] - wordsOf(S)), tr(DECOS[g[0]][0]))}</p>` : ''}<div class="row"><button class="btn soft" data-k="x">${tr('닫기')}</button><button class="btn soft" data-k="wear">${icon('dress')}${tr('옷')}</button><button class="btn" data-k="${out ? 'home' : 'out'}">${tr(out ? '집에 데려다주기' : '같이 나들이 가기')}</button></div>`, a => { if (a === 'out') join(k); else if (a === 'wear') c.dressKid(k, bodyName(k), () => { if (Q?.k === k) c.dressPet(Q.b.m, k, kidLook(q, k.length % 5)); c.baby().again(); }); else if (a === 'home') part(); });
   }
 
   /* ---------- 처음 보는 것을 알아보기 ---------- */

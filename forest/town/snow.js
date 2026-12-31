@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { MAT, ANIMALS, DECOS } from '../models.js';
 import { tr } from '../lang.js';
 import { music, pace } from '../sound.js';
-import { SPOT } from '../pets.js';
+import { SPOT } from '../neck.js';
 import { worn } from '../coat.js'; import { speak } from '../mouth.js';
 import { rnd, clamp, mix, pick, shuffle, RAIN } from '../adv/kit.js';
 import { layered } from './art.js';
