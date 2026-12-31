@@ -13,7 +13,7 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
   renderer.debug.onShaderError = (gl, p, v, f) => { console.error('THREE.WebGLProgram: Shader Error', gl.getProgramInfoLog(p), gl.getShaderInfoLog(v), gl.getShaderInfoLog(f)); if (bad || gl.isContextLost()) return; try { localStorage.setItem(KEY, JSON.stringify({ bad: today })); } catch { return; } if (read().bad) location.reload(); };
   const lens = makeLens({ renderer, sun, grain }), motes = makeMotes({ scene, sun, renderer }), mirror = makeMirror({ renderer, scene, asScreen: lens.asScreen }), a = new THREE.Vector3(), b = new THREE.Vector3(), H = [.5, .5, .1, .1], C = new THREE.Color();
   const save = () => write({ q, n, fix, d: day, still, ...(had.hold && { hold: 1 }) });
-  const level = () => { G.gA.value.x = q > 0 ? 1 : 0; G.gA.value.y = q > 0 ? .5 : 0; if (q < 2) lens.free(); }; level();
+  let gl = 1; const level = () => { G.gA.value.x = q > 0 ? 1 : 0; G.gA.value.y = q > 0 ? .5 * gl : 0; if (q < 2) lens.free(); }; level();
   const on = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
   const me = {
     lens, motes, mirror, sky, grain, G, GRADES, time, dome: skyMat(sky, grain, time), pool: null, unseen: () => [], grade: 'plain', motion: 0, base: 0, sharp: 0,
@@ -23,6 +23,8 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
     // 느리거나 넉넉해서 저절로 바뀔 때 (어른이 고른 그림 단계는 그대로 둔다)
     tier(v, at) { n = at; if (!fix && !bad && v !== q) { q = v; level(); } save(); },
     snow(v) { G.gA.value.z = v ? 1 : 0; },
+    /* 하늘이 비치는 세기. 해가 막 뜰 때는 물이 하얗게 뜨지 않게 줄인다 */
+    glint(v) { gl = v; level(); if (me.pool) me.pool.k = v; },
     // 세상의 빛깔이 바뀔 때마다: 물건에 비치는 하늘도 새로 만든다
     light(lo, hi, at = [13, 27, 9], k = 1, band = null) { me.noon(); C.copy(hemi.groundColor); sky.set(lo, hi, C, sun.color, at, k, band); },
     // 밤의 불빛을 모두 끈다 (마을을 떠날 때, 작은 그림을 찍을 때). 돌려준 것을 부르면 다시 켜진다

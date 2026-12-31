@@ -13,7 +13,7 @@ const rim = a => 7.1 * (1 + .07 * sin(a * 3 + .6) + .045 * sin(a * 5 + 2));
 
 export function makeLake(c) {
   const { S, hero, sfx, burst, input, turn, hint } = c; S.fish ??= {};
-  let X = 0, Z = 0, st = 'off', t = 0, pond = [], F = null, wand, bub, wrap, band, mark, wave, wt = 1, got = null, quiet = false, card = null, boat, box = null, cry = null, pal = 0, down = false, q = 0, step1 = 0, layer = 0, need = .5, verdict = 0, late = 0, outs = [], due = [], now = 0, miss = 0, glow = 0, side = 0; const tip = new THREE.Vector3(), up = new THREE.Vector3(), at0 = new THREE.Vector3(), p = new THREE.Vector3(), time = { value: 0 };
+  let X = 0, Z = 0, st = 'off', t = 0, pond = [], F = null, wand, bub, wrap, band, mark, wave, wt = 1, got = null, quiet = false, card = null, boat, box = null, cry = null, pal = 0, rushes = [], down = false, q = 0, step1 = 0, layer = 0, need = .5, verdict = 0, late = 0, outs = [], due = [], now = 0, miss = 0, glow = 0, side = 0; const tip = new THREE.Vector3(), up = new THREE.Vector3(), at0 = new THREE.Vector3(), p = new THREE.Vector3(), time = { value: 0 };
   const inDock = (x, z) => Math.abs(x - X - 2.4) < 1.05 && z > Z + 2.2 && z < Z + 8.4, stand = () => [X + 2.4, Z + 4];
   const edge = (x, z) => { const dx = x - X, dz = z - Z; return hypot(dx, dz) - rim(atan2(dx, dz)); };
   // 서쪽 물가는 마을 끝이라 지나갈 수 없다: 늘 동쪽으로 돈다. 남서쪽 안내판은 물가 쪽으로 지난다
@@ -31,7 +31,7 @@ export function makeLake(c) {
   }
   function start() {
     [X, Z] = c.at.lake; st = 'off'; quiet = down = false; pond = []; outs = []; due = []; F = got = null; const W = c.add(lakeMesh(rim, time, c.look?.mirror)); if (c.look) c.look.pool = { o: W, r: 8, y: .05, k: 1, every: 2 }; W.position.set(X, .045, Z); W.renderOrder = 1;
-    const stones = [], reeds = [], pads = [[], []]; for (let k = 0; k < 46; k++) { const a = k / 46 * TAU, x = X + sin(a) * (rim(a) + .22), z = Z + cos(a) * (rim(a) + .22); if (Math.abs(x - X - 2.4) < 1.5 && z > Z) continue; stones.push({ x, z, a: a * 3, s: rnd(.75, 1.25) }); } for (let k = 0; k < 26; k++) { const a = 1.2 + k / 26 * 3.9 + rnd(.12), d = rim(a) + rnd(-.55, .5); reeds.push({ x: X + sin(a) * d, z: Z + cos(a) * d, a: rnd(6), s: rnd(.75, 1.25) }); }
+    const stones = [], reeds = rushes = [], pads = [[], []]; for (let k = 0; k < 46; k++) { const a = k / 46 * TAU, x = X + sin(a) * (rim(a) + .22), z = Z + cos(a) * (rim(a) + .22); if (Math.abs(x - X - 2.4) < 1.5 && z > Z) continue; stones.push({ x, z, a: a * 3, s: rnd(.75, 1.25) }); } for (let k = 0; k < 26; k++) { const a = 1.2 + k / 26 * 3.9 + rnd(.12), d = rim(a) + rnd(-.55, .5); reeds.push({ x: X + sin(a) * d, z: Z + cos(a) * d, a: rnd(6), s: rnd(.75, 1.25) }); }
     for (let k = 0; k < 11; k++) { const a = rnd(1.1, 5.3), d = rim(a) * rnd(.72, .9); pads[k % 2].push({ x: X + sin(a) * d, z: Z + cos(a) * d, y: .07, a: rnd(6), s: rnd(.75, 1.15) }); }
     c.scatter(c.G3('tw_stone', stoneGeo), MAT.soft, stones, true); c.scatter(c.G3('tw_reed', reedGeo), MAT.sway, reeds, true); c.scatter(c.G3('tw_pad0', () => padGeo('#ff9fc4')), MAT.soft, pads[0], false); c.scatter(c.G3('tw_pad1', () => padGeo('')), MAT.soft, pads[1], false);
     c.add(block([[c.G3('tw_dock', dockGeo), X + 2.4, Z + 8, 0, 1]])); boat = new THREE.Mesh(c.G3('tw_boat', boatGeo), MAT.soft); boat.castShadow = true; boat.position.set(X - 2.6, .02, Z - 1.6); boat.rotation.y = .9; c.add(boat);
@@ -120,7 +120,7 @@ export function makeLake(c) {
     near() { if (st !== 'off') return null; const e = edge(hero.x, hero.z); return e < 1.7 || inDock(hero.x, hero.z) ? { id: 'lake', label: '방울 불기', icon: 'fish', run: begin } : null; },
     tap(e) { if (st === 'off') return false; press(e); return true; },
     pose(m) { if (st === 'off' || st === 'got') return; const k = st === 'fly' && t < .25 ? .5 : 0; m.b.armR.rotation.set(-1.5 + k, 0, -.35); m.b.armL.rotation.set(-.25, 0, .12); },
-    skirt, by: (x, z) => hypot(x - X, z - Z) < 12,
+    get boat() { return boat; }, reeds: () => rushes, skirt, by: (x, z) => hypot(x - X, z - Z) < 12,
     // 따라다니는 친구도 물 위에 서지 않게: 아이가 나루에 있으면 나루 위로, 아니면 물가로
     dry(q) { const z = q.z - Z, dx = q.x - X - 2.4, up = inDock(hero.x, hero.z) && Math.abs(dx) < 3 && z > 1.6 && z < 8.3 || Math.abs(dx) < 1.05 && z > 2.2 && z < 8.3; if (up) { q.x = X + 2.4 + clamp(dx, -.62, .62); q.z = max(q.z, Z + 3.9); q.y = .26; q.dock = 1; return; } if (q.dock) { q.dock = 0; q.y = 0; } const e = edge(q.x, q.z); if (e < .8 && e > -5) { const a = atan2(q.x - X, z), r = rim(a) + .8; q.x = X + sin(a) * r; q.z = Z + cos(a) * r; } },
     // 나루에서 방울을 부는 동안 단짝은 옆에 나란히 서서 물고기를 본다
