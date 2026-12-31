@@ -2,27 +2,12 @@
 import * as THREE from './vendor/three.module.min.js';
 import { Clay, SHAPES, MAT, finely } from './models.js';
 import { worn } from './coat.js';
+import { SPOT, NECK, hug } from './neck.js';
+import { WEAR, SEW, sewn, clothe } from './cloth.js';
 import { PAL } from './shop/index.js';
 const TAU = 6.28319, C = Math.cos, S = Math.sin, _c = new THREE.Color();
 const dn = (c, k = .78) => '#' + _c.set(c).multiplyScalar(k).getHexString(), up = (c, k = .4) => '#' + _c.set(c).lerp(new THREE.Color('#fff'), k).getHexString();
 const torus = (r, t, n = 24) => new THREE.TorusGeometry(r, t, 7, n), FLAT = [1.5708, 0, 0];
-/* 친구마다의 자리. top = 정수리 [높이, 앞뒤, 크기, 앞으로 숙임], side = 귀 옆 [옆, 높이, 앞뒤], neck = 목 [높이, 앞, 둘레 반지름, 가운데 앞뒤] */
-export const SPOT = {
-  rabbit: { top: [1.05, .1, .62], side: [.23, 1.08, .26], neck: [.5, .36, .25, .1] }, deer: { top: [1.2, .1, .6], side: [.29, 1.21, .3], neck: [.5, .36, .24, .1] }, fox: { top: [1.24, .1, .78], side: [.25, 1.18, .19], neck: [.5, .36, .25, .1] },
-  cat: { top: [1.27, .1, .8], side: [.32, 1.26, .28], neck: [.5, .38, .27, .1] }, turtle: { top: [.83, .42, .86], side: [.29, .82, .62], neck: [.27, .62, .26, .4] }, duck: { top: [1.21, .1, .92], side: [.3, 1.16, .27], neck: [.6, .36, .3, .08] },
-  squirrel: { top: [1.38, .08, .82], side: [.28, 1.35, .23], neck: [.61, .34, .26, .08] }, hedgehog: { top: [.985, .03, 1.04], side: [.27, .86, .3], neck: [.14, .52, .3, .2] }, bear: { top: [1.23, .04, .82], side: [.28, 1.2, .19], neck: [.6, .3, .27, .03] },
-  penguin: { top: [1.29, .04, .95], side: [.32, 1.27, .27], neck: [.74, .34, .33, .02] }, puppy: { top: [1.07, .12, .92], side: [.29, 1.06, .32], neck: [.43, .4, .27, .12] }, seal: { top: [.91, .2, 1], side: [.31, .89, .44], neck: [.27, .6, .38, .2] },
-  sheep: { top: [1.31, .12, 1], side: [.33, 1.26, .33], neck: [.52, .48, .33, .14] }, unicorn: { top: [1.29, -.07, .8, -.3], side: [.36, 1.16, .35], neck: [.5, .36, .25, .1] }, hamster: { top: [1.19, .06, .92], side: [.31, 1.14, .23], neck: [.57, .42, .37, .06] },
-};
-/* 목에 두르는 고리의 길: [가운데 높이, 가운데 앞뒤, 뒤로 갈수록 높아지는 기울기, 앞에서 뒤까지 열세 방향의 거리(천분의 일)]. 새 몸의 목둘레를 그대로 재서 어느 쪽에서 봐도 살에 꼭 맞는다 */
-const NECK = { rabbit: [0.535, 0.039, 0.35, '281 283 288 297 298 296 304 286 278 275 281 285 283'], deer: [0.561, 0.079, 0.35, '234 237 246 258 272 276 289 271 255 245 239 235 234'], fox: [0.532, 0.022, 0.25, '291 291 293 292 295 307 301 303 307 325 301 293 289'], cat: [0.569, 0.099, 0.3, '329 330 346 325 315 301 292 289 282 280 285 296 319'], duck: [0.615, 0.001, 0.05, '357 357 360 356 348 338 334 339 338 325 325 332 357'], squirrel: [0.643, -0.002, 0.25, '262 264 273 287 309 316 315 307 298 299 280 271 266'], bear: [0.562, 0.005, 0.05, '208 208 210 215 224 245 246 229 211 202 203 204 206'], penguin: [0.754, 0.018, 0.05, '386 388 393 402 386 381 380 383 374 373 369 371 385'], puppy: [0.478, 0.077, 0.25, '265 266 269 273 277 270 271 270 262 259 259 261 265'], seal: [0.495, 0.061, 0.42, '430 434 444 459 469 461 429 416 412 423 420 425 425'], unicorn: [0.591, -0.052, 0.25, '381 382 387 388 377 371 324 301 293 304 328 372 377'], hamster: [0.643, -0.044, 0.2, '443 455 492 519 521 503 496 451 430 423 439 434 434'] };
-for (const k in NECK) { const N = NECK[k]; N[3] = N[3].split(' ').map(v => v / 1e3); SPOT[k].neck.splice(0, 2, N[0] - N[2] * N[3][0], N[1] + N[3][0]); }
-const hug = (k, t, u, out) => {      /* 두께 t, 높이 u인 고리를 목에서 out만큼 띄워 두른다 */
-  const [y0, , sl, R] = NECK[k], n = 48, e = 8, P = [], I = [], f = R[0];
-  for (let i = 0; i <= n; i++) { const a = i / n * TAU, q = (i <= n / 2 ? i : n - i) / (n / 2) * 12, j = Math.min(11, q | 0), s = q - j, r = R[j] + (R[j + 1] - R[j]) * s * s * (3 - 2 * s) + out; for (let w = 0; w < e; w++) { const b = w / e * TAU, p = r + C(b) * t, z = C(a) * p; P.push(S(a) * p, S(b) * u - sl * (z - f), z - f); } }
-  for (let i = 0; i < n; i++) for (let w = 0; w < e; w++) { const a = i * e + w, b = i * e + (w + 1) % e; I.push(a, a + e, b, b, a + e, b + e); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
-};
 const RED = ['#ff6f91', ...PAL.filter(c => c !== '#ff6f91')].slice(0, 7);
 /* [이름, 자리, 값, 얻는 비밀, 색들, 만드는 법]. 자리: t = 정수리, s = 귀 옆, n = 목 */
 export const PETS = {
@@ -66,14 +51,19 @@ const BABY = {
   _bloom: ['', 't', 0, '', null, b => { stalk(b, .3); for (const s of [1, -1]) b.add('mid', '#7ccf5c', [s * .11, .16, 0], [.12, .034, .07], [0, 0, s * .5]); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; b.add('mid', '#ffd3e0', [C(a) * .1, .345, S(a) * .1], [.085, .03, .06], [0, -a, .3]); } return b.add(SHAPES.heart, '#ff6f94', [0, .47, 0], [.15, .15, .13]); }],
   _bib: ['', 'n', 0, '', BIB, (b, c, h, r, low, k) => { const y = low ? -.075 : -.105, v = low ? .085 : .115; (NECK[k] ? b.add(hug(k, .024, .03, .012), c, [0, 0, 0]) : b.add(torus(r, .028, 30), c, [0, .02 + r * .24, -r * .95], 1, [1.82, 0, 0])).add('mid', '#ffffff', [0, y, .02], [.16, v + .015, .03], [-.22, 0, 0]).add('mid', c, [0, y, .034], [.14, v - .005, .026], [-.22, 0, 0]); return b.add(SHAPES.heart, '#ffffff', [0, y - .005, .064], [.042, .042, .02], [-.22, 0, 0]); }],
 };
+/* 옷 (자리 'b'). 색 단추에는 바탕과 테두리 두 빛깔을 같이 보여 준다 */
+PETS.c_sew = ['내가 만드는 옷', 'b', 90, '', null]; for (const id in WEAR) { const [n, p, s, C] = WEAR[id]; PETS[id] = [n, 'b', p, s, C.map(c => `linear-gradient(135deg,${c[0]} 54%,${c[3] || (c[0] === c[2] ? c[1] : c[2])} 54%)`)]; }
+export const goodsOf = id => sewn(id) ? 'c_sew' : id;      // 내가 만든 옷은 재봉틀 하나로 친다
 const item = id => id === '_crown' ? CROWN : BABY[id] || PETS[id];
-export const spotOf = id => PETS[id][1] === 'n' ? 'n' : 'h', petIds = s => Object.keys(PETS).filter(k => spotOf(k) === s);
+/* 다 키운 아기의 차림: 하트 꽃과 턱받이. 옷을 입으면 턱받이는 벗는다. 옷장에서 고른 것(q.look)이 먼저다 */
+export const kidLook = (q, i = 0) => ({ h: '_bloom', n: q?.look?.b ? '' : '_bib', nc: q?.c ?? i, ...q?.look });
+export const spotOf = id => /[nb]/.test(PETS[id][1]) ? PETS[id][1] : 'h', petIds = s => Object.keys(PETS).filter(k => spotOf(k) === s);
 const geos = {}, geo = (id, i, r, low, k) => { const P = item(id), c = P[4]?.[(i || 0) % P[4].length] || '#fff'; return geos[id + c + (P[1] === 'n' ? r + '' + low + (NECK[k] ? k : '') : '')] ??= finely(() => P[5](new Clay(), c, up(c), r, low, k), 2.5).build(); };
 export const petItem = (id, i) => { const m = new THREE.Mesh(geo(id, i, .3), MAT.soft); return m; };
 export const hasPet = (V, id) => !PETS[id][2] && !PETS[id][3] || !!V.hats?.[id];
 // 친구에게 씌운다. L = { h, hc, n, nc }. 이미 쓴 것은 벗기고 다시 씌운다
 export function dressPet(m, kind, L) {
-  for (const o of m.userData.wearing || []) { o.removeFromParent(); o.material.dispose(); } const on = m.userData.wearing = [], P = SPOT[kind], fit = m.userData.coat?.fit; if (!P || !fit || !L) return m;
+  for (const o of m.userData.wearing || []) { o.removeFromParent(); o.material.dispose(); } const on = m.userData.wearing = [], P = SPOT[kind], fit = m.userData.coat?.fit; clothe(m, kind, L?.b === 'c_sew' ? SEW.first : L?.b, L?.bc); if (!P || !fit || !L) return m;
   for (const s of ['h', 'n']) { const id = L[s], it = item(id); if (!it) continue; const t = it[1], seat = it === CROWN ? SEAT[kind] || [P.top[0] - .03, P.top[1], P.top[2] * .95] : 0, at = seat || P.top, o = new THREE.Mesh(geo(id, L[s + 'c'], P.neck[2], P.neck[0] < .3, kind), worn(fit, seat ? seat[3] || .12 : .07)), bone = t === 'n' ? m.bones.body : m.bones.head, a = bone.userData.at; o.castShadow = t !== 'n'; o.frustumCulled = false; o.userData.worn = true; o.onBeforeRender = (r, sc, cam) => o.material.userData.aim(cam);
     if (t === 't') { o.position.set(0, at[0] - a.y, at[1] - a.z); o.scale.setScalar(at[2]); if (!seat) o.rotation.x = at[3] || 0; } else if (t === 's') { o.position.set(P.side[0] - a.x, P.side[1] - a.y, P.side[2] - a.z); o.rotation.set(-.35, .35, -.5); } else { o.position.set(0, P.neck[0] - a.y, P.neck[1] - a.z); }
     bone.add(o); on.push(o); }
