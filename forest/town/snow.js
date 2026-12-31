@@ -5,7 +5,7 @@ import { MAT, ANIMALS, DECOS } from '../models.js';
 import { tr } from '../lang.js';
 import { music, pace } from '../sound.js';
 import { SPOT } from '../pets.js';
-import { worn } from '../coat.js';
+import { worn } from '../coat.js'; import { speak } from '../mouth.js';
 import { rnd, clamp, mix, pick, shuffle, RAIN } from '../adv/kit.js';
 import { layered } from './art.js';
 import { byDate, seasonNow } from './season.js';
@@ -63,7 +63,7 @@ export function makeSnow(c) {
   const hearts = () => { box.querySelector('.sh').innerHTML = Array.from({ length: LIFE }, (_, i) => `<i class="${i < life ? 'on' : ''}">${icon('heart')}</i>`).join('') + `<b>${tr('{0}판', round + 1)}</b>`; };
   const faces = () => { box.querySelector('.sf').innerHTML = Q.map(q => `<div><img alt="" src="${c.thumb('a', q.who)}"><i></i></div>`).join(''); }, face = q => { const e = box.querySelectorAll('.sf div')[q.i]; if (e) { e.firstChild.nextSibling.style.height = (1 - max(0, q.hp) / q.max) * 100 + '%'; e.classList.toggle('man', q.hp <= 0); } };
   function note(html, cls = '') { box?.querySelector('.dn')?.remove(); if (!html || !box) return; const d = document.createElement('div'); d.className = 'dn ' + cls; d.innerHTML = html; box.append(d); }
-  const puff = (x, y, z, n = 14, p = 2.6) => burst(x, y, z, Math.ceil(n * .8), 'puff', WHITE, p, .115), talk = (q, s, l = 1.3) => { q.tag.textContent = s; q.say = l; };
+  const puff = (x, y, z, n = 14, p = 2.6) => burst(x, y, z, Math.ceil(n * .8), 'puff', WHITE, p, .115), talk = (q, s, l = 1.3) => { q.tag.textContent = s; q.say = l; speak(q.b, l); };
 
   /* ---------- 눈덩이 ---------- */
   function fling(o) { const m = mesh(ballGeo()); m.scale.setScalar(o.s || .17); W.add(m); const p = { t: 0, h: 1.5, ...o, m }; m.position.set(p.x, p.y, p.z); if (!p.me) { const [a, b] = flat(); p.ring = mesh(spotGeo(), a, false); p.dot = mesh(dotGeo(), b, false); for (const g of [p.ring, p.dot]) { g.position.set(p.tx, .07, PZ); g.renderOrder = 3; W.add(g); } p.ring.scale.setScalar(p.r); } B.push(p); return p; }

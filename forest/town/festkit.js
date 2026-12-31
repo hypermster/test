@@ -3,11 +3,14 @@ import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { DECOS } from '../models.js';
 import { tr } from '../lang.js';
-import { rnd, clamp } from '../adv/kit.js';
+import { clamp } from '../adv/kit.js';
 import { byDate } from './season.js';
-const { min, max, abs, hypot } = Math;
+import { speak } from '../mouth.js';
+const { min, max, abs, hypot, sin, cos, PI } = Math;
 const NIL = new THREE.Matrix4().makeScale(0, 0, 0);
 export const prizesOf = key => Object.keys(DECOS).filter(k => DECOS[k][3]?.startsWith(key + ':')).map(k => [k, +DECOS[k][3].slice(key.length + 1)]).sort((a, b) => a[1] - b[1]);
+/* 점들이 화면의 네모 안에 꼭 들어오는 카메라 자리: 낮은 각도에서도 되게 바라보는 높이를 맞춘다 */
+export function fitView(cam, P0, a, r) { const f = Math.tan(cam.fov * PI / 360), asp = SCR.w / SCR.h, sa = sin(a), ca = cos(a), x0 = r[0] / SCR.w * 2 - 1, x1 = r[2] / SCR.w * 2 - 1, y0 = 1 - r[3] / SCR.h * 2, y1 = 1 - r[1] / SCR.h * 2, lz = P0.reduce((s, p) => s + p[2], 0) / P0.length; let k = 9, lx = 0, ly = .8; for (let n = 0; n < 60; n++) { let u0 = 9, u1 = -9, v0 = 9, v1 = -9; for (const [x, y, z] of P0) { const dep = max(.4, k - (y - ly) * sa - (z - lz) * ca), u = (x - lx) / (dep * f * asp), v = ((y - ly) * ca - (z - lz) * sa) / (dep * f); u0 = min(u0, u); u1 = max(u1, u); v0 = min(v0, v); v1 = max(v1, v); } const q = max((u1 - u0) / (x1 - x0), (v1 - v0) / (y1 - y0)); k = max(2, k * (1 + (q - 1) * .7)); lx += ((u0 + u1) / 2 - (x0 + x1) / 2) * k * f * asp * .7; ly += ((v0 + v1) / 2 - (y0 + y1) / 2) * k * f / ca * .7; } return { l: [lx, ly, lz], e: [lx, max(.35, ly + sa * k), lz + ca * k] }; }
 // 내 얼굴 사진: 나만 보이는 카메라로 한 장 찍는다
 export function heroFace(c) {
   const g = c.hero.m.g, r = c.renderer, k = r.getPixelRatio(), d = r.domElement, n = min(d.width, d.height, 160 * k) | 0, cam = new THREE.PerspectiveCamera(20, 1, .1, 30), a = g.rotation.y, bg = c.scene.background, cv = document.createElement('canvas'); g.rotation.y = .12; g.updateMatrixWorld(true); const [x, y, z] = g.position; cam.position.set(x + .2, y + 1.72, z + 4.3); cam.lookAt(x, y + 1.5, z); cam.layers.set(7); g.traverse(o => o.layers.enable(7)); c.scene.traverse(o => { if (o.isLight) o.layers.enable(7); });
@@ -29,7 +32,7 @@ export function festKit(c, o) {
     shut() { box?.remove(); box = null; },
     note(html, cls = '') { box?.querySelector('.dn')?.remove(); if (!html || !box) return; const d = document.createElement('div'); d.className = 'dn ' + cls; d.innerHTML = html; box.append(d); },
     // 말풍선
-    tag() { const d = c.bubble(''); d.classList.add('talk', 'dtag'); return d; }, talk(q, s, l = 1.4) { q.tag.textContent = s; q.say = l; },
+    tag() { const d = c.bubble(''); d.classList.add('talk', 'dtag'); return d; }, talk(q, s, l = 1.4) { q.tag.textContent = s; q.say = l; speak(q.b, l); },
     say(q, x, y, z, dt, top = 60, right = SCR.w) { q.say = max(0, (q.say || 0) - dt); c.putTag(q.tag, x, y, z, q.say > 0); if (q.tag.hidden) { said.delete(q); return; } const h = q.tag.offsetHeight, k = q.tag.offsetWidth / 2 + 6, p = project(x, y, z), u = max(k, min(p[0], right - k)); let v = max(h + top, p[1]), low = false;
       /* 먼저 말한 친구의 말풍선과 겹치면 위로(자리가 없으면 아래로) 비켜 선다 */
       for (const [o, r] of said) { if (o === q) break; if (abs(r.u - u) < r.k + k - 6 && v > r.v - r.h - 4 && v - h < r.v + 4) { low ||= r.v - r.h - 5 - h < top; v = low ? r.v + h + 5 : r.v - r.h - 5; } }

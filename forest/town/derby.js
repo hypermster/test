@@ -5,9 +5,9 @@ import { MAT, ANIMALS, DECOS } from '../models.js';
 import { tr } from '../lang.js';
 import { music, pace } from '../sound.js';
 import { rnd, clamp, mix, pick, shuffle, RAIN } from '../adv/kit.js';
-import { layered } from './art.js'; import { heroFace } from './festkit.js';
+import { layered } from './art.js'; import { speak } from '../mouth.js'; import { heroFace } from './festkit.js';
 import { POND, JUNK, pondGeo, outNow } from './fish.js'; import { ball, ringOf, wandGeo, hold, needOf, fit, sizeAt, judge, tick, deep, popAt, POP } from './bubble.js';
-import { tubGeo, podGeo, cupGeo, boardGeo, STEP, TUBF, TUBR, TUBC, CUPPRIZE } from './derbyart.js';
+import { tubGeo, podGeo, cupGeo, boardGeo, STEP, TUBF, TUBC, CUPPRIZE } from './derbyart.js';
 const { sin, cos, hypot, atan2, min, max, abs, PI, sqrt, random } = Math, TAU = PI * 2, T17 = Math.tan(17 * PI / 180), LONG = 70;
 export const CUPS = ['연못 컵', '호수 컵', '왕 컵'];
 // 규칙: [이름, 하는 말, 점수가 cm 인가]
@@ -99,7 +99,7 @@ export function makeDerby(c) {
     if (!JUNK[k]) q.L.push({ k, cm: f.cm, n: f.n }); if (q === H) {
       hero.cheer = 1.1; burst(q.x, 2.8, q.z, f.gold ? 26 : 9, 'star', RAIN, 3.4, .16); f.gold || f.cm > 60 ? sfx.win() : sfx.friend(min(8, H.L.length)); if (JUNK[k]) c.addStars(k === 'chest' ? 25 : 5); else { const P = POND[k], o = S.fish[k]; S.fish[k] = [(o?.[0] || 0) + 1, max(f.cm, o?.[1] || 0)]; if (!o) { fresh.push(k); cls = 'gd'; } S.derby.big = max(S.derby.big || 0, f.cm); line = `${tr(P[0])} ${line}`; c.did('fish'); } if (fan) { jump(fan); if (H.L.length % 3 === 1) { fan.tag.textContent = tr(pick(['잘한다!', '우아, 멋져!', '힘내!'])); fan.say = 1.6; } }
     } else { jump(q.b); sfx.drip(); if (f.gold) hint(tr('앗, 황금 물고기를 빼앗겼어요!'), 2.2); }
-    q.tag.textContent = line; q.tag.classList.toggle('gd', !!cls); q.say = 1.25; board();
+    q.tag.textContent = line; q.tag.classList.toggle('gd', !!cls); q.say = 1.25; speak(q.b, 1.25); board();
   }
   // 동물이 노리는 물고기. 쉬운 컵일수록 아주 큰 것과 황금 물고기는 아이 몫으로 남겨 둔다
   const shy = f => f.gold ? f.r < [.95, .5, .15][cup] : f.cm > [38, 62, 95][cup] && f.r < [.94, .7, .55][cup];
@@ -169,7 +169,7 @@ export function makeDerby(c) {
     for (const q of A) {
       const b = q.b, e = q.place > 2 || q.hop; if (st !== 'in') angler(q, dt); const out = (st === 'pod' || st === 'card') && t > 1; let tx = q.hx, tz = q.hz; if (out && q.place > 2) { tx = PX + 3.55; tz = PZ + .75; } else if (out && q.hop) { tx = PX + ASIDE[q.i][0]; tz = PZ + ASIDE[q.i][1]; } const g = min(1, dt * (st === 'in' ? 1.7 : 1.4)); q.x += (tx - q.x) * g; q.z += (tz - q.z) * g; q.rock += dt; const wob = q.s === 'got' || q.s === 'fly' ? .045 : .022; q.y = sin(q.rock * 1.7) * .025; q.tub.position.set(q.x, q.y, q.z); q.tub.rotation.set(sin(q.rock * 1.9) * wob, q.a0, cos(q.rock * 1.5) * wob);
       if (!q.hop) { let x = q.x, y = q.y + TUBF, z = q.z; if (!q.i && st === 'in' && t < .95) { const k = t / .95; x = mix(H.from[0], q.x, k); z = mix(H.from[2], q.z, k); y = mix(H.from[1], y, k) + sin(k * PI) * 2.1; } else if (!q.i && !q.in) { q.in = 1; if (st === 'in') { splash(q.x, q.z + .9, 14); sfx.wet(); } } b.x = x; b.z = z; b.y = y; const to = st === 'pod' || st === 'card' ? 0 : q.s === 'got' ? q.i ? q.a0 * .5 : 0 : q.F ? atan2(q.F.x - q.x, q.F.z - q.z) : st === 'in' && q.i ? 0 : q.a0; turn(b, to, dt * 8); }
-      if (q.i) { b.moving = false; q.kick = max(0, (q.kick || 0) - dt * 3); b.tilt = q.s === 'blow' ? -.06 : -q.kick * .16; c.drawAnimal(b, dt); if (st === 'in') { const w = t - .85 - q.i * 1.05; if (w > 0 && !q.hi) { q.hi = 1; q.tag.textContent = tr(FOES[q.who][1]); q.say = 1; jump(b); } } } else hero.sp = 0;
+      if (q.i) { b.moving = false; q.kick = max(0, (q.kick || 0) - dt * 3); b.tilt = q.s === 'blow' ? -.06 : -q.kick * .16; c.drawAnimal(b, dt); if (st === 'in') { const w = t - .85 - q.i * 1.05; if (w > 0 && !q.hi) { q.hi = 1; q.tag.textContent = tr(FOES[q.who][1]); q.say = 1; speak(b, 1.4); jump(b); } } } else hero.sp = 0;
       const ty = b.y + (q.got ? q.i ? 1.55 + q.got.r * 2 : 2.35 + q.got.r * 2 : q.i ? 1.62 : 2.15), tz2 = b.z - (q.got ? q.i ? .35 : .55 : 0); q.say = max(0, q.say - dt); c.putTag(q.tag, b.x, ty, tz2, q.say > 0); if (!q.tag.hidden) keep(q.tag, b.x, ty, tz2); gearUp(q, dt);
     }
     if (fan) { fan.moving = false; turn(fan, st === 'pod' ? atan2(PX - fan.x, PZ - fan.z) : atan2(H.x - fan.x, H.z - fan.z), dt * 4); c.drawAnimal(fan, dt); fan.say = max(0, fan.say - dt); c.putTag(fan.tag, fan.x, 2, fan.z, fan.say > 0); if (!fan.tag.hidden) keep(fan.tag, fan.x, 2, fan.z); }
