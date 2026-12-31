@@ -5,7 +5,7 @@ import { CASES } from './adv/case.js';
 const GIFT = ['k_lamp', 'k_board', 'k_desk', 'k_tent'], LV = [2, 1, 2, 3, 1, 2, 3], WIN = 20;
 export const dayNo = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5);
 export function makeDaily(c) {
-  const { S, $, icon, tr, hero, sfx } = c, D = S.daily ??= { d: 0, n: 0 }; let a = null, on = 0, seen = 0;
+  const { S, $, icon, tr, hero, sfx } = c, D = S.daily ??= { d: 0, n: 0 }; let a = null, on = 0, seen = 0, low = 1e4, lowT = 0;
   const no = () => dayNo(), done = () => D.d === no(), rnd = k => { let x = Math.imul(no() + k * 977, 0x9e3779b1) >>> 0; x ^= x >>> 15; return Math.imul(x, 0x85ebca6b) >>> 0; };
   const open = () => Object.keys(S.dex).length > 0 || Object.values(S.adv).some(q => q.s.some(Boolean)), today = () => ({ seed: rnd(1) % 1e9 + 1, n: (no() * 5 + Math.floor(no() / CASES.length)) % CASES.length }), who = () => { const L = Object.keys(S.dex).filter(k => c.names[k]); if (a?.kind) return a.kind; const i = L.length ? rnd(2) % L.length : 0, k = L[i] || 'puppy'; return k !== S.mate ? k : L[(i + 1) % L.length] !== k && L[(i + 1) % L.length] || (k === 'puppy' ? 'rabbit' : 'puppy'); }, lv = () => Math.min(LV[new Date().getDay()], S.adv.case?.lv || 1);
   const next = () => GIFT[Math.floor(D.n / 7)], row = (fresh = false) => { const n = fresh ? (D.n - 1) % 7 + 1 : D.n % 7; return `<div class="stamps">${Array.from({ length: 7 }, (_, k) => `<i class="${k < n ? 'on' : ''}${fresh && k === n - 1 ? ' new' : ''}">${icon(k === 6 ? 'star' : 'paw')}</i>`).join('')}</div>`; };
@@ -27,6 +27,8 @@ export function makeDaily(c) {
     step(dt, show, solo) { if (!a) return; a.m.visible = !solo; const d = Math.hypot(hero.x - a.x, hero.z - a.z); if (d < 6) c.turn(a, Math.atan2(hero.x - a.x, hero.z - a.z), dt * 5); if ((on -= dt) < 0) { on = d < 2.2 ? 2.4 : 1.5; c.jump(a); if (d < 2.2 && !seen) { seen = 1; sfx.friend(2); } } a.moving = false; c.drawAnimal(a, dt); const p = show && c.project(a.x, 1.9 + a.hop, a.z); a.tag.hidden = !(p && p[2]); if (!a.tag.hidden) { const w = wideOf(a.tag) / 2 + 8; let x = Math.max(w, Math.min(SCR.w - w, p[0])), y = Math.max(110, p[1]);
       /* 주인공 얼굴을 가리면 옆으로 비키고, 옆에 자리가 없으면 친구 발밑으로 내려간다 */
       const u = c.project(hero.x, 2.35, hero.z), v = c.project(hero.x, 1.15, hero.z), f = (v[1] - u[1]) * .5; if (Math.abs(x - u[0]) < w + f && y > u[1] && y - 44 < v[1]) { const sx = u[0] + (a.x < hero.x ? -1 : 1) * (w + f + 2); if (sx >= w && sx <= SCR.w - w) x = sx; else y = c.project(a.x, 0, a.z)[1] + 54; }
+      /* 아래쪽 큰 단추 뒤로 숨지 않게 그 위에서 멈춘다 */
+      if ((lowT -= dt) < 0) { lowT = .3; low = Math.min(...['bGo', 'act'].map(k => { const e = $(k); return e.offsetParent || e.offsetWidth ? e.getBoundingClientRect().top - 8 : 1e4; })); } y = Math.min(y, low);
       a.tag.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; } },
     // 사건을 풀고 난 화면에 붙는 도장
     solve() {
