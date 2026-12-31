@@ -9,12 +9,12 @@ import { META, SURF, lay, KINDS, byKind, RANKS, rankOf, newAt, PAL, PALN, defCol
 import { sizeOf, MOVE, HORSE } from './shop/big.js';
 import { ride } from './adv/kit.js';
 import { tr } from './lang.js';
-import { allHearts } from './friends.js';
+import { allHearts } from './friends.js'; import { seen } from './town/tricks.js';
 import { ENDS } from './tale.js'; import { HOUSES } from './style/index.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
 const LIVE = /^(carousel|balloon|g_ring|y_swing|y_seesaw|y_round|y_ferris|h_rock|y_spring|w_tube|p_board|g_bake|ask_frame)$/, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 // 앉거나 탈 수 있는 것 [높이, 앞으로, 이름, 옆으로 떨어진 자리들]
-const SEAT = { bench: [.5, .05, '앉기', [-.4, .4]], b_lady: [.9, -.05, '앉기', [0]], h_chair: [.56, .02, '앉기', [0]], h_sofa: [.62, .1, '앉기', [-.38, .38]], h_rock: [.68, .02, '앉기', [0]], h_stool: [.44, 0, '앉기', [0]], mushroom: [.8, 0, '앉기', [0]], h_throne: [.62, .05, '앉기', [0]], w_shell: [.56, .1, '앉기', [0]], d_moon: [.42, .1, '앉기', [.2]], bow_bench: [.58, .08, '앉기', [-.4, .4]], pal_log: [.76, 0, '앉기', [-.38, .44]], s_melon: [1.02, .44, '앉기', [0]], h_bed: [.72, .2, '눕기', [0]], h_hammock: [.68, 0, '눕기', [0]], w_sunbed: [.42, .3, '눕기', [0]], y_swing: [.52, 0, '타기', [-.5, .5]], y_spring: [1.12, -.1, '타기', [0]], y_bike: [1, -.35, '타기', [0]], y_car: [.66, -.14, '타기', [0]], y_ball: [.72, 0, '올라가기', [0]], y_seesaw: [.72, 0, '타기', [1.16]], y_round: [.42, .75, '타기', [0]], w_tube: [.04, -.02, '타기', [0]], tramp: [.5, 0, '뛰기', [0]], carousel: [HORSE[0], HORSE[1], '타기', [0]], balloon: [.18, 0, '타기', [0]] };
+const SEAT = { bench: [.5, .05, '앉기', [-.4, .4]], b_lady: [.9, -.05, '앉기', [0]], h_chair: [.56, .02, '앉기', [0]], h_sofa: [.62, .1, '앉기', [-.38, .38]], h_rock: [.68, .02, '앉기', [0]], h_stool: [.44, 0, '앉기', [0]], mushroom: [.8, 0, '앉기', [0]], h_throne: [.62, .05, '앉기', [0]], w_shell: [.56, .1, '앉기', [0]], d_moon: [.42, .1, '앉기', [.2]], bow_bench: [.58, .08, '앉기', [-.4, .4]], pal_log: [.76, 0, '앉기', [-.38, .44]], trk_paw: [.47, .16, '앉기', [0]], s_melon: [1.02, .44, '앉기', [0]], h_bed: [.72, .2, '눕기', [0]], h_hammock: [.68, 0, '눕기', [0]], w_sunbed: [.42, .3, '눕기', [0]], y_swing: [.52, 0, '타기', [-.5, .5]], y_spring: [1.12, -.1, '타기', [0]], y_bike: [1, -.35, '타기', [0]], y_car: [.66, -.14, '타기', [0]], y_ball: [.72, 0, '올라가기', [0]], y_seesaw: [.72, 0, '타기', [1.16]], y_round: [.42, .75, '타기', [0]], w_tube: [.04, -.02, '타기', [0]], tramp: [.5, 0, '뛰기', [0]], carousel: [HORSE[0], HORSE[1], '타기', [0]], balloon: [.18, 0, '타기', [0]] };
 // 앉으면 엉덩이가 자리에 닿게 그만큼 내린다. 서서 타는 것은 그대로. 눕는 것: [뒤로 눕는 각, 도는 각, 다리, 높이, 발 자리]
 const HIP = .52, STANDING = /^(tramp|balloon|y_ball|w_tube)$/, LIE = { h_bed: [-1.02, 0, -.5, .84, .42], h_hammock: [-1.42, Math.PI / 2, 0, 1.12, .82], w_sunbed: [-.72, 0, -.85, .24, -.16] };
 
@@ -132,6 +132,7 @@ export function makeVillage(c) {
     fires: [n => tr('불꽃놀이 성공 {0}/{1}', S.fires?.w || 0, n), n => tr('불꽃놀이에 {0}번 성공하면 드려요.', n)],
     ask: [n => tr('친구 부탁 {0}/{1}', S.asks?.t || 0, n), n => tr('친구 부탁을 {0}번 들어주면 드려요.', n)],
     band: [n => tr('숲속 밴드 공연 {0}/{1}', S.band?.w || 0, n), n => tr('숲속 밴드 공연을 {0}번 하면 드려요.', n)],
+    trk: [n => tr('친구들의 재롱 {0}/{1}', seen(S), n), n => tr('친구들의 재롱을 {0}가지 보면 드려요.', n)],
     pal: [n => tr('우정 하트 {0}/{1}', allHearts(S, Object.keys(ANIMALS)), n), n => tr('우정 하트를 {0}개 모으면 드려요.', n)],
     air: [n => tr('하늘 수첩 {0}/{1}', size(S.air?.book), n), n => tr('하늘 수첩의 스티커를 {0}가지 모으면 드려요.', n)],
     sky: [n => tr('하늘 별 다 모으기 {0}/{1}', S.sky?.n || 0, n), n => n > 1 ? tr('날개를 달고 하늘 별 열두 개를 {0}번 다 모으면 드려요.', n) : tr('날개를 달고 하늘 별 열두 개를 다 모으면 드려요.')],
