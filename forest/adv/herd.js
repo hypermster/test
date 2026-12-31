@@ -2,7 +2,7 @@
 // 양 떼의 마음은 herdrule.js, 모양은 herdart.js, 여기는 손가락·카메라·놀이의 흐름.
 import { SCR } from '../size.js';
 import { dressPet } from '../pets.js';
-import { THREE, SHAPES, MAT, Clay, mesh, rnd, pick, clamp, ease, mix, RAIN, shout, tallNow, tr, flat4, fitter, darkness } from './kit.js';
+import { THREE, SHAPES, MAT, Clay, mesh, rnd, pick, clamp, ease, mix, shout, tallNow, tr, flat4, fitter, darkness } from './kit.js';
 import { COURSE, make, fresh, step as move, bark, drive } from './herdrule.js';
 import { meadow, pen, clover, block, mud, shower, rings, hurdle, cot, lampost, heaven } from './herdart.js';
 import { brook } from './dominoart.js';

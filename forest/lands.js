@@ -28,15 +28,20 @@ const WATER = {
     float f=smoothstep(.34,.12,s+b.x*.16),l=smoothstep(.09,.0,abs(fract(s*.42-t*.12+a.x*.22)-.5)-.015)*smoothstep(5.5,1.,s)*step(.3,b.x+.16);c=mix(c,uF,clamp(f+l*.6,0.,1.));c+=.5*smoothstep(.8,.93,a.x*b.x*1.45)*uF;
     float g=1.-smoothstep(.0,.05,abs(a.x+b.x*.45-.72));c+=.07*g;slope=a.yz*.16;diffuseColor.rgb=c;diffuseColor.a*=smoothstep(-.05,.16,s);`),
   ice: wet('ice', `vec3 a=nd(p*.7),b=nd(p*2.3+a.yz*.6);vec3 c=mix(uA,uB,smoothstep(.1,1.6,vS+a.x*.5));float k=smoothstep(.03,.0,abs(b.x-.5))*.5*smoothstep(.2,.8,vS),r=smoothstep(.62,.72,sin((p.x+p.y)*1.3+a.x*2.)*.5+.5);c=mix(c,uF,k+r*.28);c=mix(uF,c,smoothstep(.02,.3,vS));diffuseColor.rgb=c;`),
+  /* 작은 못과 물놀이장: 밀물 썰물 없이 잔물결과 빛 그물만 일렁인다 */
+  pond: wet('pond', `float t=uTime;vec2 e=mat2(.8,.6,-.6,.8)*p;vec3 a=nd(e*.85+vec2(t*.17,-t*.1)+.35*sin(p.yx*1.3+t*.3)),b=nd(p*2.2-vec2(t*.27,t*.19)+a.yz*.4),w=nd(vec2(e.x*1.1,e.y*3.4)+b.yz*.35+vec2(t*.1,t*.22));float s=vS+(b.x-.5)*.14+.025*sin(t*1.3+p.x*1.7+p.y*1.3);vec3 c=mix(uA,uB,smoothstep(.05,1.5,s+(a.x-.5)*.7));
+    float g=1.-smoothstep(.0,.085,abs(a.x*.8+b.x*.5-.65)),g2=1.-smoothstep(.0,.05,abs(b.x*.7+a.x*.35-.5));c+=(.13*g+.09*g2)*mix(vec3(1.),uA,.35);
+    float f=smoothstep(.15,.07,s),r=smoothstep(.045,.0,abs(s-.36-.06*sin(t*.8+p.x*1.1)))*smoothstep(.42,.56,b.x)*.5;c=mix(c,uF,clamp(f*.85+r,0.,1.));c+=.42*smoothstep(.7,.84,w.x*.74+a.x*.3)*uF;slope=a.yz*.12+b.yz*.05;diffuseColor.rgb=c;`),
   milk: wet('milk', `float t=uTime*.35;vec3 a=nd(p*.8+vec2(t*.4,t*.2)),b=nd(p*1.6+a.yz*1.1-t*.3);vec3 c=mix(uA,uB,smoothstep(.0,1.5,vS));c=mix(c,uF,smoothstep(.06,.0,abs(b.x-.52))*.55+smoothstep(.26,.1,vS+a.x*.12));slope=a.yz*.22;diffuseColor.rgb=c;`),
 };
-function water(kind, cols) { const [A, B, F] = cols.map(c => ({ value: new THREE.Color(c) })); return lifeMat({ transparent: kind === 'sea', depthWrite: kind !== 'sea', skin: { ...WATER[kind], u: { uA: A, uB: B, uF: F, uMask: { value: null }, uLand: { value: 1 } } } }); }
+export function water(kind, cols) { const [A, B, F] = cols.map(c => ({ value: new THREE.Color(c) })); return lifeMat({ transparent: kind === 'sea', depthWrite: kind !== 'sea', skin: { ...WATER[kind], u: { uA: A, uB: B, uF: F, uMask: { value: null }, uLand: { value: 1 } } } }); }
 export const coast = (a, r) => r + 4.2 + Math.sin(a * 5) * 1.3 + Math.sin(a * 9 + 2) * .8;      // 바닷가 물가의 굴곡 (땅 그림과 같은 식)
-function ringSea(P, r) {
+export function ringSea(P, r) {
   const n = 120, S = [-.9, 0, .6, 1.6, 4, 12, 60], p = [], s = [], I = [], N = []; for (let i = 0; i <= n; i++) { const a = -i / n * TAU, q = coast(-a, r); for (const k of S) { p.push(Math.cos(a) * (q + k), .035, -Math.sin(a) * (q + k)); s.push(k); N.push(0, 1, 0); } }
   const m = S.length; for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + m; I.push(a, b, a + 1, b, b + 1, a + 1); }
   return shape(p, s, N, I);
 }
+export const sheet = (p, s, N, I) => shape(p, s, N, I);
 const shape = (p, s, N, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('shore', new THREE.Float32BufferAttribute(s, 1)); g.setIndex(I); return g; };
 const wob = (a, q) => 1 + .1 * Math.sin(a * 2 + q) + .07 * Math.sin(a * 3 + q * 2.3) + .03 * Math.sin(a * 5 + q);
 function pool(L) {      // 못을 모두 한 덩어리로

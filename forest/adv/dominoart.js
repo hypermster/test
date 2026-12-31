@@ -1,6 +1,7 @@
 // 도르르 도미노의 모양: 도미노, 잠자리와 종, 바위와 꽃밭, 냇물과 다리, 두더지 굴, 구슬, 마당 둘레
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, own, RAIN, TREES, PROPS, prim } from './kit.js';
-import { DIRS, streamAt } from './dominorule.js';
+import { THREE, Clay, SHAPES, MAT, mesh, rnd, own, RAIN, TREES, PROPS } from './kit.js';
+import { DIRS } from './dominorule.js';
+import { lawn, mow, grove } from './nature.js';
 const { sin, cos, PI, min, max, abs, hypot, round } = Math, TAU = PI * 2, HP = PI / 2;
 export const DW = .56, DH = .84, DT = .15;          // 도미노 너비, 높이, 두께
 /* 모서리를 둥글린 판 */
@@ -24,11 +25,17 @@ export const candy = i => { const v = i / 3.6 % HUE.length, k = v | 0; return K.
 
 /* ---------- 마당 ---------- */
 const round4 = (w, d, r) => { const s = new THREE.Shape(), x = w / 2 - r, y = d / 2 - r; s.absarc(x, y, r, 0, HP); s.absarc(-x, y, r, HP, PI); s.absarc(-x, -y, r, PI, PI * 1.5); s.absarc(x, -y, r, PI * 1.5, TAU); return s; };
+/* 네모난 놀이 마당을 둘러싼 진짜 풀밭과 나무. front = 앞쪽에 비워 두는 만큼 */
+export function around(c, W, D, low, back = 3, tint) {
+  const P = c.stages[0], x1 = W / 2 + .5, z1 = D / 2 + .5; lawn(c, P, { r: 27, low, tall: .9 });
+  grove(c, P, { r0: 5, r1: 26, n: 46, b: 30, p: 12, low, skip: (x, z) => z > -z1 && abs(x) < x1 + 2.4 || abs(x) < x1 + 1.2 && z > -z1 - back || z > z1 - 1, squash: 1, tint });
+  const H = []; for (let x = -x1 + .5; x <= x1; x += .9) for (let z = -z1 + .5; z <= z1; z += .9) H.push({ x, z, r: .95 }); mow(H);
+}
 /* 마당 바닥: 둥근 돌을 깐 크림빛 놀이터 */
 const paving = () => { const q = document.createElement('canvas'), g = q.getContext('2d'); q.width = q.height = 512; g.fillStyle = '#fbeed6'; g.fillRect(0, 0, 512, 512); let s = 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const x = j * 64 + (i % 2 ? 32 : 0), y = i * 64, k = R(); g.fillStyle = k < .33 ? '#fdf3e0' : k < .66 ? '#f7e6c9' : '#fae9d2'; for (const o of [0, -512]) { g.beginPath(); g.roundRect(x + o + 3, y + 3, 58, 58, 16); g.fill(); } } const t = new THREE.CanvasTexture(q); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(1 / 5.6, 1 / 5.6); return t; };
 export function yard(c, W, D) {
   const G = new THREE.Group(); c.g.add(G);
-  const grass = own(new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-HP), new THREE.MeshLambertMaterial({ color: '#a4d977' }))); grass.position.y = -.14; grass.receiveShadow = true; G.add(grass);
+  around(c, W, D, .14, 4.6);
   const floor = own(new THREE.Mesh(new THREE.ShapeGeometry(round4(W, D, 1.2), 10).rotateX(-HP), new THREE.MeshLambertMaterial({ map: paving() }))); floor.receiveShadow = true; G.add(floor);
   const rim = round4(W + .7, D + .7, 1.5), hole = round4(W, D, 1.2); rim.holes.push(hole); const edge = own(new THREE.Mesh(new THREE.ExtrudeGeometry(rim, { depth: .2, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 2, curveSegments: 8 }).rotateX(-HP), new THREE.MeshLambertMaterial({ color: '#f4b9c4' }))); edge.position.y = -.12; edge.castShadow = edge.receiveShadow = true; G.add(edge);
   /* 둘레의 나무와 꽃: 앞쪽(카메라 쪽)은 낮은 것만 */

@@ -1,20 +1,21 @@
 // 첨벙 축구: 튜브를 타고 물놀이 공을 밀어 골을 넣는다. 가운데 선물을 공으로 맞히면 도움이 온다. 혼자면 동물 친구와, 둘이면 한 화면에서 마주 보고.
 import { SCR } from '../size.js';
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, RAIN, many, garden, petals, own, once, ride, tallNow, tr } from './kit.js';
-import { TEAM, seat, player, call, ready, board, bump } from './duo.js';
+import { THREE, Clay, mesh, rnd, pick, clamp, mix, ease, RAIN, garden, once, ride, tallNow, tr } from './kit.js';
+import { lawn, grove, isle, tub, wave } from './nature.js';
+import { TEAM, seat, player, call, ready, board } from './duo.js';
 const THEME = [
-  { ground: '#74d058', ground2: '#42b45a', path: '#f3e2bb', out: '#4fb858', sky: '#c9eefb', trees: ['cherry', 'green'], fl: ['#ff9fc4', '#ffffff', '#ffd24a'], water: ['#86dcf2', '#b8effb'], rim: ['#fff6ea', '#ffc2d1'] },
-  { ground: '#fbe6b8', ground2: '#f4d99f', path: '#fff1d0', out: '#f0d498', sky: '#bdeaf8', trees: ['palm'], fl: ['#ff9fc4', '#ffffff', '#7fd6e8'], water: ['#6fd3e6', '#a5ecf2'], rim: ['#ffffff', '#8fd8f0'] },
-  { ground: '#ffe0ec', ground2: '#ffd0e2', path: '#fff4f8', out: '#fbc6da', sky: '#e9dcff', trees: ['lolly', 'cotton'], fl: ['#b79af0', '#ffffff', '#ffe27a'], water: ['#f7a8cf', '#ffd3e8'], rim: ['#ffffff', '#c9b2f7'] },
+  { ground: '#74d058', ground2: '#42b45a', path: '#f3e2bb', out: '#4fb858', sky: '#c9eefb', trees: ['cherry', 'green'], fl: ['#ff9fc4', '#ffffff', '#ffd24a'], water: ['#86dcf2', '#b8effb'], deep: '#3bb2e6', rim: ['#fff6ea', '#ffc2d1'] },
+  { ground: '#fbe6b8', ground2: '#f4d99f', path: '#fff1d0', out: '#f0d498', sky: '#bdeaf8', trees: ['palm'], fl: ['#ff9fc4', '#ffffff', '#7fd6e8'], water: ['#6fd3e6', '#a5ecf2'], deep: '#23a6d4', rim: ['#ffffff', '#8fd8f0'] },
+  { ground: '#ffe0ec', ground2: '#ffd0e2', path: '#fff4f8', out: '#fbc6da', sky: '#e9dcff', trees: ['lolly', 'cotton'], fl: ['#b79af0', '#ffffff', '#ffe27a'], water: ['#f7a8cf', '#ffd3e8'], deep: '#f083bb', rim: ['#ffffff', '#c9b2f7'] },
 ];
 const W = 3.5, D = 5.7, GOAL = 1.8, BR = .42, PR = .82, CR = 1.25, X90 = Math.PI / 2, WIN = 5;
 export default function start(c) {
-  const L = c.lv - 1, two = c.two, h = c.hero, Q = THEME[L], P0 = { name: 'splash', flowers: Q.fl, fall: '#ffffff', grass: '#5cbf52', wither: '#c9c2b8', props: [], ...Q };
-  c.look(P0); c.sky(Q.sky, 40, 80); c.fall(null); c.ground(P0, [], [{ x: 0, z: 0, r: 8.2 }], 15);
-  garden(c, 10.5, 24, 70, Q.trees, (x, z) => Math.abs(x) < 7.6 && Math.abs(z) < 9.5 || z > 13 || x > 15); petals(c, 7.4, 14, 90, Q.fl, (x, z) => Math.abs(x) < 4.8 && Math.abs(z) < 7.4);
+  const L = c.lv - 1, two = c.two, h = c.hero, Q = THEME[L];
+  const B0 = c.stages[[0, 1, 4][L]]; c.look(B0); c.haze(46, 100); c.fall(null);
+  if (L === 1) { isle(c, B0, 16, { n: 1.6, clear: (x, z) => (Math.abs(x) > 5.4 || Math.abs(z) > 8.2) && Math.hypot(x, z) < 19 }); garden(c, 11.5, 18, 26, Q.trees, (x, z) => Math.abs(x) < 7.6 && Math.abs(z) < 9.5 || z > 12 || x > 15); }
+  else { lawn(c, B0, { r: 22, spots: [{ x: 0, z: -4.2, r: 6.6 }, { x: 0, z: 4.2, r: 6.6 }, { x: 0, z: 0, r: 6.6 }] }); grove(c, { ...B0, trees: Q.trees, props: L ? B0.props : ['mushroom', 'rock'] }, { r0: 10.5, r1: 27, n: 60, b: L ? 0 : 34, p: 14, skip: (x, z) => Math.abs(x) < 7.8 && Math.abs(z) < 10.6 || z > 12.5 || x > 15 }); }
   // 수영장: 둥근 모서리, 양쪽 골대
-  const cv = document.createElement('canvas'); cv.width = cv.height = 256; { const g = cv.getContext('2d'); g.fillStyle = Q.water[0]; g.fillRect(0, 0, 256, 256); g.strokeStyle = Q.water[1]; g.lineWidth = 7; g.lineCap = 'round'; for (let k = 0; k < 26; k++) { const x = (k * 97) % 256, y = (k * 61) % 256; for (const [ox, oy] of [[0, 0], [256, 0], [-256, 0], [0, 256], [0, -256]]) { g.beginPath(); g.arc(x + ox, y + oy, 14 + k % 4 * 7, k, k + 1.5 + k % 3 * .5); g.stroke(); } } }
-  const pool = new THREE.Shape(), PX = W + .25, PZ = D + .25, PR0 = CR + .25; for (const [x, z, a] of [[1, 1, 0], [-1, 1, X90], [-1, -1, Math.PI], [1, -1, -X90]]) pool.absarc(x * (PX - PR0), z * (PZ - PR0), PR0, a, a + X90, false); const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(.27, .27); tex.colorSpace = THREE.SRGBColorSpace; const water = own(new THREE.Mesh(new THREE.ShapeGeometry(pool, 8).rotateX(-X90), new THREE.MeshLambertMaterial({ map: tex }))); water.position.y = .06; water.receiveShadow = true; c.g.add(water);
+  wave(c, tub(W + .25, D + .25, CR + .25), [Q.water[1], Q.deep, '#ffffff'], .06);
   { const b = new Clay(), n = 9, seg = (x0, z0, x1, z1, k) => { const l = Math.hypot(x1 - x0, z1 - z0); b.add('box', Q.rim[k % 2], [(x0 + x1) / 2, .22, (z0 + z1) / 2], [.5, k % 2 ? .46 : .49, l + .06], [0, Math.atan2(x1 - x0, z1 - z0), 0]); }, pts = [], X = W + .25, Z = D + .25, R = CR + .25; for (const [sx, sz, a0] of [[1, 1, 0], [-1, 1, X90], [-1, -1, Math.PI], [1, -1, -X90]]) for (let k = 0; k <= 5; k++) { const a = a0 + k / 5 * X90; pts.push([sx * (X - R) + Math.cos(a) * R, sz * (Z - R) + Math.sin(a) * R]); }
     let k = 0; pts.push(pts[0]); for (let i = 0; i < pts.length - 1; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], l = Math.hypot(x1 - x0, z1 - z0), end = Math.abs(z0 - z1) < .01 && l > 2; if (end) { const s = Math.sign(x1 - x0); for (let j = 0; j < 2; j++) seg(x0 + s * j * (Math.abs(x0) - GOAL) / 2, z0, x0 + s * (j + 1) * (Math.abs(x0) - GOAL) / 2, z0, k++); for (let j = 0; j < 2; j++) seg(s * GOAL + s * j * (Math.abs(x1) - GOAL) / 2, z0, s * GOAL + s * (j + 1) * (Math.abs(x1) - GOAL) / 2, z0, k++); } else if (l > 2) for (let j = 0; j < n; j++) seg(mix(x0, x1, j / n), mix(z0, z1, j / n), mix(x0, x1, (j + 1) / n), mix(z0, z1, (j + 1) / n), k++); else seg(x0, z0, x1, z1, k++); }
     c.g.add(once(mesh(b.build()))); }
@@ -50,7 +51,7 @@ export default function start(c) {
     tall: 40, wide: 32, camK: 9, outro: 2.4, P, balls, get st() { return { t, sc: P.map(p => p.sc), gold }; },
     down(x, y, id) { const p = two ? P[tallNow() ? +(y < SCR.h / 2) : +(x > SCR.w / 2)] : P[0]; if (p.id != null) return; p.id = id; aim(p, x, y); idle = 0; }, drag(x, y, id) { const p = P.find(q => q.id === id); p && aim(p, x, y); }, up(id) { const p = P.find(q => q.id === id); if (p) p.id = null; },
     step(dt, T) {
-      const go = !wait(dt) && !done; if (go) { t += dt; stop = Math.max(0, stop - dt); if (!duel && t > 55 && balls.length < 2) { duel = true; addBall(0, 0).vz = pick([1, -1]) * 3.6; call(c, tr('공이 두 개!')); c.pace(1.3); c.sfx.ring(); } if (gold && t > LIMIT + 40) end(); if (!gold && t > LIMIT) { if (P[0].sc !== P[1].sc) end(); else { gold = true; call(c, tr('마지막 골!')); c.sfx.ring(); } } } tex.offset.set(Math.sin(T * .3) * .06, T * .03);
+      const go = !wait(dt) && !done; if (go) { t += dt; stop = Math.max(0, stop - dt); if (!duel && t > 55 && balls.length < 2) { duel = true; addBall(0, 0).vz = pick([1, -1]) * 3.6; call(c, tr('공이 두 개!')); c.pace(1.3); c.sfx.ring(); } if (gold && t > LIMIT + 40) end(); if (!gold && t > LIMIT) { if (P[0].sc !== P[1].sc) end(); else { gold = true; call(c, tr('마지막 골!')); c.sfx.ring(); } } }
       for (const p of P) {
         if (go) { if (!p.me && !two) think(p, AI, dt); else if (window.__bot) think(p, HUM, dt); else if (p.id == null) { const k = !two && Math.hypot(c.input.x, c.input.y) > .1; if (k) { const [x, z] = tallNow() ? [c.input.x, c.input.y] : [c.input.y, -c.input.x]; p.tx = p.x + x * 2; p.tz = p.z + z * 2; } else { p.tx = p.x; p.tz = p.z; } } } else { p.tx = p.x; p.tz = p.z; }
         const R = PR * p.big, x = clamp(p.tx, -W + R, W - R), z = p.s * clamp(p.tz * p.s, .6 + (p.big - 1) * .5, D - R - .05), dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), v = Math.min(p.max || 15, d * 15); p.vx = ease(p.vx, d > .01 ? dx / d * v : 0, 24, dt); p.vz = ease(p.vz, d > .01 ? dz / d * v : 0, 24, dt); p.x += p.vx * dt; p.z += p.vz * dt; p.x = clamp(p.x, -W + R, W - R); p.z = p.s * clamp(p.z * p.s, .5, D - R); const sp = Math.hypot(p.vx, p.vz); if (sp > 3.5 && Math.random() < dt * 18) c.spark({ k: 'drop', x: p.x - p.vx * .06, y: .15, z: p.z - p.vz * .06, vx: rnd(-1, 1), vy: 1.6, g: 8, s: .09, l: .4, c: '#ffffff' });

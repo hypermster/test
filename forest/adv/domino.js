@@ -1,8 +1,8 @@
 // 도르르 도미노: 손가락으로 길을 그리면 도미노가 줄줄이 선다. 톡 밀면 도르르 쓰러지며 종을 울려 잠꾸러기 친구들을 깨운다.
 // 규칙은 dominorule.js, 모양은 dominoart.js, 여기는 그리기·밀기·카메라·놀이의 흐름.
 import { SCR } from '../size.js';
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, pick, clamp, ease, mix, shuffle, RAIN, shout, own, tallNow, tr, flat4, fitter } from './kit.js';
-import { SP, DIRS, COURSE, PN, PICS, paint, make, fresh, begin, stroke, finish, undo, wave, wrap } from './dominorule.js';
+import { THREE, SHAPES, MAT, mesh, rnd, pick, clamp, ease, mix, shuffle, RAIN, shout, own, tallNow, tr, flat4, fitter } from './kit.js';
+import { SP, DIRS, COURSE, PN, paint, make, fresh, begin, stroke, finish, undo, wave, wrap } from './dominorule.js';
 import { DW, DH, DT, slab, pile, candy, yard, bed, badge, rock, pad, brook, burrow, mole, marble } from './dominoart.js';
 const { sin, cos, PI, min, max, abs, hypot, atan2, floor } = Math, HP = PI / 2, TAU = PI * 2;
 const FRIENDS = ['rabbit', 'hamster', 'puppy', 'cat', 'bear', 'duck', 'penguin', 'fox', 'squirrel', 'sheep', 'hedgehog', 'deer'];

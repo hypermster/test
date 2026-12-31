@@ -1,16 +1,17 @@
 // 밤숲 숨바꼭질: 등불 하나를 들고 깜깜한 숲에서 숨은 친구를 찾는다. 부스럭거리는 덤불, 반짝이는 두 눈이 실마리.
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, many, hideAt, solid, follow, darkness, over, TREES, PROPS, tr } from './kit.js';
+import { THREE, Clay, SHAPES, mesh, rnd, clamp, ease, shuffle, follow, darkness, over, tr } from './kit.js';
+import { season, shrub } from './nature.js';
 export default function start(c) {
   const L = c.lv - 1, h = c.hero, R = [15, 18, 21][L], N = [4, 5, 6][L], TRICK = [2, 3, 5][L], DAWN = [100, 105, 110][L];
-  const P = { name: 'night', ground: '#8fc97c', ground2: '#7fbc70', path: '#cdbb92', out: '#6fae66', sky: '#2a2f66', trees: ['green', 'maple', 'cherry'], props: ['rock', 'mushroom', 'stump'], flowers: ['#c9b5ff', '#fff3b0', '#9fe0ff'], fall: '#ffe9a0', grass: '#6db566', wither: '#8a86a8' };
+  const P = season('sp', { deal: null, sky: '#2a2f66', trees: ['green', 'maple', 'cherry'], props: ['rock', 'mushroom', 'stump'], fall: '#ffe9a0', wither: '#8a86a8' });
   c.look(P); c.sky('#2a2f66', 60, 110); c.fall(null);
   const spots = [], hard = [], far = (x, z, r, l) => l.every(q => Math.hypot(q.x - x, q.z - z) > r + (q.r || 0));
   for (let k = 0; k < 4000 && spots.length < N + TRICK; k++) { const a = rnd(6.28), d = 4.5 + Math.sqrt(Math.random()) * (R - 6.5), x = Math.cos(a) * d, z = Math.sin(a) * d; if (far(x, z, k < 2000 ? 5.4 : 4.2, spots)) spots.push({ x, z, r: 0 }); }
   c.ground(P, [[0, -R, 0, R, 1.4, 14], [-R, 1, R, -1, 1.2, 14]], [{ x: 0, z: 0, r: 3 }], R);
   const taken = [{ x: 0, z: 0, r: 3 }, ...spots.map(q => ({ x: q.x, z: q.z, r: 1.6 })), ...spots.map(q => ({ x: q.x, z: q.z + 1.8, r: 1 }))]; c.plant(P, (x, z, r) => far(x, z, r + .2, taken), taken, R, hard, { nt: 34, ring: 52, nf: 620 });
-  const D = darkness(c, '#4b539c'), bushG = c.G3('bushN', () => { const b = new Clay(); for (const [x, y, z, r, q] of [[0, .5, 0, .8, 0], [.62, .4, .1, .6, 1], [-.62, .42, .1, .62, 1], [.25, .85, -.1, .55, 1], [-.28, .82, .05, .52, 0], [.1, .35, .55, .5, 0]]) b.add('mid', q ? '#74bd68' : '#5fa95c', [x, y, z], r); for (let k = 0; k < 6; k++) b.add('lo', '#ff9fc4', [Math.cos(k * 2.4) * .7, .55 + k % 3 * .24, .35 + Math.sin(k * 2.4) * .3], .08); return b.build(); });
+  const D = darkness(c, '#4b539c');
   const eyeG = c.G3('eyeN', () => new Clay().pair('ball', '#fff6b8', [.17, 0, 0], [.1, .13, .05]).pair('ball', '#3a2a33', [.17, 0, .035], [.045, .075, .03]).build()), eyeM = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true });
-  const pool = shuffle(Object.keys(c.names)), H = spots.map((q, i) => { const m = mesh(bushG); m.position.set(q.x, 0, q.z); m.rotation.y = rnd(-.5, .5); c.g.add(m); const e = over(new THREE.Mesh(eyeG, eyeM)); e.position.set(q.x, .72, q.z + .86); c.g.add(e); return { ...q, m, e, kind: i < N ? pool[i] : null, t: rnd(4), wig: 0, open: 0 }; });
+  const pool = shuffle(Object.keys(c.names)), H = spots.map((q, i) => { const m = shrub('sp', 0); m.castShadow = true; m.position.set(q.x, 0, q.z); m.rotation.y = rnd(-.5, .5); c.g.add(m); const e = over(new THREE.Mesh(eyeG, eyeM)); e.position.set(q.x, .72, q.z + .86); c.g.add(e); return { ...q, m, e, kind: i < N ? pool[i] : null, t: rnd(4), wig: 0, open: 0 }; });
   // 반딧불이
   const flyM = over(new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff27a', transparent: true }), 16)); flyM.frustumCulled = false; c.g.add(flyM); const F = Array.from({ length: [12, 12, 11][L] }, () => { const a = rnd(6.28), d = rnd(4, R - 2); return { x: Math.cos(a) * d, z: Math.sin(a) * d, p: rnd(6), on: true, hx: Math.cos(a) * d, hz: Math.sin(a) * d }; }), O = new THREE.Object3D();
   const lamp = over(mesh(c.G3('lampN', () => new Clay().add('ball', '#fff2a8', [0, 0, 0], [.17, .2, .17]).add('disc', '#d99e5f', [0, .2, 0], [.14, .05, .14]).add('disc', '#d99e5f', [0, -.2, 0], [.13, .05, .13]).build()), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true }))); c.g.add(lamp);
