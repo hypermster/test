@@ -47,8 +47,10 @@ const STYLE = {
   arp: (c, B, p) => { p('b', c.r, 0, B * .8, .8); for (let i = 0; i < B * 2; i++) p('a', top(c, [0, 2, 1, 2][i % 4]), i / 2, .8, .44); }, tip: (c, B, p) => { for (let i = 0; i < B; i++) { p('b', i % 2 ? c.r + c.five : c.r, i, .3, 1); hit(p, c, i + .5, .2, .38); } }, quart: (c, B, p) => { for (let i = 0; i < B * 2; i++) { p('b', c.r, i / 2, .4, i % 2 ? .55 : .85); if (i % 2 === 0) hit(p, c, i / 2, .8, .42); } },
 };
 // 노래 한 바퀴를 통째로 펼친다: [{t 박, n, d, v, i 악기}]
+/* 아이가 지은 노래: 이름표 → 펼친 악보를 돌려주는 함수 */ export const MINE = new Map();
+/* 반주 한 마디만 따로 */ export function backing(style, c, B) { const o = []; STYLE[style](chord(c), B, (w, n, t, d, v) => o.push({ w, n, t, d, v })); return o; }
 export function arrange(id) {
-  const s = SONGS[id], ev = [], B = s.m / s.L, sw = s.swing, up = (s.up || 0) / s.L, lead0 = s.lead, swing = t => { if (!sw) return t; const f = t - Math.floor(t); return Math.floor(t) + (f < .5 ? f * 2 * sw : sw + (f - .5) * 2 * (1 - sw)); };
+  if (MINE.has(id)) return MINE.get(id)(); const s = SONGS[id], ev = [], B = s.m / s.L, sw = s.swing, up = (s.up || 0) / s.L, lead0 = s.lead, swing = t => { if (!sw) return t; const f = t - Math.floor(t); return Math.floor(t) + (f < .5 ? f * 2 * sw : sw + (f - .5) * 2 * (1 - sw)); };
   const cuts = []; const push = (t, n, d, v, i) => { ev.push({ t: swing(t + up), n, d, v, i }); }, acc = s.acc || (s.style === 'uke' ? 'uke' : 'harp'); let at = 0, turn = 0, len = 0;
   const parts = [...s.form].map(k => ({ k, m: read(s[k][1], s.k), ch: s[k][0].split(/\s+/) }));
   for (const [q, P] of parts.entries()) { cuts.push(at);
@@ -80,6 +82,7 @@ export function makeBand(ac, dest) {
   function open(id, t0, from = 0, vol = 1) { const S = cache[id] ??= arrange(id), V = { id, bus: {}, g: ac.createGain(), w: ac.createGain(), S }; V.g.connect(mix); V.w.connect(wet); V.g.gain.value = V.w.gain.value = 0; V.g.gain.setValueAtTime(0, t0); V.g.gain.linearRampToValueAtTime(vol, t0 + .25); V.w.gain.setValueAtTime(0, t0); V.w.gain.linearRampToValueAtTime(vol, t0 + .25); const cut = Math.max(0, ...S.cuts.filter(x => x <= from + .01)); let i = Math.max(0, S.ev.findIndex(e => e.t >= cut - .01)), beat = cut, bt = t0 + .06, base = 0, dead = false; V.at = () => beat - base; V.round = () => base > 0; V.now = (fast = 1) => beat + (ac.currentTime - bt) * S.bpm * fast / 60;
     V.step = (till, fast = 1, quiet) => { if (dead) return; const spb = 60 / S.bpm / fast; for (let guard = 0; guard < 900; guard++) { const e = S.ev[i], at = bt + (base + e.t - beat) * spb; if (at > till) break; if (!quiet && at > ac.currentTime - .04) play(V, e, Math.max(at, ac.currentTime), spb); bt = at; beat = base + e.t; if (++i >= S.ev.length) { i = 0; base += S.len; } } };
     V.late = now => bt < now - .6 && (bt = now + .05, 1); V.close = (t, d = .5) => { if (dead) return; dead = true; for (const q of [V.g, V.w]) { q.gain.cancelScheduledValues(t); q.gain.setTargetAtTime(0, t, d / 3); } setTimeout(() => { V.g.disconnect(); V.w.disconnect(); }, d * 1000 + 900); }; return V; }
-  return { open, play, warm: id => { const S = cache[id] ??= arrange(id); return S; }, mix };
+  /* 바로바로 치는 자리: 놀이가 음을 하나씩 건네준다 */ function live(vol = 1) { const V = { bus: {}, g: ac.createGain(), w: ac.createGain() }; V.g.connect(mix); V.w.connect(wet); V.g.gain.value = V.w.gain.value = vol; return { hit: (e, t, spb) => play(V, e, Math.max(t, ac.currentTime), spb), close(d = .3) { const t = ac.currentTime; for (const q of [V.g, V.w]) q.gain.setTargetAtTime(0, t, d / 3); setTimeout(() => { V.g.disconnect(); V.w.disconnect(); }, d * 1000 + 900); } }; }
+  return { open, play, live, forget: id => { delete cache[id]; }, warm: id => { const S = cache[id] ??= arrange(id); return S; }, mix };
 }
 export { SONGS };

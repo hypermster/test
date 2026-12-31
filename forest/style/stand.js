@@ -32,4 +32,4 @@ export const stageGeo = () => make(b => {
 // 막 한 짝: x 0(기둥 쪽)에서 1로 펼쳐진다
 export const drapeGeo = s => make(b => skin(b, (u, v) => [-s * u * 2.62, .46 + (1 - v) * 2.95, S(u * PI * 13) * .075 * (.6 + v * .6)], 72, 6, (u, v) => v > .94 ? GOLD : mixc('#d63d66', '#ff7f9f', .5 + .5 * S(u * PI * 13)), { both: true, flip: s < 0 }), 1);
 // 구경꾼 방석
-export const seatGeo = c => make(b => b.add('mid', c, [0, .16, 0], [.5, .17, .5]).add('ring', '#fff', [0, .17, 0], [.47, .47, .3], [X, 0, 0]).add('mini', GOLD, [0, .32, 0], [.09, .05, .09]), 1);
+export const seatGeo = c => make(b => b.add('cyl', c, [0, .07, 0], [.43, .14, .43]).add('mid', c, [0, .16, 0], [.5, .17, .5]).add('ring', '#fff', [0, .17, 0], [.47, .47, .3], [X, 0, 0]).add('mini', GOLD, [0, .32, 0], [.09, .05, .09]), 1);
