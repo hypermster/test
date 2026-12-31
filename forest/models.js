@@ -139,6 +139,7 @@ export const SHAPES = {
 export const life = {
   uSpots: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) },
   uTime: { value: 0 }, uWither: { value: new THREE.Color('#b3a6b5') }, uSnow: { value: 0 }, uCloud: { value: 0 }, uGale: { value: 1 }, /* 바람의 세기: 1 = 산들바람 */
+  uPeek: { value: new THREE.Vector4(0, 0, 0, 0) }, /* 눈에서 본 주인공의 자리와, 앞을 가리는 것이 비쳐 보이는 정도 */
 };
 // 눈 덮인 마을: 위를 보는 곳마다 하얗게 쌓인다 (uSnow = 1일 때만)
 const SNOW = `if(uSnow>0.){float q=normalize(vSN).y+(sin(vLW.x*6.1+vLW.z*4.3)*sin(vLW.z*7.3-vLW.x*2.9+vLW.y*3.7))*.11;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.925,.985),smoothstep(.4,.6,q)*uSnow);}`, UP = 'vSN=mat3(lm)*objectNormal;';
@@ -157,7 +158,9 @@ let leafPic = null; const leaves = () => leafPic ??= (() => {
   const D = g.getImageData(0, 0, N, N).data, O = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { const a = D[i * 4 + 3]; O[i * 4] = a > 8 ? D[i * 4] : 190; O[i * 4 + 1] = a; O[i * 4 + 3] = 255; }
   const t = new THREE.DataTexture(O, N, N); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 2; t.needsUpdate = true; return t;
 })();
-const uLeaf = { get value() { return leaves(); } }, LEAF = '{vec4 lf=texture2D(uLeaf,vLf);if(vLf.x>.001){float a=(lf.g-.36)/max(fwidth(lf.g),.06)+.5;if(a<.5)discard;diffuseColor.rgb*=.34+lf.r*.92;}}\n';
+// 주인공 앞을 가리는 것은 주인공 둘레만 비워 그린다
+const PEEK = `if(uPeek.w>0.&&-vViewPosition.z>uPeek.z+.25){vec2 pk=(vViewPosition.xy*(uPeek.z/vViewPosition.z)-uPeek.xy)*vec2(1.,.74);float pa=mix(1.,smoothstep(.86,1.2,length(pk)),uPeek.w);if(pa<.999&&pa<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;}\n`;
+const uLeaf = { get value() { return leaves(); } }, LEAF = '{vec4 lf=texture2D(uLeaf,vLf);if(vLf.x>.001){float a=(lf.g-.36)/max(fwidth(lf.g),.06)+.5;if(a<.5)discard;diffuseColor.rgb*=.34+lf.r*.92;}}\n' + PEEK;
 export function lifeMat({ leaf = false, grow = false, sway = 0, skin, ...o } = {}) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: !o.map && !skin, ...o }), K = skin || {}, fine = !o.map && !skin; m.defines = o.map ? { G_GROUND: '' } : skin ? { G_WET: '' } : grow || sway || leaf ? { G_THIN: grow ? '.9' : '.7', ...(leaf && { G_LEAF: '' }) } : undefined;      /* 잘게 나뉜 모양은 살아난 정도와 구름 그림자를 점마다 한 번만 셈한다 */
   m.onBeforeCompile = sh => {
@@ -172,27 +175,28 @@ export function lifeMat({ leaf = false, grow = false, sway = 0, skin, ...o } = {
       ${grow ? 'float lg=lifeAt(lc);transformed*=lg*(1.+.35*sin(lg*3.1416));' : ''}
       ${K.key || grow ? '' : UP}${sway ? `transformed.x+=sin(uTime*1.7+lc.x*.6+lc.y*.4)*${sway.toFixed(3)}*uGale*transformed.y;` : ''}
       vLW=(lm*vec4(transformed,1.)).xyz;${fine ? `vWake=vec2(${AWAKE},cloudy(vLW.xz));` : ''}${K.put || ''}`);
-    sh.fragmentShader = LIFE + 'uniform vec3 uWither;uniform float uSnow;varying vec3 vSN;\n' + (fine ? 'varying vec2 vWake;\n' : '') + (leaf ? 'uniform sampler2D uLeaf;varying vec2 vLf;\n' : '') + (K.pre || '') + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    sh.fragmentShader = LIFE + 'uniform vec3 uWither;uniform float uSnow;varying vec3 vSN;\n' + (fine ? 'varying vec2 vWake;\n' : '') + (leaf ? 'uniform sampler2D uLeaf;uniform vec4 uPeek;varying vec2 vLf;\n' : '') + (K.pre || '') + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       ${leaf ? LEAF : ''}{${K.color || ''}}${K.key || grow ? '' : '\n#ifndef G_HEAP\n' + SNOW + '\n#endif\n'}${fine ? TINT('vWake.x', 'vWake.y') : FADE}`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (K.bump || '')).replace(leaf ? '#include <normal_fragment_begin>' : '\0', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
   };
   m.customProgramCacheKey = () => 'life' + leaf + grow + sway + !!o.map + (K.key || '');
   return m;
 }
 // 집, 가게, 물건의 재질: 눈만 쌓일 줄 안다
-function softMat(leaf) {
+function softMat(leaf, peek) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: leaf ? THREE.DoubleSide : THREE.FrontSide }); if (leaf) m.defines = { G_THIN: '.7', G_LEAF: '' };
-  m.onBeforeCompile = sh => { sh.uniforms.uSnow = life.uSnow; sh.uniforms.uTime = life.uTime; sh.uniforms.uCloud = life.uCloud; if (leaf) sh.uniforms.uLeaf = uLeaf; sh.vertexShader = 'uniform float uTime,uCloud;varying vec3 vSN,vLW;varying vec2 vLf;varying float vCl;\n' + CLOUDY + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  m.onBeforeCompile = sh => { sh.uniforms.uSnow = life.uSnow; sh.uniforms.uTime = life.uTime; sh.uniforms.uCloud = life.uCloud; sh.uniforms.uPeek = life.uPeek; if (leaf) sh.uniforms.uLeaf = uLeaf; sh.vertexShader = 'uniform float uTime,uCloud;varying vec3 vSN,vLW;varying vec2 vLf;varying float vCl;\n' + CLOUDY + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       ${leaf ? 'vLf=uv;' : ''}
       mat4 lm=modelMatrix;
       #ifdef USE_INSTANCING
       lm=modelMatrix*instanceMatrix;
       #endif
-      vLW=(lm*vec4(transformed,1.)).xyz;vCl=cloudy(vLW.xz);${UP}`); sh.fragmentShader = 'uniform float uSnow;varying vec3 vSN,vLW;varying vec2 vLf;varying float vCl;uniform sampler2D uLeaf;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + (leaf ? LEAF : '') + SNOW + 'diffuseColor.rgb*=mix(vec3(1.),vec3(.6,.7,.8),vCl);').replace(leaf ? '#include <normal_fragment_begin>' : '\0', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); };
-  m.customProgramCacheKey = () => 'soft' + !!leaf; return m;
+      vLW=(lm*vec4(transformed,1.)).xyz;vCl=cloudy(vLW.xz);${UP}`); sh.fragmentShader = 'uniform float uSnow;uniform vec4 uPeek;varying vec3 vSN,vLW;varying vec2 vLf;varying float vCl;uniform sampler2D uLeaf;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + (leaf ? LEAF : peek ? PEEK : '') + SNOW + 'diffuseColor.rgb*=mix(vec3(1.),vec3(.6,.7,.8),vCl);').replace(leaf ? '#include <normal_fragment_begin>' : '\0', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);'); };
+  m.customProgramCacheKey = () => 'soft' + !!leaf + !!peek; return m;
 }
 export const MAT = {
-  soft: softMat(),
+  soft: softMat(), peek: softMat(false, true), /* soft와 똑같되 주인공을 가리면 비쳐 보인다 */
   food: new THREE.MeshLambertMaterial({ vertexColors: true }), /* 먹는 것에는 눈이 쌓이지 않는다 */
+  fade: Object.assign(softMat(), { alphaHash: true }), /* 앞을 가리면 스르르 옅어지는 것 (놀이동산 문) */
   hide: softMat(), /* 거북의 살과 등딱지: 갈색이어도 나뭇결이 생기지 않고, 겨울엔 눈이 쌓인다 */
   sad: new THREE.MeshLambertMaterial({ vertexColors: true, color: '#8f9bb5' }),
   life: lifeMat(), sway: lifeMat({ sway: .035, leaf: true, side: THREE.DoubleSide }), leafy: softMat(true), flower: lifeMat({ grow: true, sway: .12 }), grass: lifeMat({ sway: .14 }),
