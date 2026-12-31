@@ -1,6 +1,6 @@
 // 마을에 놓는 물건들. [이름, 값, 만드는 법, 모험 기념품이면 그 모험]
 import * as THREE from './vendor/three.module.min.js';
-import { Clay, SHAPES, DECOS } from './models.js'; import { GIFTS } from './town/askart.js';
+import { Clay, SHAPES, DECOS } from './models.js'; import { GIFTS } from './town/askart.js'; import { GIFTS as BAND } from './town/bandart.js';
 // 사진 게시판에서 사진이 걸리는 자리: 가로, 세로, 기울기
 export const BOARD = [[-.46, 1.68, .05], [.47, 1.65, -.04], [-.45, .94, -.05], [.46, .92, .06]];
 const clay = () => new Clay(), INK = '#3a2a33', TAU = 6.28319, C = Math.cos, S = Math.sin;
@@ -141,6 +141,10 @@ Object.assign(DECOS, {
   ask_frame: ['우리들의 사진 액자', 0, () => { const b = clay(); GIFTS.frame(b); return b; }, 'ask:5'],
   ask_bush: ['까꿍 덤불', 0, () => { const b = clay(); GIFTS.peek(b); return b; }, 'ask:10'],
   ask_totem: ['흔들흔들 친구 탑', 0, () => { const b = clay(); GIFTS.tower(b); return b; }, 'ask:18'],
+  band_lamp: ['노래하는 음표 등불', 0, () => { const b = clay(); BAND.lamp(b); return b; }, 'band:1'],
+  band_speak: ['버섯 확성기', 0, () => { const b = clay(); BAND.speaker(b); return b; }, 'band:4'],
+  band_piano: ['꽃 피아노', 0, () => { const b = clay(); BAND.piano(b); return b; }, 'band:8'],
+  band_fount: ['황금 나팔 분수', 0, () => { const b = clay(); BAND.fount(b); return b; }, 'band:15'],
   bow_bench: ['무지개 구름 의자', 0, () => { const b = clay(); ['#ff7f7a', '#ffb04d', '#ffe27a', '#8fd68a', '#7fc8f0', '#b79af0'].forEach((c, k) => b.add(new THREE.TorusGeometry(1.06 - k * .115, .064, 8, 30, Math.PI), c, [0, .42, -.36], [1, 1.12, 1.7])); for (const [x, y, z, r] of [[-1.02, .34, -.2, .42], [1.02, .34, -.2, .42], [-.98, .3, .22, .36], [.98, .3, .22, .36], [-.56, .24, .42, .32], [.56, .24, .42, .32], [0, .22, .48, .33], [-.4, .26, -.34, .36], [.4, .26, -.34, .36]]) b.add('ball', '#ffffff', [x, y, z], [r, r * .84, r]); b.add('ball', '#fff3f8', [0, .33, .04], [.86, .27, .5]); for (const [x, y, z, s] of [[-1.02, .78, -.16, .15], [1.02, .78, -.16, .15]]) b.add(SHAPES.star, '#ffd24a', [x, y, z], [s, s, s * 1.3]); return b; }, 'air:8'],
   moon_lamp: ['초승달 등불', 0, () => { const b = clay().add('ball', '#7a68c8', [0, .07, 0], [.52, .14, .52]).add('ball', '#9384dc', [0, .16, 0], [.36, .1, .36]).add('cyl', '#7a68c8', [0, .85, 0], [.075, 1.5, .075]).add('ball', '#ffd24a', [0, 1.6, 0], [.13, .1, .13]); for (let k = 0; k < 25; k++) { const a = -2.35 + k / 24 * 4.7 + Math.PI, r = .035 + .2 * Math.sin((k + .5) / 25 * Math.PI) ** .8; b.add('ball', '#fff2b0', [Math.sin(a) * .62 + .12, 2.24 + Math.cos(a) * .62, 0], [r, r, r * .9]); } b.add('cyl', '#c9b2f7', [.42, 2.72, 0], [.012, .34, .012]).add(SHAPES.star, '#ffd24a', [.42, 2.42, 0], [.21, .21, .3]); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; b.add('ball', ['#fff6ec', '#c9b2f7'][k % 2], [C(a) * .4, .17, S(a) * .4], [.1, .08, .1]); } return b; }, 'air:4'],
   g_flow: ['졸졸 물길 정원', 0, () => {

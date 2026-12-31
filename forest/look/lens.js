@@ -67,7 +67,7 @@ export function makeLens({ renderer, sun, grain }) {
   const rt = (w, h, o = {}) => { const r = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, ...o }); r.texture.generateMipmaps = false; return r; };
   // 화면에 바로 그릴 때와 똑같은 빛깔로 담는다 (재질을 두 벌 만들지 않아도 된다)
   const asScreen = r => { r.isXRRenderTarget = true; r.texture.colorSpace = THREE.SRGBColorSpace; r.texture.internalFormat = 'RGBA8'; return r; };
-  let T = null, w0 = 0, h0 = 0, q0 = -1; const now = { ...structuredClone(GRADES.plain) }, prev = new THREE.Matrix4(), vp = new THREE.Matrix4(), inv = new THREE.Matrix4(), eye = V3(), was = V3(), dir = V3(), dir0 = V3(), size = V2(); let fresh = true;
+  let T = null, w0 = 0, h0 = 0, q0 = -1; const now = { ...structuredClone(GRADES.plain) }, prev = new THREE.Matrix4(), vp = new THREE.Matrix4(), inv = new THREE.Matrix4(), eye = V3(), was = V3(), dir = V3(), dir0 = V3(), size = V2(); let fresh = true, skip = false;
   function free() { if (!T) return; T.main.depthTexture.dispose(); for (const r of [T.main, T.air, T.soft, ...T.b, ...T.u]) r.dispose(); T = null; }
   function fit(w, h, q) {
     if (T && w === w0 && h === h0 && q === q0) return; free(); w0 = w; h0 = h; q0 = q;
@@ -77,7 +77,7 @@ export function makeLens({ renderer, sun, grain }) {
   const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(S, O); };
   const lerp = (a, b, k) => Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * k) : a + (b - a) * k;
   return {
-    M, now, free, cut() { fresh = true; }, get main() { return T?.main; }, asScreen,
+    M, now, free, cut() { fresh = true; }, /* 카메라가 뚝 옮겨 가면 그 한 장은 번지지 않게 */ hop() { skip = true; }, get main() { return T?.main; }, asScreen,
     // hero = 화면에서 주인공이 있는 자리 [x, y, 너비, 높이] (0~1), motion = 빠를 때 번지는 정도
     draw(scene, cam, { q, dt, grade, time, hero, motion = 0, base = 0, sharp = 0 }) {
       renderer.getDrawingBufferSize(size); fit(size.x, size.y, q);
@@ -89,7 +89,7 @@ export function makeLens({ renderer, sun, grain }) {
       const D = M.down.uniforms, U = M.up.uniforms; let src = T.main; T.b.forEach((r, i) => { D.t.value = src.texture; D.uPx.value.set(1 / src.width, 1 / src.height); D.uCut.value = i ? 0 : now.cut; pass(M.down, r); src = r; });
       for (let i = 2; i >= 0; i--) { U.t.value = src.texture; U.t2.value = T.b[i].texture; U.uPx.value.set(1 / src.width, 1 / src.height); pass(M.up, T.u[i]); src = T.u[i]; }
       const L = M.last.uniforms; vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); inv.copy(vp).invert(); eye.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(dir);
-      const jump = fresh || eye.distanceTo(was) > 3.2 || dir.dot(dir0) < .9; L.uRe.value.multiplyMatrices(prev, inv); L.uM.value.set(jump || !motion ? 0 : motion * min(1.6, .0167 / max(dt, .004)), .045, size.x / size.y, 0); prev.copy(vp); was.copy(eye); dir0.copy(dir); fresh = false;
+      const jump = fresh || skip || eye.distanceTo(was) > 3.2 || dir.dot(dir0) < .9; L.uRe.value.multiplyMatrices(prev, inv); L.uM.value.set(jump || !motion ? 0 : motion * min(1.6, .0167 / max(dt, .004)), .045, size.x / size.y, 0); prev.copy(vp); was.copy(eye); dir0.copy(dir); fresh = skip = false;
       L.tC.value = T.main.texture; L.tA.value = T.soft.texture; L.tB.value = src.texture; L.tD.value = T.main.depthTexture; L.uPx.value.set(1 / T.air.width, 1 / T.air.height); L.uNF.value.set(cam.near, cam.far); L.uK.value.set(1, now.glow, sharp, 0); if (hero) L.uHero.value.set(...hero); L.uTone.value.set(now.sat, now.con, now.vig, 0); L.uSun.value.set(sun.color.r, sun.color.g, sun.color.b); L.uLift.value.set(...now.lift); L.uGain.value.set(...now.gain); L.uShade.value.set(...now.shade); pass(M.last, null);
       renderer.autoClear = clear;
     },

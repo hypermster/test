@@ -1,14 +1,16 @@
 // 소리는 모두 코드로 만든다: 노래는 music/ 의 악단이 연주하고, 여기서는 효과음을 낸다
-import { makeBand, SONGS } from './music/band.js'; import { NUM } from './music/songs.js';
+import { makeBand, SONGS, MINE } from './music/band.js'; import { NUM } from './music/songs.js';
 let ac, out, mus, band, on = true, fast = 1, list = ['home'], turn = 0, key = 'home', now = null, timer; const been = {}, ears = new Set();
 export function wakeSound() { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); out = ac.createGain(); out.gain.value = on ? .5 : 0; out.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .5; mus.connect(out); band = makeBand(ac, mus); timer = setInterval(tick, 90); } if (ac.state !== 'running') ac.resume(); }
 export function setSound(v) { on = v; if (ac) out.gain.setTargetAtTime(v ? .5 : 0, ac.currentTime, .05); }
 export const beatOf = id => now?.id === id && ac.state === 'running' ? now.now(fast) : null;      // 지금 몇째 박인가 (소리가 없으면 null)
 export const pace = v => { fast = v; };      // 노래 빠르기 (끝없는 도전에서 점점 빨라진다)
 // 노래 바꾸기: 이름, 이름 여럿(한 바퀴씩 돌아가며), 예전 숫자. 같은 노래면 끊지 않고 이어 간다. -1 은 조용히
-const nameOf = i => SONGS[i] ? i : NUM[i % NUM.length] || 'home', shut = d => { if (now) { been[now.id] = now.at(); now.close(ac.currentTime, d); now = null; } };
+const nameOf = i => SONGS[i] || MINE.has(i) ? i : NUM[i % NUM.length] || 'home', shut = d => { if (now) { been[now.id] = now.at(); now.close(ac.currentTime, d); now = null; } };
 export function music(i, again) { fast = 1; const L = i === -1 ? [] : [i].flat().map(nameOf), k = L.join(); if (k === key && !again) return; key = k; list = L; turn = 0; if (again) delete been[L[0]]; shut(.5); }
 export const playing = () => list[turn] || null, onHear = f => ears.add(f); export { SONGS };
+/* 밴드 놀이: 음을 하나씩 바로 친다. 소리가 꺼져 있거나 아직 깨어나지 않았으면 아무것도 하지 않는다 */
+export const jam = { on: () => !!ac && ac.state === 'running', now: () => ac.currentTime, open: v => ac ? band.live(v) : null }, ownSong = (id, f) => { if (f) MINE.set(id, f); else MINE.delete(id); band?.forget(id); if (!f && key.split(',').includes(id)) music(-1); }, isOwn = id => MINE.has(id);
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 function note(n, t, len, vol, type = 'triangle', to = out, slide = 0) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(hz(n), t); if (slide) o.frequency.exponentialRampToValueAtTime(hz(n + slide), t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g).connect(to); o.start(t); o.stop(t + len + .02); }
 function tick() {
