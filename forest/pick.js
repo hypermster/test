@@ -3,7 +3,7 @@ import { DECOS } from './models.js';
 // 종류: [단추 글, 제목, 단추 그림, 들어 있는 모험]
 export const SORTS = {
   run: ['달리기', '씽씽 달리고 날아요', 'sled', 'sled jump fly kart coaster whale still'],
-  think: ['생각', '곰곰이 생각해요', 'globe', 'train room case echo popup globe domino flow crayon show'],
+  think: ['생각', '곰곰이 생각해요', 'globe', 'train room case echo popup globe domino yut flow crayon show'],
   hand: ['솜씨', '내 솜씨를 보여 줘요', 'bake', 'bake cake shop song snow star pop golf'],
   quest: ['탐험', '두근두근 탐험해요', 'sea', 'dig sea bean balloon maze'],
   help: ['도와주기', '친구를 도와줘요', 'vet', 'vet herd bath fish night'],
@@ -20,7 +20,7 @@ export function makePick(c) {
   const due = () => TRIPS.find(q => q[1] <= trips() && !S.gift['trip:' + q[1]]), next = () => TRIPS.find(q => !S.gift['trip:' + q[1]]);
   const card = k => { const M = ADV[k], b = best(k), t = c.isToday(k); return `<button class="card adv" data-a="${k}" style="background:${M.card}"><img alt="" loading="lazy" src="assets/adv_${k}.jpg">${t && !c.dayDone() ? `<em>${tr('오늘은 별 두 배')}</em>` : S.adv[k] ? '' : `<em>${tr('새 모험')}</em>`}${S.fav?.[k] ? `<i class="fv">${icon('heart')}</i>` : ''}<span>${M.name}<small>${M.line}</small><div class="badges">${[1, 2, 3].map(q => icon('star', q <= b ? 'on' : '')).join('')}</div></span></button>`; };
   const head = (t, n) => `<h3>${tr(t)}${n ? `<small>${n}</small>` : ''}</h3>`, group = k => { const L = SORTS[k][3]; return head(SORTS[k][1], `${L.filter(done).length}/${L.length}`) + L.map(card).join(''); };
-  const duoRow = () => head('둘이 한 화면에서', tr('휴대폰 하나로 같이 놀아요')) + `<div class="trio">${duos().map(k => `<button class="card adv end two" data-w="${k}" style="background:${ADV[k].card}"><img alt="" loading="lazy" src="assets/adv_${k}.jpg"><span>${ADV[k].name}<small>${tr('둘이서!')}</small></span></button>`).join('')}</div>`;
+  const duoRow = () => head('둘이 한 화면에서', tr('휴대폰 하나로 같이 놀아요')) + `<div class="trio${duos().length === 4 ? ' four' : ''}">${duos().map(k => `<button class="card adv end two" data-w="${k}" style="background:${ADV[k].card}"><img alt="" loading="lazy" src="assets/adv_${k}.jpg"><span>${ADV[k].name}<small>${tr('둘이서!')}</small></span></button>`).join('')}</div>`;
   const endRow = () => head('끝없는 도전', tr('어디까지 갈 수 있을까요?')) + `<div class="trio four">${c.ends(false)}</div>`, makeRow = () => head('내 마음대로 만들기') + `<div class="trio two"><button class="card adv end big" data-a="flow" data-lv="4" style="background:${ADV.flow.card}"><img alt="" src="assets/adv_flow_4.jpg"><span>${ADV.flow.plus.name}<small>${tr('파고, 쌓고, 물을 흘려요')}</small></span></button>${c.ends(true)}</div>`;
   const three = () => { const left = L => L.filter(k => !shown.includes(k)); if (left(all).length < 3) shown = shown.slice(-6); const out = [], add = L => { const k = mix(left(L)).find(k => !out.some(o => sort(o) === sort(k))); if (k) out.push(k); }; add(all.filter(k => !done(k))); add(all.filter(k => done(k) && sum(k) < 9)); for (let n = 0; out.length < 3 && n < 9; n++) add(all.filter(k => !out.includes(k))); for (const k of mix(all)) if (out.length < 3 && !out.includes(k)) out.push(k); shown.push(...out); return mix(out); };
   const trip = () => { const n = trips(), q = next(); return `<div class="rank trip">${q ? `<img alt="" data-th="${q[0]}"><b>${tr(DECOS[q[0]][0])}</b><u>${icon('flower')}${n}/${all.length}</u><div class="bar"><i style="width:${Math.min(100, n / q[1] * 100)}%"></i><span>${tr('모험 {0}가지 더 하면 선물', Math.max(1, q[1] - n))}</span></div>` : `<b>${tr('모든 모험을 해낸 모험왕!')}</b><u>${icon('flower')}${n}/${all.length}</u>`}</div>`; };
