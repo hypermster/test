@@ -1,11 +1,12 @@
 // 보물섬: 지도에 그려진 깃발과 화살표를 읽고, 섬 위를 그만큼 걸어가서 땅을 판다.
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, ease, shuffle, RAIN, many, solid, shout, follow, TREES, PROPS, decoMesh, tr } from './kit.js';
+import { THREE, Clay, mesh, rnd, int, pick, clamp, shuffle, RAIN, many, shout, follow, TREES, PROPS, decoMesh, tr } from './kit.js';
+import { isle } from './nature.js';
 const FC = { red: ['빨간', '#f0584f'], blue: ['파란', '#4f9fe8'], yellow: ['노란', '#f5b81f'], green: ['초록', '#4fb36a'] };
 export default function start(c) {
   const L = c.lv - 1, h = c.hero, N = 9, U = 1.5, ROUND = [3, 4, 4][L], at = i => (i - (N - 1) / 2) * U, cell = v => Math.round(v / U + (N - 1) / 2), DIR = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
-  c.sky('#bfeaf7', 48, 100); c.look(c.stages[1]); c.fall(null); c.life(1e5);
-  const sea = solid(c, 'disc', '#7fd4ee', [0, -.62, 0], [90, .5, 90]); sea.castShadow = false; solid(c, 'disc', '#d8f4fb', [0, -.5, 0], [12.4, .5, 12.4]).castShadow = false; solid(c, 'disc', '#f3d596', [0, -.42, 0], [11.4, .6, 11.4]).castShadow = false; const sand = solid(c, 'disc', '#fbe3a8', [0, -.3, 0], [10.6, .58, 10.6]); sand.castShadow = false; sand.receiveShadow = true;
-  const T1 = [], T2 = []; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) ((x + z) % 2 ? T1 : T2).push({ x: at(x), y: .005, z: at(z), s: 1 }); const tG = new Clay().add('box', '#ffffff', [0, 0, 0], [U * .95, .02, U * .95]).build(); for (const [l, col] of [[T1, '#f5d58c'], [T2, '#ffedc0']]) { const m = many(c, tG, new THREE.MeshLambertMaterial({ color: col }), l, false); m.receiveShadow = true; }
+  c.look(c.stages[1]); c.haze(50, 120); c.fall(null); c.life(1e5);
+  isle(c, c.stages[1], 8.4, { n: .5, clear: (x, z) => Math.max(Math.abs(x), Math.abs(z)) > 7.5 && Math.hypot(x, z) < 11 });
+  const T1 = [], T2 = []; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) ((x + z) % 2 ? T1 : T2).push({ x: at(x), y: .005, z: at(z), s: 1 }); const tG = new Clay().add('box', '#ffffff', [0, 0, 0], [U * .95, .02, U * .95]).build(); for (const [l, col] of [[T1, '#f5d58c'], [T2, '#ffedc0']]) { const m = many(c, tG, new THREE.MeshLambertMaterial({ color: col, transparent: true, opacity: .62, depthWrite: false }), l, false); m.receiveShadow = true; }
   const free = Array.from({ length: N }, () => Array(N).fill(0)), rocks = []; const put = (k, x, z, s = 1, a = 0) => { const m = mesh(c.G3((TREES[k] ? 't' : 'p') + k, () => (TREES[k] || PROPS[k])().build())); m.position.set(x, 0, z); m.scale.setScalar(s); m.rotation.y = a; c.g.add(m); return m; };
   for (const [a, k, s] of [[.4, 'palm', 1.1], [1.1, 'palm', .9], [2.3, 'palm', 1.15], [3.5, 'palm', 1], [4.3, 'palm', 1.2], [5.4, 'palm', 1]]) put(k, Math.cos(a) * 9.6, Math.sin(a) * 9.4, s, rnd(6)); put('parasol', 8.6, -1.6); put('sandcastle', -8.7, 1.2); put('shell', 8.7, 2.6); put('shell', -8.4, -3);
   // 깃발과 바위

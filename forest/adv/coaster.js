@@ -1,6 +1,7 @@
 // 내가 만드는 롤러코스터: 기둥을 위아래로 끌어 길을 만들고, 별을 모두 지나게 한 다음 친구들과 직접 타 본다.
 import { SCR } from '../size.js';
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, many, solid, shout, ride, tallNow, own, once, garden, petals, tr } from './kit.js';
+import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, clamp, mix, ease, shuffle, RAIN, many, solid, shout, ride, tallNow, own, once, tr } from './kit.js';
+import { lawn, grove, hills } from './nature.js';
 import { fine } from '../dare.js';
 const GOAL = 280, SP = 16, LP = 44, GR = 3.3, CAR = 1.02, LOOPY = 1;
 // 애벌레 열차: 머리 칸과 몸통 칸
@@ -14,11 +15,11 @@ const airGeo = (a, b) => { const g = new Clay().add('ball', a, [0, 2, 0], [1.3, 
 export default function start(c) {
   // F = 내 마음대로 짓기: 별을 다 지나는 대신, 언덕과 한 바퀴 도는 길을 마음껏 놓고 두근두근 점수를 모은다
   const F = !!c.end, L = F ? 3 : c.lv - 1, h = c.hero, tall = c.show ? c.show.hs.length === 6 : tallNow(), N = (tall ? [4, 5, 6, 6] : [5, 6, 7, 8])[L], D = (tall ? [3, 2.6, 2.25, 2.3] : [3.6, 3.2, 2.9, 2.75])[L], H0 = tall ? 16 : 8.6, TOP = H0 + 1.4, YE = .8, MU = tall ? .1 : .085, BO = tall ? 4 : 2.6, BN = [0, 1, 2, 2][L], LN = F ? 2 : 0, K = [3, 4, 5, 3][L], CL = [0, 0, 2, 0][L], ROUND = [2, 2, 3, 1][L], R = tall ? 1.25 : 1.3, ZL = L ? .62 : 0, HIT = tall ? .75 : .6, KN = tall ? .74 : .52, X0 = -(N + 1) * D / 2, XE = -X0, LOOP = F || !L ? 0 : 3, FR = 2;
-  c.look(c.stages[0]); c.sky('#cfeefc', 60, 130); c.fall('#ffd0de'); c.life(1e5);
+  const LAND = c.stages[0]; c.look(LAND); c.haze(60, 130); c.fall('#ffd0de'); c.life(1e5);
   // 기둥마다 한 바퀴 도는 길이 있는지(lp), 들어오는 자리(zi)와 나가는 자리(zo)
   let pc = Array(N).fill(0); const lp = (i, q = pc) => F ? q[i - 1] === 2 : !!LOOP && i === LOOP, zi = (i, q = pc) => lp(i, q) ? -ZL : F || !LOOP ? 0 : i < LOOP ? -ZL : ZL, zo = (i, q = pc) => lp(i, q) ? ZL : zi(i, q);
-  { const gr = solid(c, 'disc', '#70cd57', [0, -.3, 0], [70, .6, 70]); gr.castShadow = false; gr.receiveShadow = true; const lane = solid(c, 'box', '#a6e27c', [0, -.28, 0], [XE * 2 + 9, .6, 4.4]); lane.castShadow = false; lane.receiveShadow = true; }
-  garden(c, 8, 40, 170, ['cherry', 'green', 'cherry', 'rock', 'mushroom'], (x, z) => z > -4.2 && z < 13 || z > 0 && Math.abs(x) < 14 || z < 0 && z > -13 && Math.abs(x + (tall ? 0 : 6)) < 7); petals(c, 2, 26, 240, ['#ff8fb0', '#fff', '#ffd24a', '#c3a5f0'], (x, z) => Math.abs(z) < 2.5 && Math.abs(x) < XE + 4);
+  { const l = XE + 4.4, xw = tall ? 1.5 : -6; lawn(c, LAND, { r: 42, paths: [[-l, -.7, 0, -.9, l, -.7], [-l, .7, 0, .9, l, .7], [xw, -13, xw + 1, -7, xw * .4, -2]], spots: [{ x: xw, z: -14.6, r: 3.4 }, { x: XE + 3, z: 0, r: 2.4 }] }); hills(c, 50, 38); }
+  grove(c, LAND, { r0: 8, r1: 43, n: 90, b: 46, p: 18, skip: (x, z) => z > -4.2 && z < 13 || z > 0 && Math.abs(x) < 14 || z < 0 && z > -13 && Math.abs(x + (tall ? 0 : 6)) < 7 || Math.hypot(x - (tall ? 1.5 : -6), z + 15) < 5 || [[-9, -9], [9.5, -10], [15, -8], [-16, -8]].some(q => Math.hypot(x - q[0], z - q[1]) < 3.4) });
   // 뒤쪽 놀이동산: 대관람차, 천막, 열기구
   const WR = 5.4, wx = tall ? 1.5 : -6, wheel = once(mesh(wheelGeo(WR))), cabs = many(c, c.G3('cstC', cabinGeo), new THREE.MeshLambertMaterial(), Array.from({ length: 8 }, (_, k) => ({ x: 0, z: 0, c: RAIN[k % 6] })), true); own(cabs).frustumCulled = false; wheel.position.set(wx, WR + 1.5, -15); c.g.add(wheel); for (const s of [1, -1]) solid(c, 'box', '#ffd98a', [wx + s * 1.5, (WR + 1.5) / 2, -15], [.35, WR + 2, .35]).rotation.z = s * .44;
   [[-9, -9, '#ff8fb0', '#fff3f6'], [9.5, -10, '#7fc8f0', '#f1fbff'], [15, -8, '#ffc247', '#fff8e2'], [-16, -8, '#b79af0', '#f7f2ff']].forEach(([x, z, a, b], k) => { const m = mesh(c.G3('cstT' + k, () => tentGeo(a, b))); m.position.set(x, 0, z); m.scale.setScalar(1.25); c.g.add(m); });

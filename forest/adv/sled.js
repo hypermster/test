@@ -1,5 +1,6 @@
 // 씽씽 눈썰매: 구불구불한 눈길을 달리는 경주. 피하고, 뛰어넘고, 화살표 길로 빨라진다.
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, RAIN, stars, many, count, shout, ride, shuffle, TREES, PROPS, tr } from './kit.js';
+import { THREE, Clay, SHAPES, MAT, mesh, rnd, pick, clamp, mix, ease, RAIN, stars, many, count, shout, ride, shuffle, TREES, PROPS, tr, once } from './kit.js';
+import { season, heaven, peaks, slopeMat } from './nature.js';
 export const SEATY = .4;      // 썰매 바닥 높이: 앉은 아이의 엉덩이가 여기 온다
 export const sledGeo = (col, col2) => {
   const b = new Clay(); for (const x of [-.56, .56]) { b.add('box', col2, [x, .07, .05], [.12, .12, 2.3]); for (let k = 0; k < 6; k++) { const a = k / 5 * 2.5; b.add('mid', col2, [x, .43 - Math.cos(a) * .36, 1.2 + Math.sin(a) * .36], .08); } for (const z of [-.7, .6]) b.add('cyl', col2, [x, .2, z], [.06, .22, .06]); }
@@ -15,10 +16,10 @@ export const ROAD = c => ({ snowman: c.G3('psnowman', () => PROPS.snowman().buil
 export default function start(c) {
   const L = c.lv - 1, h = c.hero, LEN = [520, 640, 760][L], TOP = [16.5, 18.5, 20.5][L], A = [3.6, 5, 6.4][L], HW = 3.7;
   const cx = s => { const k = clamp(s / 60, 0, 1); return k * A * (Math.sin(s * .019) + 1.5 * Math.sin(s * .0083 + .4) - .6); }, el = s => -.14 * s + .42 * Math.sin(s * .085), dir = s => Math.atan2(cx(s + 1) - cx(s - 1), -2);
-  c.sky('#cfe6fb', 55, 125); c.fall('#ffffff');
+  heaven(c, { ...season('wi'), sky: ['#d3e8fd', '#ffe3d6', '#d9e2ff'][L], high: ['#4f9df0', '#8fa6ee', '#5f86e6'][L], near: 55, far: 150 }); c.fall('#ffffff'); const far = peaks(c);
   // 눈길
   const O = [-46, -20, -9, -5.6, -4.5, -HW, -1.9, 0, 1.9, HW, 4.5, 5.6, 9, 20, 46], Y = [6, 2.6, 1.5, 1.25, .7, .02, 0, 0, 0, .02, .7, 1.25, 1.5, 2.6, 6], hgt = o => { for (let i = 1; i < O.length; i++) if (o <= O[i]) return mix(Y[i - 1], Y[i], (o - O[i - 1]) / (O[i] - O[i - 1])); return 6; };
-  const seg = 60, step = 2; for (let a = -30; a < LEN + 110; a += seg * step) { const pos = [], col = [], idx = [], q = new THREE.Color(); for (let i = 0; i <= seg; i++) { const s = a + i * step, X = cx(s), E = el(s); O.forEach((o, j) => { pos.push(X + o, E + Y[j], -s); q.set(j > 4 && j < 10 ? (Math.floor(s / 8) % 2 ? '#cfe3f8' : '#d9eafb') : j === 4 || j === 10 ? '#ffffff' : '#f4f9ff'); col.push(q.r, q.g, q.b); if (i < seg && j < O.length - 1) { const k = i * O.length + j; idx.push(k, k + 1, k + O.length, k + 1, k + O.length + 1, k + O.length); } }); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, MAT.soft); m.receiveShadow = true; m.userData.own = false; c.g.add(m); }
+  const seg = 60, step = 2; for (let a = -30; a < LEN + 110; a += seg * step) { const pos = [], col = [], idx = [], lane = [], q = new THREE.Color(); for (let i = 0; i <= seg; i++) { const s = a + i * step, X = cx(s), E = el(s); O.forEach((o, j) => { pos.push(X + o, E + Y[j], -s); lane.push(o); q.set(j > 4 && j < 10 ? (Math.floor(s / 8) % 2 ? '#cfe3f8' : '#d9eafb') : j === 4 || j === 10 ? '#ffffff' : '#f4f9ff'); col.push(q.r, q.g, q.b); if (i < seg && j < O.length - 1) { const k = i * O.length + j; idx.push(k, k + 1, k + O.length, k + 1, k + O.length + 1, k + O.length); } }); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('lane', new THREE.Float32BufferAttribute(lane, 1)); g.setIndex(idx); g.computeVertexNormals(); const m = once(new THREE.Mesh(g, slopeMat())); m.receiveShadow = true; c.g.add(m); }
   const at = (s, o, y = 0) => [cx(s) + o, el(s) + hgt(o) + y, -s], chunks = [];
   const pine = c.G3('tpine', () => TREES.pine().build());
   for (let a = -20; a < LEN + 100; a += 60) { const T = [], F = []; for (let k = 0; k < 26; k++) { const s = a + rnd(60), o = (k % 2 ? 1 : -1) * rnd(6.8, 26), p = at(s, o); T.push({ x: p[0], y: p[1] - .2, z: p[2], s: rnd(.8, 1.7), a: rnd(6) }); } for (let k = 0; k < 7; k++) { const s = a + k * 60 / 7; for (const o of [-5.2, 5.2]) { const p = at(s, o); F.push({ x: p[0], y: p[1], z: p[2], s: 1, a: dir(s) }); } } chunks.push({ s: a + 30, m: [many(c, pine, MAT.soft, T), many(c, c.G3('flag', () => new Clay().add('cyl', '#ffffff', [0, .5, 0], [.05, 1.2, .05]).add('ball', '#ff7f7a', [0, 1.15, 0], .15).build()), MAT.soft, F, false)] }); }
@@ -45,7 +46,7 @@ export default function start(c) {
   const me = { s: 0, o: 0, v: 0, y: 0, vy: 0, boost: 0, spin: 0, inv: 0, vo: 0 }; let fired = false, done = 0, rank = 4, hits = 0;
   const place = () => 1 + foes.filter(f => f.place || f.s > me.s).length;
   function draw(dt) { const s = me.s; h.x = cx(s) + me.o; h.z = -s; const gy = el(s); h.y = gy + me.y + SEATY - .5; h.a = dir(s) - me.vo * .035 + me.spin * 12.566; sled.position.set(h.x, gy + me.y, h.z); sled.rotation.set(0, h.a, 0); }
-  draw(0);
+  draw(0); far.to(h.x, el(0) - 6, h.z);
   return {
     tall: 60, wide: 48, camK: 16, outro: 2.6,
     step(dt, T) {
@@ -63,7 +64,7 @@ export default function start(c) {
         if (!done && me.s >= LEN) { done = 1; rank = place(); h.cheer = 9; c.time(null); c.sfx.bloom(); c.burst(h.x, h.y + 3, h.z - 4, 28, 'star', RAIN, 7, .26); shout(c, tr('{0}등!', rank)); c.star([10, 6, 4, 2][rank - 1]); c.finish(rank === 1 ? 3 : rank === 2 ? 2 : 1, rank === 1 ? hits ? tr('동물 친구들을 모두 앞질렀어요!') : tr('한 번도 부딪히지 않고 1등이에요!') : tr('{0}등으로 들어왔어요. 화살표 길을 더 밟아 봐요!', rank)); }
       }
       for (const f of foes) { const a = f.a, y = el(f.s); a.x = cx(f.s) + f.o; a.z = -f.s; a.y = y + SEATY - .06; a.a = dir(f.s); f.m.position.set(a.x, y, a.z); f.m.rotation.y = a.a; const on = Math.abs(f.s - me.s) < 120; a.m.visible = f.m.visible = on; c.draw(a, dt); }
-      draw(dt); ST.step(dt, T, { x: h.x, y: h.y + .7, z: h.z }, 1.25, 1.9); if (h.m) h.m.g.visible = !(me.inv > .3 && Math.sin(T * 38) > .35);
+      draw(dt); far.to(h.x, el(me.s) - 6, h.z); ST.step(dt, T, { x: h.x, y: h.y + .7, z: h.z }, 1.25, 1.9); if (h.m) h.m.g.visible = !(me.inv > .3 && Math.sin(T * 38) > .35);
       if (!done) { rank = place(); c.num(`<span>${c.icon('crown')}${tr('{0}등', rank)}</span>`); c.time(1 - me.s / LEN); }
     },
     view(l, e, tall) { const s = me.s, d = tall ? 9.6 : 7.6, u = tall ? 5.6 : 4; e.set(mix(cx(s - 3), cx(s), .5) + me.o * .7, el(s) + u + me.y * .35, -s + d); l.set(cx(s + 8) + me.o * .55, el(s + 8) + .6 + me.y * .3, -s - 8); },

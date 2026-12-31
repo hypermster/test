@@ -47,7 +47,7 @@ export function skyMat(sky, grain, time) {
         return;}c0=c;c=mix(uLo,uHi,clamp(y*2.1-.04,0.,1.));}
       vec3 w=mix(vec3(1.),uSun,.18);if(uN.x>0.){float up=smoothstep(.0,.06,y),b=1.-abs(dot(d,normalize(vec3(.55,.62,.56))));b=pow(b,5.)*(.45+.9*n);c+=vec3(.16,.2,.42)*b*up*uN.x;c+=vec3(.95,.97,1.15)*(stars(d,58.,.955)*1.25+stars(d,112.,.95)*.7*(.5+b))*up*uN.x*(1.-k*.6);
         float m=dot(d,uMoon);vec3 mx=normalize(cross(vec3(0.,1.,0.),uMoon)),my=cross(uMoon,mx);vec2 mp=vec2(dot(d,mx),dot(d,my))/.05;float mr=length(mp),disc=smoothstep(1.,.955,mr)*step(0.,m);float cr=smoothstep(.34,.3,length(mp-vec2(-.3,.28)))*.5+smoothstep(.22,.18,length(mp-vec2(.36,.1)))*.6+smoothstep(.27,.23,length(mp-vec2(.02,-.42)))*.45+smoothstep(.13,.1,length(mp-vec2(-.5,-.24)))*.5+smoothstep(.12,.09,length(mp-vec2(.3,.56)))*.45;
-        vec3 mo=mix(vec3(1.02,.98,.84),vec3(.86,.84,.76),clamp(cr,0.,1.))*(1.-.12*mr*mr);c+=vec3(.55,.62,.95)*(pow(max(m,0.),220.)*.55+pow(max(m,0.),26.)*.2)*uN.y;c=mix(c,mo*1.08,disc*uN.y);}
+        vec3 mo=mix(vec3(1.02,.98,.84),vec3(.86,.84,.76),clamp(cr,0.,1.))*(1.-.12*mr*mr);c+=vec3(.55,.62,.95)*(pow(max(m,0.),220.)*.55+pow(max(m,0.),26.)*.2)*uN.y*smoothstep(-.15,.02,y);c=mix(c,mo*1.08,disc*uN.y);}
       c=mix(c,w*uVeil*(.94+.1*n),k*.75*uN.w);c+=uSun*(pow(s,8.)*.1+pow(s,60.)*.22+smoothstep(.9988,.9994,s)*3.)*(1.-k*.6)*(1.-uN.z);if(uBand>0.)c=mix(c,c0,uBand);
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>

@@ -1,6 +1,7 @@
 // 물감 놀이터: 뛰어다니면 지나간 자리가 내 색이 된다. 시간이 끝났을 때 가장 넓게 칠한 친구가 이긴다.
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, many, garden, petals, own, once, tallNow, tr } from './kit.js';
-import { TEAM, seat, toWorld, player, pads, call, ready, board, bump, pushTo } from './duo.js';
+import { THREE, Clay, MAT, mesh, rnd, pick, clamp, ease, shuffle, RAIN, many, own, tallNow, tr } from './kit.js';
+import { lawn, grove } from './nature.js';
+import { seat, toWorld, player, pads, call, ready, board, bump, pushTo } from './duo.js';
 const THEME = [
   { ground: '#74d058', ground2: '#42b45a', path: '#f3e2bb', out: '#4fb858', sky: '#d3f0fb', trees: ['cherry', 'green'], fl: ['#ff9fc4', '#ffffff', '#ffd24a'], paper: '#fffdf6', line: '#f0e6d6' },
   { ground: '#e9cf8f', ground2: '#e2c57f', path: '#f4e3bd', out: '#d8b873', sky: '#ffe6cc', trees: ['maple', 'redmaple'], fl: ['#ff9f5a', '#ffffff', '#e55d48'], paper: '#fffaf0', line: '#f2e2c8' },
@@ -8,9 +9,9 @@ const THEME = [
 ];
 const W = 5, D = 7.6, K = 34, G = .5, NX = 2 * W / G, NZ = Math.round(2 * D / G), TIME = 45;
 export default function start(c) {
-  const L = c.lv - 1, two = c.two, h = c.hero, Q = THEME[L], P0 = { name: 'paint', flowers: Q.fl, fall: '#ffffff', grass: '#5cbf52', wither: '#c9c2b8', props: [], ...Q };
-  c.look(P0); c.sky(Q.sky, 44, 86); c.fall(null); c.ground(P0, [], [{ x: 0, z: 0, r: 10 }], 17);
-  garden(c, 12.5, 26, 80, Q.trees, (x, z) => Math.abs(x) < 8.6 && Math.abs(z) < 11 || z > 15 || x > 17); petals(c, 9, 16, 90, Q.fl, (x, z) => Math.abs(x) < 6.2 && Math.abs(z) < 9);
+  const L = c.lv - 1, two = c.two, h = c.hero, Q = THEME[L];
+  const B0 = c.stages[[0, 2, 4][L]]; c.look(B0); c.haze(46, 100); c.fall(null); lawn(c, B0, { r: 24, spots: [{ x: 0, z: -3.4, r: 7.6 }, { x: 0, z: 3.4, r: 7.6 }] });
+  grove(c, { ...B0, trees: Q.trees, props: L > 1 ? B0.props : ['mushroom', 'rock', 'stump'] }, { r0: 11.5, r1: 29, n: 66, b: L > 1 ? 0 : 40, p: 16, key: L ? 'au' : 'sp', skip: (x, z) => Math.abs(x) < 9 && Math.abs(z) < 12.4 || z > 14 || x > 17 });
   // 도화지
   const cv = document.createElement('canvas'); cv.width = 2 * W * K; cv.height = 2 * D * K; const g = cv.getContext('2d'); g.fillStyle = Q.paper; g.fillRect(0, 0, cv.width, cv.height); g.strokeStyle = Q.line; g.lineWidth = 3; for (let x = 0; x <= 2 * W; x++) { g.beginPath(); g.moveTo(x * K, 0); g.lineTo(x * K, cv.height); g.stroke(); } for (let z = 0; z <= 2 * D; z++) { g.beginPath(); g.moveTo(0, z * K); g.lineTo(cv.width, z * K); g.stroke(); }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; const paper = own(new THREE.Mesh(new THREE.PlaneGeometry(2 * W, 2 * D).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: tex }))); paper.position.y = .05; paper.receiveShadow = true; c.g.add(paper);

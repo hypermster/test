@@ -12,6 +12,8 @@ const LOOKS = {
 };
 const PUFFS = [[[0, .62, 0, .74], [.72, .42, .12, .5], [-.7, .46, -.06, .54], [.1, .38, .56, .46]], [[0, .5, 0, .58], [.52, .34, -.14, .4], [-.46, .36, .16, .42]]];
 const made = {}, shape = (s, k) => made[s + k] ??= (() => { const [up, low] = LOOKS[s][k], b = new Clay(); b.crown(PUFFS[k].map(([x, y, z, r], i) => [x, y, z, r, i % 2 ? low : up, .9]), k ? 90 : 150, .62, 5 + k * 6, [.5, 1.3]); return b.build(); })();
+/* 모험에서도 같은 덤불을 쓴다. s = 철, k = 0 큰 것, 1 작은 것 */
+export const bushOf = (s, k) => shape(s, k);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
 export function makeShrubs(c, { at, hero, sfx, burst }) {

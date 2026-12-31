@@ -1,6 +1,7 @@
 // 몽글몽글 양 몰이의 모양: 풀밭과 우리, 작은 양 집, 토끼풀, 진흙 웅덩이와 꽃 샤워, 밤의 침대와 뛰어넘기 울타리
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, own, once, TREES, many } from './kit.js';
+import { THREE, Clay, SHAPES, MAT, mesh, rnd, own, once } from './kit.js';
 import { PEN, GW } from './herdrule.js';
+import { around } from './dominoart.js';
 const { sin, cos, PI, min, max, abs } = Math, TAU = PI * 2, HP = PI / 2;
 export const TINT = { [-1]: ['#ffb347', '#fff1d8', '#e98a3a'], 0: ['#ff8fb0', '#ffe3ec', '#e0607f'], 1: ['#6fbdf0', '#e0f2ff', '#4a92d0'] };      // 우리의 색: [밝은 색, 옅은 색, 짙은 색]
 const lam = o => new THREE.MeshLambertMaterial(o), round4 = (w, d, r) => { const s = new THREE.Shape(), x = w / 2 - r, y = d / 2 - r; s.absarc(x, y, r, 0, HP); s.absarc(-x, y, r, HP, PI); s.absarc(-x, -y, r, PI, PI * 1.5); s.absarc(x, -y, r, PI * 1.5, TAU); return s; };
@@ -14,7 +15,7 @@ const lawn = () => paint(512, 512, (g, w, h) => {
 /* 들판 전체: 마당이 바뀌어도 그대로 있는 것 */
 export function meadow(c, W, D, Z0) {
   const G = new THREE.Group(); c.g.add(G);
-  const far = own(new THREE.Mesh(new THREE.CircleGeometry(60, 48).rotateX(-HP), lam({ color: '#98cf6d' }))); far.position.y = -.09; far.receiveShadow = true; G.add(far);
+  around(c, W + .5, D + .5, .09, 1.6);
   const tex = lawn(); tex.repeat.set(1 / 3.2, 1 / 3.2); const field = own(new THREE.Mesh(new THREE.ShapeGeometry(round4(W, D, 1), 10).rotateX(-HP), lam({ map: tex }))); field.receiveShadow = true; G.add(field);
   /* 둘레 울타리: 옆과 뒤는 나지막한 나무 울타리, 앞은 꽃 */
   const b = new Clay(), X = W / 2 + .12, zb = -D / 2 - .1, zf = D / 2 + .1, rail = (x0, z0, x1, z1, col = '#fff4e0') => { const l = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0); for (const y of [.26, .54]) b.add('box', col, [(x0 + x1) / 2, y, (z0 + z1) / 2], [.07, .1, l], [0, a, 0]); }, post = (x, z) => b.add('cyl', '#fffaf0', [x, .36, z], [.1, .72, .1]).add('mid', '#ffb0c2', [x, .76, z], .125);
@@ -22,9 +23,6 @@ export function meadow(c, W, D, Z0) {
   const tuft = (x, z, k, s = 1) => { const col = ['#ff9fb4', '#ffd25e', '#ffffff', '#b9a4f5'][k % 4]; b.add('ball', '#7cc65a', [x, .02, z], [.34 * s, .2 * s, .3 * s]); for (let i = 0; i < 4; i++) { const a = i * HP + k; b.add('mid', col, [x + sin(a) * .2 * s, (.24 + (i % 2) * .06) * s, z + cos(a) * .16 * s], [.1 * s, .09 * s, .1 * s]).add('mini', '#ffc93c', [x + sin(a) * .2 * s, (.31 + (i % 2) * .06) * s, z + cos(a) * .16 * s], .04 * s); } };
   for (let i = 0; i <= nx * 2; i++) tuft(-X + 2 * X * i / (nx * 2) + rnd(-.15, .15), zf + rnd(0, .4), i); for (let i = 0; i < 18; i++) tuft((i % 2 ? 1 : -1) * (X + rnd(.6, 1.6)), mixz(i / 18, zb, zf), i + 1, 1.1);
   const deco = own(new THREE.Mesh(b.build(), lam({ vertexColors: true }))); deco.castShadow = deco.receiveShadow = true; G.add(deco);
-  /* 뒤와 옆의 나무 */
-  const T = { green: [], bloom: [], cherry: [] }, K = ['green', 'bloom', 'cherry', 'green'], n = Math.ceil(W / 1.9); for (let i = 0; i <= n; i++) T[K[i % 4]].push({ x: (i / n * 2 - 1) * (W / 2 + 2.4), z: zb - 2.6 - (i % 2) * 1.1, s: rnd(.75, 1), a: rnd(6) }); for (let i = 0; i < 8; i++) T[K[(i + 1) % 4]].push({ x: (i % 2 ? 1 : -1) * (X + 3.1 + rnd(0, .8)), z: zb + 1.5 + (i >> 1) * (D / 4), s: rnd(.8, 1.05), a: rnd(6) });
-  for (const k in T) { const m = many(c, c.G3('t' + k, () => TREES[k]().build()), MAT.soft, T[k]); if (m) G.add(m); }
   return { g: G };
 }
 const mixz = (t, a, b) => a + (b - a) * t;

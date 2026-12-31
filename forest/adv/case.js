@@ -1,6 +1,7 @@
 // 꼬마 탐정: 돋보기로 숨은 발자국을 따라가고, 친구들 말을 듣고, 단서에 맞지 않는 친구를 하나씩 지워서 누가 했는지 맞힌다. 사건은 할 때마다 바뀐다.
 import { SCR } from '../size.js';
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, shuffle, RAIN, many, solid, shout, frame, garden, petals, tallNow, own, once, seeded, TREES, PROPS, tr } from './kit.js';
+import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, RAIN, many, shout, frame, tallNow, own, once, seeded, PROPS, tr } from './kit.js';
+import { season, lawn, grove, hills } from './nature.js';
 import { dressPet, PETS } from '../pets.js';
 const THEME = [
   { ground: '#74d058', ground2: '#42b45a', path: '#f7e6bd', path2: '#ecd3a2', edge: '#c9b27c', out: '#4fb858', sky: '#cdeefa', trees: ['cherry', 'green', 'maple'], props: ['rock', 'mushroom', 'stump'], flowers: ['#ff8fb0', '#ffffff', '#ffd24a'], grass: '#5cbf52', bush: ['#6fbf62', '#85cf76', '#ff9fc4'], print: '#8a4a3c' },
@@ -52,12 +53,13 @@ export function puzzle(R, L, names) {
 }
 export default function start(c) {
   const L = c.lv - 1, h = c.hero, tall = tallNow(), Q = THEME[L], R = seeded(c.day?.seed ?? int(1e9)), names = Object.keys(c.names), Z = puzzle(R, L, names), CN = c.day?.n ?? int(CASES.length), CASE = CASES[CN], K = Z.Q.length;
-  const P = { name: 'case', fall: '#ffffff', wither: '#c9c2b8', ...Q }; c.look(P); c.sky(Q.sky, 46, 92); c.fall(L === 2 ? '#ffffff' : null);
+  const KEY = ['sp', 'au', 'wi'][L], P = season(KEY, { trees: Q.trees, props: Q.props, ...(L > 1 ? { path: Q.path, path2: Q.path2, edge: Q.edge } : {}) }); c.look(P); c.haze(48, 110); c.fall(P.fall);
   const TX = 0, TZ = tall ? -2.1 : -1.9, FX = tall ? 4.3 : 8.6, F0 = tall ? -6.2 : -4.4, F1 = tall ? 6 : 4.2;
-  c.ground(P, tall ? [[0, -8, 1, -2, 0, 9]] : [[-12, .6, 0, -1.4, 12, .6]], [{ x: 0, z: TZ, r: 2 }, { x: 0, z: tall ? 3 : 1.6, r: tall ? 2.6 : 2.2 }], 13);
+  const inside = (x, z) => Math.abs(x) < FX + 1.2 && z > F0 - 1.2 && z < F1 + 4, HL = []; for (let x = -FX - .6; x <= FX + .6; x += 1.1) for (let z = F0 - .4; z <= F1 + 1; z += 1.1) HL.push({ x, z, r: .85 });
+  lawn(c, P, { r: 24, paths: tall ? [[0, -8, 1, -2, 0, 9], [-1.6, -5, -1.4, 0, -1.8, 6], [1.6, -5, 1.4, 0, 1.8, 6]] : [[-12, .6, 0, -1.4, 12, .6], [-6, 2.6, 0, 1.6, 6, 2.6]], spots: [{ x: 0, z: TZ, r: 2.6 }, { x: 0, z: tall ? 3 : 1.6, r: tall ? 3.2 : 2.6 }], holes: HL }); hills(c, 36, 20, ...(P.hills || []));
   const seat = (tall ? [[-3, -4.7], [-1.05, -5.6], [1.05, -5.6], [3, -4.7], [-3.4, -1.9], [3.4, -1.9], [-3.4, .8], [3.4, .8]] : [[-4.4, -2.7], [-2.3, -3.5], [2.3, -3.5], [4.4, -2.7], [-6.4, -1.8], [6.4, -1.8], [-7.6, .5], [7.6, .5]]).slice(0, Z.sus.length);
   const dens = (tall ? [[-2.9, 4.5], [-.95, 5.5], [1.05, 5.5], [2.95, 4.5]] : [[-5, 2.7], [-1.75, 3.15], [1.75, 3.15], [5, 2.7]]);
-  const inside = (x, z) => Math.abs(x) < FX + 1.2 && z > F0 - 1.2 && z < F1 + 4; garden(c, 8.5, 21, 120, Q.trees, inside); if (L < 2) petals(c, 2, 14, 90, Q.flowers, (x, z) => Math.abs(x) < 3 && z > -4 && z < 5);
+  grove(c, P, { r0: 7, r1: 30, n: 70, b: 46, p: 8, key: KEY, skip: (x, z) => inside(x, z) || z > F1 + 4 });
   for (const [i, p] of Q.props.entries()) { const l = []; for (let k = 0; k < 7; k++) { const s = k % 2 ? 1 : -1, x = s * (FX + rnd(1, 3)), z = rnd(F0, F1 + 1); l.push({ x, z, s: rnd(.8, 1.1), a: rnd(-.6, .6) }); } many(c, c.G3('p' + p, () => PROPS[p]().build()), MAT.soft, l.filter((_, k) => k % 3 === i)); }
   /* ---------- 사건이 난 탁자 ---------- */
   { const b = new Clay().add('cyl', '#fffaf4', [0, .66, 0], [.95, .1, .95]).add('cyl', '#ffb3c9', [0, .7, 0], [.86, .06, .86]).add('taper', '#d99e6a', [0, .33, 0], [.16, .6, .16]).add('disc', '#c98a55', [0, .04, 0], [.5, .08, .5]).add('cyl', '#ffffff', [0, .77, 0], [.5, .05, .5]); for (let k = 0; k < 14; k++) { const a = k / 14 * 6.2832; b.add('mid', k % 2 ? '#ffffff' : '#ffd6e2', [Math.cos(a) * .93, .6, Math.sin(a) * .93], [.12, .12, .07], [0, -a + 1.57, 0]); } const m = once(mesh(b.build())); m.position.set(TX, 0, TZ); c.g.add(m); }

@@ -1,13 +1,14 @@
 // 도토리 자동차: 빙 도는 길을 세 바퀴 도는 경주. 커브에서 안쪽으로 꾹 밀면 미끄러지며 불꽃이 모이고, 놓으면 슝! 선물 상자에서는 재미난 물건이 나온다.
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, RAIN, stars, many, count, shout, ride, shuffle, garden, once, TREES, PROPS, tr } from './kit.js';
+import { THREE, Clay, MAT, mesh, rnd, int, pick, clamp, mix, ease, RAIN, stars, many, count, shout, ride, shuffle, once, tr } from './kit.js';
 import { ROAD } from './sled.js';
+import { season, lawn, isle, plainOf, hills, mow, bushes } from './nature.js';
 import { dusk, DUSK } from './kartdusk.js'; import { garage } from './kartcar.js';
 const HW = 4.4, LAPS = 3, TAU = 6.28319, BIG = 1.22;
 // 길: 지나갈 점들(닫힌 곡선), 땅 색, 길 색, 언덕. over = 다리로 건너는 곳
 const TRACK = [
-  { pts: [[-36, 2], [-33, -18], [-15, -27], [3, -17], [19, -25], [37, -15], [38, 7], [21, 18], [2, 12], [-19, 22]], road: ['#f3dcc0', '#ecd1b0'], kerb: ['#ff8fa8', '#ffffff'], bank: '#5cc05a', hill: [.8, 2], ramps: [], pads: [.3, .78],
+  { pts: [[-36, 2], [-33, -18], [-15, -27], [3, -17], [19, -25], [37, -15], [38, 7], [21, 18], [2, 12], [-19, 22]], road: ['#f3dcc0', '#ecd1b0'], kerb: ['#ff8fa8', '#ffffff'], bank: '#7cc552', hill: [.8, 2], ramps: [], pads: [.3, .78],
     P: { ground: '#74d058', ground2: '#42b45a', path: '#f3dcc0', out: '#4fb858', sky: '#bfe6fb', trees: ['cherry', 'green'], props: ['mushroom', 'rock', 'stump'], flowers: ['#ff9fc4', '#ffffff', '#ffd24a', '#b79af0'], fall: '#ffd1e0', grass: '#5cbf52', wither: '#c9c2b8' } },
-  { pts: [[-42, 8], [-40, -16], [-22, -28], [-9, -13], [7, -8], [21, -24], [40, -21], [43, 0], [27, 9], [12, 13], [7, 29], [-13, 33], [-22, 17]], road: ['#dcb583', '#d2a873'], kerb: ['#5fb8e8', '#ffffff'], bank: '#efd6a0', hill: [.7, 3], ramps: [.5], pads: [.16, .66, .9],
+  { pts: [[-42, 8], [-40, -16], [-22, -28], [-9, -13], [7, -8], [21, -24], [40, -21], [43, 0], [27, 9], [12, 13], [7, 29], [-13, 33], [-22, 17]], road: ['#dcb583', '#d2a873'], kerb: ['#5fb8e8', '#ffffff'], bank: '#f6e2b4', hill: [.7, 3], ramps: [.5], pads: [.16, .66, .9],
     P: { ground: '#f7e2b0', ground2: '#f1d9a2', path: '#dcb583', out: '#f0d79f', sky: '#aee6f5', trees: ['palm'], props: ['shell', 'parasol', 'sandcastle', 'rock'], flowers: ['#ff9f94', '#ffffff', '#ffd24a'], fall: '#ffffff', grass: '#a9cf7a', wither: '#cfc6b4' } },
   { pts: [[-40, -3], [-32, -23], [-13, -22], [0, 0], [13, 22], [32, 24], [42, 4], [32, -21], [13, -22], [0, 0], [-13, 22], [-32, 21]], road: ['#ffe9cf', '#ffdfbd'], kerb: ['#b79af0', '#ffffff'], bank: '#ffc4dc', hill: [0, 1], over: 5.2, ramps: [.36], pads: [.1, .58, .86],
     P: { ground: '#ffd9ea', ground2: '#ffcfe3', path: '#ffe9cf', out: '#ffc4dc', sky: '#e8d6ff', trees: ['lolly', 'lolly2', 'cotton', 'cotton2'], props: ['cane', 'cupcake', 'gumdrop', 'gift'], flowers: ['#ffffff', '#b79af0', '#ffd24a'], fall: '#ffffff', grass: '#ff9fc4', wither: '#d0c4d0' } },
@@ -24,9 +25,16 @@ const ART = {
   star: '<path d="M32 6l8 17 18 2-13 13 3 18-16-9-16 9 3-18L6 25l18-2z" fill="#ffd24a"/><path d="M32 6l8 17-8 24-16 9 3-18L6 25l18-2z" fill="#ff9fc4" opacity=".75"/>',
 };
 const NAME = { carrot: '당근 로켓!', honey: '꿀단지!', bubble: '물방울!', tiny: '꼬마 버섯!', star: '무지개 별!' }, KEYS = Object.keys(ART);
+/* 길가: 흙이 풀밭으로 부드럽게 번지고, 길 위에는 풀이 나지 않는다. 덤불과 먼 언덕 */
+function roadside(c, L, { N, at, deck, Y, near, HW, R, taken, LAND }) {
+  const mid = ['#ecd2a0', '#f3dcab', '#ffe7d2'][L], S = []; for (let i = 0; i < N; i += 2) if (!deck(i)) { const [x, , z] = at(i); S.push([x, z, HW + 3.6 + Y[i] * 1.25, 0, .5]); } const n = parseInt(mid.slice(1), 16); c.settle(S, `${n >> 16},${n >> 8 & 255},${n & 255}`);
+  if (L !== 1) hills(c, R - 6, 1e3, ...(L ? [['#f3c6e4', '#e6c4f2', '#fad0e2'], ['#ffb9d8', '#f7aed6', '#ffc6da']] : LAND.hills));
+  if (L) return; const H = []; for (let i = 0; i < N; i++) { const [x, , z] = at(i); H.push({ x, z, r: HW + .62 + (deck(i) ? 0 : Y[i] * .95) }); } mow(H);
+  const B = []; for (let k = 0; k < 900 && B.length < 110; k++) { const i = int(N), [x, , z] = at(i, (k % 2 ? 1 : -1) * rnd(HW + 3.6 + Y[i] * 1.25, HW + 12)); if (near(x, z) < HW + 3 + Y[i] * 1.25 || !taken.every(q => Math.hypot(q.x - x, q.z - z) > q.r + 1.1)) continue; taken.push({ x, z, r: 1.1 }); B.push({ x, z, s: rnd(.8, 1.2), k: k % 3 ? 1 : 0 }); } bushes(c, 'sp', B); c.settle(B.map(q => [q.x, q.z, (q.k ? .95 : 1.35) * q.s, .3, .4]), '14,72,52');
+}
 export default function start(c) {
   const L = c.lv - 1, h = c.hero, Q = TRACK[L], TOP = [18.4, 20.4, 22.2, 20.6][L], CHASE = [6.4, 7.4, 8.8, 7.6][L], P = Q.P;
-  if (!Q.snow) { c.look(P); c.sky(P.sky, 60, 135); c.fall(null); }
+  const LAND = Q.snow ? null : L ? { ...c.stages[[0, 1, 4][L]], trees: P.trees, props: P.props } : season('sp', { deal: null, trees: P.trees, props: P.props, path: P.path }); if (LAND) { c.look(LAND); c.haze(...[[62, 175], [70, 190], [60, 170]][L]); c.fall(null); }
   // 길을 1미터 간격의 점으로 바꾼다
   const cur = new THREE.CatmullRomCurve3(Q.pts.map(([x, z]) => new THREE.Vector3(x * BIG, 0, z * BIG)), true, 'catmullrom', .5); cur.arcLengthDivisions = 900;
   const LEN = Math.round(cur.getLength()), N = LEN, S = cur.getSpacedPoints(N).slice(0, N), wrap = i => (i % N + N) % N, TX = [], TZ = [], K = [], Y = [];
@@ -39,10 +47,10 @@ export default function start(c) {
   const near = (x, z) => { let d = 1e9; for (let i = 0; i < N; i += 2) d = Math.min(d, (XS[i] - x) ** 2 + (ZS[i] - z) ** 2); return Math.sqrt(d); };
   if (Q.snow) { const a = dir(0) - .3; P.light.at = [Math.sin(a) * 30, 5.7, Math.cos(a) * 30]; c.look(P); c.fall(null); }
   const wetAt = i => Math.max(0, ...(Q.wet || []).map(([a, b]) => { const f = i / N, k = .022, up = clamp((f - a) / k, 0, 1), dn = clamp((b - f) / k, 0, 1); return Math.min(up, dn); }));
-  const R = Q.snow ? 78 : 66; c.ground(P, [], [], R); const taken = [], ok = (x, z, r) => near(x, z) > HW + 1.6 + r && taken.every(q => Math.hypot(q.x - x, q.z - z) > r + q.r);
+  const R = Q.snow ? 78 : [66, 57, 66][L]; const free = (x, z) => near(x, z) > HW + 3.4; if (Q.snow) c.ground(P, [], [], R); else if (!L) lawn(c, LAND, { r: R }); else if (L === 1) isle(c, LAND, R, { n: 3.4, clear: free }); else plainOf(c, LAND, R, { n: 1.7, clear: free }); const taken = [], ok = (x, z, r) => near(x, z) > HW + 1.6 + r && taken.every(q => Math.hypot(q.x - x, q.z - z) > r + q.r);
   const D = Q.snow ? dusk(c, { N, LEN, at, dir, near, TX, TZ, wetAt, sun: P.light.at }) : null;
-  if (!D) c.plant({ ...P, sea: 0 }, ok, taken, R, [], { nt: 80, ring: 54, nf: 0 });
-  if (!D) { const F = P.flowers.map(() => []), G = []; for (let k = 0; k < 1100; k++) { const i = int(N), o = (k % 2 ? 1 : -1) * rnd(HW + 2.2, HW + 9), [x, , z] = at(i, o); if (near(x, z) < HW + 1.9 + Y[i] * 1.2) continue; (k % 3 ? F[k % F.length] : G).push({ x, z, s: rnd(.9, 1.5), a: rnd(6) }); } F.forEach((l, j) => many(c, c.G3('fk' + P.flowers[j], () => { const b = new Clay().add('stem', '#6fb560', [0, .16, 0], [.025, .34, .025]); for (let k = 0; k < 5; k++) b.add('mini', P.flowers[j], [Math.cos(k * 1.2566) * .11, .36, Math.sin(k * 1.2566) * .11], [.09, .05, .09]); return b.add('mini', '#ffd24a', [0, .39, 0], .06).build(); }), MAT.soft, l, false)); many(c, c.G3('gk' + P.grass, () => { const b = new Clay(); for (let k = 0; k < 5; k++) b.add('hex', P.grass, [Math.cos(k * 2.4) * .12, .17, Math.sin(k * 2.4) * .12], [.05, .4, .05], [Math.sin(k * 2.4) * .4, 0, -Math.cos(k * 2.4) * .4]); return b.build(); }), MAT.soft, G, false); }
+  if (!D) { c.plant({ ...LAND, isle: null, land: null }, ok, taken, R, [], { nt: 80, ring: 54, nf: 0 }); roadside(c, L, { N, at, deck: i => hop >= 0 && Math.abs(i - hop) < 16, Y, near, HW, R, taken, LAND }); }
+  if (!D && L) { const F = P.flowers.map(() => []), G = []; for (let k = 0; k < 1100; k++) { const i = int(N), o = (k % 2 ? 1 : -1) * rnd(HW + 2.2, HW + 9), [x, , z] = at(i, o); if (near(x, z) < HW + 1.9 + Y[i] * 1.2) continue; (k % 3 ? F[k % F.length] : G).push({ x, z, s: rnd(.9, 1.5), a: rnd(6) }); } F.forEach((l, j) => many(c, c.G3('fk' + P.flowers[j], () => { const b = new Clay().add('stem', '#6fb560', [0, .16, 0], [.025, .34, .025]); for (let k = 0; k < 5; k++) b.add('mini', P.flowers[j], [Math.cos(k * 1.2566) * .11, .36, Math.sin(k * 1.2566) * .11], [.09, .05, .09]); return b.add('mini', '#ffd24a', [0, .39, 0], .06).build(); }), MAT.soft, l, false)); many(c, c.G3('gk' + P.grass, () => { const b = new Clay(); for (let k = 0; k < 5; k++) b.add('hex', P.grass, [Math.cos(k * 2.4) * .12, .17, Math.sin(k * 2.4) * .12], [.05, .4, .05], [Math.sin(k * 2.4) * .4, 0, -Math.cos(k * 2.4) * .4]); return b.build(); }), MAT.soft, G, false); }
   // 길 만들기: 가운데 점선, 두 줄무늬 턱, 옆 비탈. 다리는 아래가 뚫려 있다
   const deck = i => hop >= 0 && Math.abs(i - hop) < 16;
   if (!D) { const pos = [], col = [], idx = [], nor = [], q = new THREE.Color(); const O = [-9, -HW - .6, -HW - .6, -HW, -HW, -.16, -.16, .16, .16, HW, HW, HW + .6, HW + .6, 9];

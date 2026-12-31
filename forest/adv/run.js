@@ -1,29 +1,30 @@
 // 끝없는 눈썰매: 점점 빨라지는 눈길. 별을 모으면 무지개 질주로 다 뚫고 지나가고, 부딪히면 눈덩이가 되어 데굴데굴!
 import { SCR } from '../size.js';
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, clamp, mix, ease, RAIN, stars, many, shout, ride, solid, once, seeded, race, aimTags, TREES, pick, tr } from './kit.js';
+import { THREE, Clay, SHAPES, MAT, mesh, rnd, clamp, mix, ease, RAIN, stars, many, shout, ride, once, seeded, race, aimTags, TREES, pick, tr } from './kit.js';
 import { sledGeo, SEATY, ROAD } from './sled.js';
+import { season, heaven, peaks, slopeMat } from './nature.js';
 const ZONE = [      // 400미터마다 바뀌는 길: 하늘, 길 두 가지 색, 길가, 언덕, 나무, 햇빛
-  { name: '눈마을 길', sky: '#cfe6fb', a: '#cfe3f8', b: '#d9eafb', edge: '#ffffff', snow: '#f4f9ff', tree: ['pine'], sun: 1.9 },
-  { name: '노을 언덕', sky: '#ffcdb8', a: '#ffd9cf', b: '#ffe5dc', edge: '#fff6f0', snow: '#ffeee6', tree: ['pine', 'maple', 'redmaple'], sun: 1.7 },
-  { name: '오로라 밤길', sky: '#3c4691', a: '#8f9fe0', b: '#a0afea', edge: '#dfe6ff', snow: '#b4c0f0', tree: ['pine'], sun: 1.15, night: 1 },
-  { name: '사탕 눈길', sky: '#ffd3ea', a: '#ffc9e2', b: '#ffdcec', edge: '#ffffff', snow: '#fff0f8', tree: ['lolly', 'lolly2'], sun: 1.9 },
-  { name: '벚꽃 눈길', sky: '#d9f3ea', a: '#d2efe4', b: '#e0f6ee', edge: '#ffffff', snow: '#f3fcf8', tree: ['cherry', 'pine'], sun: 1.9 },
+  { name: '눈마을 길', sky: '#d3e8fd', high: '#4f9df0', a: '#cfe3f8', b: '#d9eafb', edge: '#ffffff', snow: '#f4f9ff', tree: ['pine'], sun: 1.9 },
+  { name: '노을 언덕', sky: '#ffd9bf', high: '#c98fd0', a: '#ffd9cf', b: '#ffe5dc', edge: '#fff6f0', snow: '#ffeee6', tree: ['pine', 'maple', 'redmaple'], sun: 1.7 },
+  { name: '오로라 밤길', sky: '#5a66b8', high: '#20265e', a: '#8f9fe0', b: '#a0afea', edge: '#dfe6ff', snow: '#b4c0f0', tree: ['pine'], sun: 1.15, night: 1 },
+  { name: '사탕 눈길', sky: '#ffdcee', high: '#c79af2', a: '#ffc9e2', b: '#ffdcec', edge: '#ffffff', snow: '#fff0f8', tree: ['lolly', 'lolly2'], sun: 1.9 },
+  { name: '벚꽃 눈길', sky: '#dff6ee', high: '#6fc6dc', a: '#d2efe4', b: '#e0f6ee', edge: '#ffffff', snow: '#f3fcf8', tree: ['cherry', 'pine'], sun: 1.9 },
 ], ZL = 400, zoneAt = s => ZONE[Math.floor(Math.max(0, s) / ZL) % ZONE.length];
 const skin = new THREE.MeshLambertMaterial({ color: '#bfe6ff', transparent: true, opacity: .34, depthWrite: false });      // 보호 방울
 const SIZE = { snowman: [.75, 1.9], rock: [.95, 1], log: [1.75, .75], cloud: [1.05, 1.5], roll: [1.05, 2.1] };
 export default function start(c) {
   const h = c.hero, HW = 3.7, A = 5, Q = seeded(c.seed), CH = 60, speed = s => 17 + 18 * (1 - Math.exp(-s / 1100));
   const cx = s => { const k = clamp(s / 60, 0, 1); return k * A * (Math.sin(s * .019) + 1.5 * Math.sin(s * .0083 + .4) - .6); }, el = s => -.14 * s + .42 * Math.sin(s * .085), dir = s => Math.atan2(cx(s + 1) - cx(s - 1), -2);
-  c.sky(ZONE[0].sky, 60, 140); c.fall('#ffffff');
+  const air = heaven(c, { ...season('wi'), sky: ZONE[0].sky, high: ZONE[0].high, near: 58, far: 150 }), far = peaks(c); c.fall('#ffffff');
   const O = [-46, -20, -9, -5.6, -4.5, -HW, -1.9, 0, 1.9, HW, 4.5, 5.6, 9, 20, 46], Y = [6, 2.6, 1.5, 1.25, .7, .02, 0, 0, 0, .02, .7, 1.25, 1.5, 2.6, 6], hgt = o => { for (let i = 1; i < O.length; i++) if (o <= O[i]) return mix(Y[i - 1], Y[i], (o - O[i - 1]) / (O[i] - O[i - 1])); return 6; };
   const at = (s, o, y = 0) => [cx(s) + o, el(s) + hgt(o) + y, -s], G = ROAD(c), flag = c.G3('flag', () => new Clay().add('cyl', '#ffffff', [0, .5, 0], [.05, 1.2, .05]).add('ball', '#ff7f7a', [0, 1.15, 0], .15).build());
   const lamp = c.G3('flagN', () => new Clay().add('cyl', '#dfe6ff', [0, .5, 0], [.05, 1.2, .05]).add('ball', '#ffe27a', [0, 1.2, 0], .24).build());
   // 길은 앞쪽을 조금씩 만들고 지나온 쪽은 치운다
   const chunks = []; let ca = -30;
   function road() {
-    const a = ca, Z = zoneAt(a + 30), n = 30, pos = [], col = [], idx = [], q = new THREE.Color(); ca += CH;
-    for (let i = 0; i <= n; i++) { const s = a + i * 2, X = cx(s), E = el(s); O.forEach((o, j) => { pos.push(X + o, E + Y[j], -s); q.set(j > 4 && j < 10 ? (Math.floor(s / 8) % 2 ? Z.a : Z.b) : j === 4 || j === 10 ? Z.edge : Z.snow); col.push(q.r, q.g, q.b); if (i < n && j < O.length - 1) { const k = i * O.length + j; idx.push(k, k + 1, k + O.length, k + 1, k + O.length + 1, k + O.length); } }); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = once(new THREE.Mesh(g, MAT.soft)); m.receiveShadow = true; c.g.add(m);
+    const a = ca, Z = zoneAt(a + 30), n = 30, pos = [], col = [], idx = [], lane = [], q = new THREE.Color(); ca += CH;
+    for (let i = 0; i <= n; i++) { const s = a + i * 2, X = cx(s), E = el(s); O.forEach((o, j) => { pos.push(X + o, E + Y[j], -s); lane.push(o); q.set(j > 4 && j < 10 ? (Math.floor(s / 8) % 2 ? Z.a : Z.b) : j === 4 || j === 10 ? Z.edge : Z.snow); col.push(q.r, q.g, q.b); if (i < n && j < O.length - 1) { const k = i * O.length + j; idx.push(k, k + 1, k + O.length, k + 1, k + O.length + 1, k + O.length); } }); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('lane', new THREE.Float32BufferAttribute(lane, 1)); g.setIndex(idx); g.computeVertexNormals(); const m = once(new THREE.Mesh(g, slopeMat())); m.receiveShadow = true; c.g.add(m);
     const T = {}, F = []; for (let k = 0; k < 24; k++) { const s = a + rnd(CH), o = (k % 2 ? 1 : -1) * rnd(6.8, 26), p = at(s, o); (T[Z.tree[k % 3 % Z.tree.length]] ??= []).push({ x: p[0], y: p[1] - .2, z: p[2], s: rnd(.8, 1.7), a: rnd(6) }); } for (let k = 0; k < 7; k++) { const s = a + k * CH / 7; for (const o of [-5.2, 5.2]) { const p = at(s, o); F.push({ x: p[0], y: p[1], z: p[2], s: 1, a: dir(s) }); } }
     chunks.push({ end: a + CH, m, L: [...Object.keys(T).map(k => many(c, c.G3('t' + k, () => TREES[k]().build()), MAT.soft, T[k])), many(c, Z.night ? lamp : flag, MAT.soft, F, false)] });
   }
@@ -58,7 +59,7 @@ export default function start(c) {
   // 주인공
   const sled = mesh(sledGeo('#ff6f7a', '#ffd24a')); once(sled); c.g.add(sled); const tail = mesh(c.G3('tailS', () => { const b = new Clay(); RAIN.forEach((q, i) => b.add('box', q, [(i - 2.5) * .27, .2, -.5], [.25, .06, 1])); return b.build(); })); tail.visible = false; c.g.add(tail);
   const safe = new THREE.Mesh(bubG, skin); safe.visible = false; safe.renderOrder = 5; c.g.add(safe); const ball = mesh(rollG); ball.visible = false; c.g.add(ball);
-  const me = { s: 0, o: 0, v: 9, y: 0, vy: 0, vo: 0, boost: 0, inv: 0, fev: 0, g: 0, safe: 1, fov: 0 }; let dead = 0, fired = true, up = true, roll = 0, zone = 0, smash = 0; const bg = new THREE.Color(), lights = []; c.scene.traverse(o => { if (o.isDirectionalLight || o.isHemisphereLight) lights.push([o, o.intensity / 1.9]); });
+  const me = { s: 0, o: 0, v: 9, y: 0, vy: 0, vo: 0, boost: 0, inv: 0, fev: 0, g: 0, safe: 1, fov: 0 }; let dark = 0, dead = 0, fired = true, up = true, roll = 0, zone = 0, smash = 0; const lo = new THREE.Color(ZONE[0].sky), hi = new THREE.Color(ZONE[0].high), bg = new THREE.Color(), lights = []; c.scene.traverse(o => { if (o.isDirectionalLight || o.isHemisphereLight) lights.push([o, o.intensity / 1.9]); });
   function draw() { const s = me.s, gy = el(s); h.x = cx(s) + me.o; h.z = -s; h.y = gy + me.y + (dead ? .12 + ball.scale.x * 1.12 : SEATY - .5); h.a = dead ? h.a : dir(s) - me.vo * .035; sled.position.set(h.x, gy + me.y, h.z); sled.rotation.set(0, dead ? sled.rotation.y : h.a, 0); }
   function crash(q) {
     if (me.safe) { me.safe = 0; me.inv = 1.6; me.v *= .6; c.sfx.wet(); shout(c, tr('방울이 지켜 줬어요!')); c.burst(h.x, h.y + 1, h.z, 14, 'drop', ['#bfe6ff', '#ffffff'], 4, .18); toss(q); return; }
@@ -94,7 +95,7 @@ export default function start(c) {
       while (ST.list.length && -ST.list[0].z < me.s - 6) ST.list.shift();
       draw(); const had = c.got(); if (!dead) ST.step(dt, T, { x: h.x, y: h.y + .7, z: h.z }, me.fev > 0 ? 2 : 1.3, me.fev > 0 ? 6 : 2); if (me.fev <= 0 && !dead) me.g = Math.min(1, me.g + (c.got() - had) / 22);
       tail.visible = me.fev > 0; if (tail.visible) { tail.position.copy(sled.position); tail.rotation.y = h.a; tail.scale.set(1, 1, 5.5 + Math.sin(T * 20) * .4); } safe.visible = !!me.safe || me.inv > 0 && me.fev <= 0 && !dead; safe.position.set(h.x, h.y + .95, h.z); safe.scale.setScalar(1.5 + Math.sin(T * 6) * .04); if (h.m) h.m.g.visible = !(me.inv > .3 && !dead && Math.sin(T * 38) > .35);
-      const Z = zoneAt(me.s + 25); c.scene.background.lerp(bg.set(Z.sky), Math.min(1, dt * 1.6)); c.scene.fog.color.copy(c.scene.background); for (const [o, k] of lights) o.intensity = ease(o.intensity, Z.sun * k, 1.6, dt);
+      const Z = zoneAt(me.s + 25); { const k = Math.min(1, dt * 1.6); dark += ((Z.night || 0) - dark) * k; air.to(lo.lerp(bg.set(Z.sky), k), hi.lerp(bg.set(Z.high), k), dark); far.to(h.x, el(me.s) - 6, h.z); } for (const [o, k] of lights) o.intensity = ease(o.intensity, Z.sun * k, 1.6, dt);
       for (const t of tags) { const d = t.s - me.s; t.m.visible = d > -12 && d < 150; c.put(t.d, cx(t.s), el(t.s) + 5.9, -t.s, d > 1 && d < 95 && !dead); }
       me.fov = ease(me.fov, dead ? -8 : clamp((me.v - 17) * .55, 0, 14), 4, dt); c.fov((SCR.w < SCR.h ? 60 : 48) + me.fov); if (!dead) show(Math.floor(me.s)); if (!dead) c.fill(me.g, me.fev > 0);
     },

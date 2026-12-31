@@ -1,11 +1,11 @@
 // 무지개 비행: 유니콘을 타고 구름 바다 위를 날며 고리를 지나간다. 무지개 꼬리가 길게 남는다.
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, pick, clamp, mix, ease, RAIN, stars, many, solid, puff, count, shout, ride, plain, TREES, decoMesh, tr } from './kit.js';
+import { THREE, Clay, SHAPES, MAT, mesh, rnd, clamp, mix, ease, RAIN, stars, count, shout, ride, TREES, decoMesh, tr } from './kit.js';
+import { cloudSea } from './nature.js';
 export default function start(c) {
   const L = c.lv - 1, h = c.hero, V = [13, 15, 17.5][L], N = [30, 38, 46][L], D = [17, 17, 17.5][L], R = [2, 1.7, 1.45][L], BX = 4.8, LO = .6, HI = 7.4, LEN = 40 + N * D;
-  c.sky('#cfe2ff', 60, 135); const SKY = ['#c9e4ff', '#ffd9ea', '#d9ccff'].map(x => new THREE.Color(x));
+  const [NEAR, HIGH, LOW, GLOW] = [['#d3e9fd', '#4f9ff2', '#93b6ee', '#fff1d6'], ['#ffdfe6', '#8fa9f6', '#d19fda', '#ffeccb'], ['#e6d8ff', '#7d83ee', '#9b8fe2', '#ffe2f0']][L]; c.look({ ...c.stages[0], sky: NEAR, high: HIGH, clouds: 0 }); c.haze(70, 165); c.fall(null);
   // 구름 바다, 떠 있는 섬, 큰 무지개
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(260, 320), plain('#eef4ff')); sea.rotation.x = -1.5708; sea.position.y = -6.6; c.g.add(sea);
-  const blob = new Clay().add('lo', '#ffffff', [0, 0, 0], [1, .55, 1]).build(); for (let a = -20; a < LEN + 160; a += 60) { const l = []; for (let k = 0; k < 90; k++) l.push({ x: rnd(-50, 50), y: -6.5 + rnd(-.3, .5), z: -a - rnd(60), s: rnd(1.6, 4.6) }); many(c, blob, MAT.soft, l, false); }
+  const sea = cloudSea(c, { y: -10.4, low: LOW, glow: GLOW, top: '#eef1fd' });
   const isle = c.G3('isleF', () => { const b = new Clay().add('ball', '#a8dc86', [0, 0, 0], [3, .5, 2.6]).add('ball', '#cfa27c', [0, -.9, 0], [2.4, 1.3, 2]).add('ball', '#b98c69', [.2, -1.9, 0], [1.3, 1.2, 1.1]); for (let k = 0; k < 7; k++) b.add('lo', ['#ff8fb0', '#fff', '#ffd24a'][k % 3], [Math.cos(k * 2.4) * 1.9, .42, Math.sin(k * 2.4) * 1.6], .16); return b.build(); }), IS = [], TR = [[], []], TG = ['cherry', 'lolly'].map(k => c.G3('t' + k, () => TREES[k]().build()));
   for (let s = 30, i = 0; s < LEN + 60; s += 24, i++) { const x = (i % 2 ? 1 : -1) * rnd(10, 19), y = rnd(-3.5, 6), k = rnd(.8, 1.5); IS.push({ x, y, z: -s, s: k, a: rnd(6) }); TR[i % 2].push({ x: x + .3, y: y + .3 * k, z: -s, s: k * .8 }, { x: x - 1.3 * k, y: y + .25 * k, z: -s + .6, s: k * .5 }); } c.scatter(isle, MAT.soft, IS, false); TR.forEach((l, i) => c.scatter(TG[i], MAT.soft, l, false));
   for (let s = 120; s < LEN; s += 190) RAIN.forEach((q, k) => { const m = new THREE.Mesh(new THREE.TorusGeometry(26 - k * 1.3, .66, 6, 40, Math.PI), new THREE.MeshBasicMaterial({ color: q, transparent: true, opacity: .55 })); m.position.set(0, -8, -s); m.userData.own = true; c.g.add(m); });
@@ -33,7 +33,7 @@ export default function start(c) {
       for (const f of foes) { f.t += dt; if (!f.sad) f.y += dt * 3; f.m.visible = f.s > s - 10 && f.s < s + 130; f.m.position.set(f.x + Math.sin(f.t) * .5, f.y + Math.sin(f.t * 1.7) * .3, -f.s); if (f.sad && Math.abs(f.s - s) < 1.1 && Math.hypot(f.x - o.x, f.y - o.y) < 1.75) { f.sad = false; f.x += (f.x > o.x ? 1 : -1) * 2.4; slow = 1; combo = 0; c.sfx.no(); c.burst(o.x, o.y, -s - 1, 12, 'drop', ['#8fd0f5', '#cfe6fb'], 4, .17); } }
       ST.step(dt, T, o, 1.4, 2.2); if (h.m) h.m.g.visible = uni.m.visible = !(slow > 0 && Math.sin(T * 38) > .4);
       TP[0] = [h.x, uni.y + .8 + bob, -s + 1.1]; for (let i = 1; i < M; i++) { const p = TP[i], w = TP[i - 1]; const dz = p[2] - w[2]; if (dz > .62) { const k = 1 - .62 / dz; p[0] += (w[0] - p[0]) * k; p[1] += (w[1] - p[1]) * k; p[2] = w[2] + .62; } } for (let i = 0; i < M; i++) { const p = TP[i], w = .5 * (1 - i / M * .5), wave = Math.sin(T * 7 - i * .5) * .07 * Math.min(1, i / 6); for (let k = 0; k < 6; k++) for (let j = 0; j < 2; j++) { const n = (i * 12 + k * 2 + j) * 3; pos[n] = p[0]; pos[n + 1] = p[1] + wave + (w - (k + j) / 6 * w * 2); pos[n + 2] = p[2]; } } tg.attributes.position.needsUpdate = true;
-      sea.position.z = -s - 80; c.scene.background.lerpColors(...(s < LEN / 2 ? [SKY[0], SKY[1], s / LEN * 2] : [SKY[1], SKY[2], Math.min(1, s / LEN * 2 - 1)])); c.scene.fog.color.copy(c.scene.background); sea.material.color.copy(c.scene.background).lerp(q.set('#ffffff'), .55);
+      sea.to(-s);
       c.num(`<span>${c.icon('flower')}${ok}/${N}</span>`); if (!done) c.time(1 - s / LEN);
       if (!done && s > LEN - 8) { done = 1; const k = ok / N; h.cheer = 9; c.time(null); c.sfx.bloom(); c.star(4); for (let i = 0; i < 3; i++) c.after(i * .5, () => c.burst(rnd(-4, 4), h.y + 2, h.z - 12, 20, 'star', RAIN, 7, .3)); c.finish(k >= .9 ? 3 : k >= .65 ? 2 : k >= .3 ? 1 : 0, k >= .9 ? tr('고리를 {0}번 연속으로 지났어요!', best) : tr('고리 {0}개를 지났어요. {1}개를 넘기면 별 셋!', ok, Math.ceil(N * .9))); }
     },

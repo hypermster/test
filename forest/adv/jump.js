@@ -1,15 +1,17 @@
 // 구름 계단: 구름을 밟으며 위로, 위로. 떨어져도 착한 구름이 받아 올려 준다.
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, RAIN, stars, many, solid, puff, decoMesh, tr } from './kit.js';
+import { THREE, Clay, SHAPES, MAT, mesh, rnd, int, pick, clamp, mix, ease, RAIN, stars, many, decoMesh, tr } from './kit.js';
+import { heaven, drifts, cloudSea, floaty, cloudMat, knoll } from './nature.js';
+const lo = new THREE.Color(), hi = new THREE.Color();
 export default function start(c) {
   const L = c.lv - 1, h = c.hero, H = [56, 76, 98][L], GAP = [2.05, 2.35, 2.6][L], W = [1.12, .98, .86][L], R = 3.5, GR = 27, V = 13.6;
-  const SKY = ['#a9dcf7', '#c8d8fb', '#f7cfe6', '#b9b2ef'].map(x => new THREE.Color(x)); c.sky('#a9dcf7', 46, 90);
+  const col = l => l.map(x => new THREE.Color(x)), SKY = col(['#c4e6fc', '#d3e2ff', '#ffd9e9', '#cdc3f7']), HIGH = col(['#4aa3f0', '#7aa0f4', '#b59cf0', '#6a68c8']), air = heaven(c, { sky: '#c4e6fc', high: '#4aa3f0', near: 40, far: 150 });
   // 출발하는 섬
-  const isle = new Clay().add('ball', '#a8dc86', [0, -.35, 0], [6, .8, 3.4]).add('ball', '#c99a72', [0, -1.7, 0], [4.8, 1.9, 2.6]); for (let k = 0; k < 9; k++) isle.add('lo', ['#ff8fb0', '#ffffff', '#ffd24a'][k % 3], [-4.6 + k * 1.15, .42, 1.2 - Math.abs(k - 4) * .28], .13); c.g.add(mesh(c.G3('jumpisle', () => isle.build())));
+  const isle = new Clay().add('ball', '#a8dc86', [0, -.35, 0], [6, .8, 3.4]).add('ball', '#c99a72', [0, -1.7, 0], [4.8, 1.9, 2.6]); for (let k = 0; k < 9; k++) isle.add('lo', ['#ff8fb0', '#ffffff', '#ffd24a'][k % 3], [-4.6 + k * 1.15, .42, 1.2 - Math.abs(k - 4) * .28], .13); c.g.add(mesh(c.G3('jumpisle', () => isle.build()))); knoll(c, c.g, [6, .8, 3.4], [0, -.35, 0], { x: 5.7, back: 2.2, n: 5600, tall: .34, root: '#3f9a55', tip: '#c6ec78', flowers: 20 });
   for (const [x, s] of [[-4.2, .8], [4.3, .95]]) { const t = decoMesh('flowers'); t.position.set(x * .72, .35, -1.2); c.g.add(t); }
-  const pf = (k, w, ...col) => c.G3(`jump${k}${w}`, () => puff(w, ...col)), GEO = { n: pf('n', W), m: pf('m', W, '#ffc4d9', '#f79fc0'), t: pf('t', W, '#d9d2ee', '#b9b0d8'), s: pf('s', W, '#fff3b8', '#ffdc7a'), g: pf('g', 3) };
+  const pf = (k, w, ...col) => c.G3(`jump${k}${w}`, () => floaty(w, ...col)), GEO = { n: pf('n', W), m: pf('m', W, ['#ffd3e3', '#ffbcd5', '#f58fb8']), t: pf('t', W, ['#e6dffa', '#cfc5ee', '#ab9fd6']), s: pf('s', W, ['#fff7cc', '#ffe99a', '#fbc95a']), g: pf('g', 3) };
   const spring = c.G3('jumpspring', () => new Clay().add('taper', '#fff3e0', [0, .2, 0], [.3, .42, .3]).add('dome', '#ff7f7a', [0, .32, 0], [.72, .42, .72]).add('lo', '#fff', [.3, .62, .22], [.13, .07, .13]).add('lo', '#fff', [-.28, .62, .26], [.12, .07, .12]).build());
   const P = [], ST = stars(c), clouds = [], pals = []; let y = 0, x = 0, side = 1;
-  const plat = (x, y, k, o = {}) => { const m = mesh(GEO[k]); m.position.set(x, y - .25, 0); c.g.add(m); if (k === 's') { const q = mesh(spring); q.position.y = .22; m.add(q); m.userData.q = q; } const p = { x, y, k, m, bx: x, w: k === 'g' ? 4 : W * 1.32, t: rnd(6), sq: 0, dead: 0, ...o }; P.push(p); return p; };
+  const plat = (x, y, k, o = {}) => { const m = mesh(GEO[k], cloudMat()); m.position.set(x, y - .25, 0); c.g.add(m); if (k === 's') { const q = mesh(spring); q.position.y = .22; m.add(q); m.userData.q = q; } const p = { x, y, k, m, bx: x, w: k === 'g' ? 4 : W * 1.32, t: rnd(6), sq: 0, dead: 0, ...o }; P.push(p); return p; };
   plat(0, .1, 'n').m.visible = false; P[0].w = 5;
   const palAt = [.25, .5, .76].map(f => f * H); let n = 0;
   const STEP = Math.ceil((H - .1) / (GAP * .97)), D = (H - .1) / STEP;                     // 간격을 고르게 나눠 언제나 뛰어오를 수 있게
@@ -23,7 +25,7 @@ export default function start(c) {
   }
   plat(0, H, 'g'); const castle = decoMesh('g_castle'); castle.scale.setScalar(1.7); castle.position.set(0, H - .3, -2.6); c.g.add(castle);
   // 멀리 보이는 것들
-  const far = []; for (let k = 0; k < 90; k++) far.push({ x: rnd(-34, 34), y: rnd(-6, H + 16), z: rnd(-34, -16), s: [rnd(1.2, 3), rnd(.6, 1.2), 1] }); many(c, new Clay().add('mid', '#fff', [0, 0, 0], 1).add('mid', '#fff', [.9, -.1, 0], .7).add('mid', '#fff', [-.9, -.1, 0], .72).build(), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .34, depthWrite: false }), far, false);
+  const far = []; for (let k = 0, n = Math.round(H * .62); k < n; k++) far.push({ x: rnd(-24, 24), y: -4 + k / n * (H + 22) + rnd(-1.5, 1.5), z: -46 + (k * 7 % 5) * 7 + rnd(3), s: rnd(8, 15) }); far.sort((a, b) => a.z - b.z); drifts(c, far, { fade: .72 }); cloudSea(c, { y: -9, back: 26, top: '#ffffff', low: '#b4cdf4', glow: '#fff4dc' });
   const deco = [['balloon', -7.5, .3, .9], ['balloon', 8, .55, 1], ['rainbow', 0, .42, 3.4], ['balloon', -8.5, .8, .9]].map(([k, x, f, s]) => { const m = decoMesh(k); m.position.set(x, f * H, k === 'rainbow' ? -9 : -4); m.scale.setScalar(s); m.castShadow = false; c.g.add(m); return m; });
   const night = many(c, SHAPES.star, MAT.gold, Array.from({ length: 34 }, () => ({ x: rnd(-15, 15), y: rnd(H * .7, H + 14), z: rnd(-14, -6), s: rnd(.08, .24), rz: rnd(3) })), false);
   Object.assign(h, { x: 0, y: .1, z: 0, a: 0 }); let vx = 0, vy = V, camY = 3, falls = 0, saved = 0, safe = P[0], lift = null, inv = 0, won = 0, top = 0, aim = null;
@@ -50,7 +52,7 @@ export default function start(c) {
         else { const s = a.no * 1.25 - 2.5, tx = won ? s * 1.35 : clamp(h.x * .5 + s, -4, 4), ty = won ? H : h.y + 1.9 + Math.sin(T * 2 + i) * .25; a.x = ease(a.x, tx, 3, dt); a.y = ease(a.y, ty, 3.4, dt); a.z = ease(a.z, won ? .8 : -1.1, 3, dt); a.a = ease(a.a, 0, 5, dt); a.ball.position.set(a.x + .15, a.y + 2.35 + (won ? won * 3 : 0), a.z); if (won > .8 && Math.sin(T * 5 + i) > .97) c.jump(a); }
         c.draw(a, dt); });
       camY = won ? ease(camY, H + 2.2, 3, dt) : lift ? Math.min(camY, Math.max(h.y + 1, 3)) : Math.max(camY, h.y + .8, 3);
-      const f = clamp(camY / H, 0, 1) * 2.999, i = f | 0, s = c.scene.background; s.lerpColors(SKY[i], SKY[i + 1], f - i); c.scene.fog.color.copy(s); deco.forEach((m, i) => { if (i !== 2) m.position.x += Math.sin(T * .5 + i) * dt * .5; }); if (night) night.rotation.z = Math.sin(T * .3) * .01;
+      const f = clamp(camY / H, 0, 1) * 2.999, i = f | 0; air.to(lo.lerpColors(SKY[i], SKY[i + 1], f - i), hi.lerpColors(HIGH[i], HIGH[i + 1], f - i)); deco.forEach((m, i) => { if (i !== 2) m.position.x += Math.sin(T * .5 + i) * dt * .5; }); if (night) night.rotation.z = Math.sin(T * .3) * .01;
     },
     view(l, e, tall, asp) { const d = Math.max(20, 14.4 / asp); l.set(0, camY + .6, 0); e.set(0, camY + 2.4, d); },
     pose(m, T) { if (won) return; const b = m.b, k = clamp(vy / V, -1, 1); b.armL.rotation.set(0, 0, k > 0 ? 1.2 + k * .9 : 1.25 + Math.sin(T * 24) * .22); b.armR.rotation.set(0, 0, k > 0 ? -1.2 - k * .9 : -1.25 - Math.sin(T * 24) * .22); b.legL.rotation.x = k > 0 ? .35 : -.45; b.legR.rotation.x = k > 0 ? -.55 : .4; b.hairL.rotation.z += k * -.35; b.hairR.rotation.z += k * .35; },

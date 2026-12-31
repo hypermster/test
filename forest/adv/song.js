@@ -1,5 +1,6 @@
 // 숲속 음악회: 가락에 맞춰 내려오는 별을 친다. 잘 칠수록 회색 숲에 색이 돌아온다. 노래는 모두 오래된 전래 가락.
-import { THREE, Clay, SHAPES, MAT, mesh, rnd, pick, clamp, mix, ease, shuffle, RAIN, many, solid, count, shout, tr } from './kit.js';
+import { THREE, Clay, SHAPES, mesh, rnd, pick, clamp, mix, ease, shuffle, RAIN, solid, count, shout, tr } from './kit.js';
+import { lawn, grove } from './nature.js';
 const TUNES = {
   star: ['작은 별', 100, '60 60 67 67 69 69 67/2 65 65 64 64 62 62 60/2 67 67 65 65 64 64 62/2 67 67 65 65 64 64 62/2 60 60 67 67 69 69 67/2 65 65 64 64 62 62 60/2', 'C C F C F C G C C F C G C F C G C C F C F C G C'],
   lamb: ['떴다 떴다', 112, '64 62 60 62 64 64 64/2 62 62 62/2 64 67 67/2 64 62 60 62 64 64 64/2 62 62 64 62 60/4 64 62 60 62 64 64 64/2 62 62 62/2 64 67 67/2 64 62 60 62 64 64 64/2 62 62 64 62 60/4', 'C C C C G G C C C C C C G G C C C C C C G G C C C C C C G G C C'],
@@ -10,7 +11,7 @@ const TUNES = {
 const CH = { C: [48, 52, 55], F: [53, 57, 60], G: [55, 59, 62] };
 export default function start(c) {
   const L = c.lv - 1, h = c.hero, N = L > 1 ? 4 : 3, GAP = N > 3 ? 1.2 : 1.45, LEAD = [2.2, 1.9, 1.65][L], FAR = -10, HIT = 5, WIN = .2, P = c.stages[[0, 2, 3][L]], id = pick([['star', 'lamb'], ['wing', 'bell'], ['joy', 'bell']][L]), [title, bpm, mel, bass] = TUNES[id], B = 60 / bpm;
-  c.look(P); c.life(0); const clear = (x, z, r) => (Math.abs(x) > 4.6 + r || z < -14 - r) && Math.hypot(x, z + 2) < 19; const taken = Array.from({ length: 12 }, (_, k) => ({ x: 0, z: -13 + k * 2, r: k < 3 ? 4.6 : 3 })); c.ground(P, [[0, -13, 0, 13, N * GAP / 2 + .6, 0]], [{ x: 0, z: -11, r: 5 }], 20); c.plant(P, (x, z, r) => clear(x, z, r) && taken.slice(12).every(q => Math.hypot(q.x - x, q.z - z) > r + q.r), taken, 20, [], { nt: 26, ring: 46, nf: 620 });
+  c.look(P); c.life(0); lawn(c, P, { r: 24, spots: [{ x: 0, z: -11, r: 5 }], paths: Array.from({ length: N }, (_, i) => { const x = (i - (N - 1) / 2) * GAP; return [x, -11, x, 0, x, 10]; }) }); grove(c, P, { r0: 6, r1: 30, n: 60, b: 40, p: 16, key: ['sp', 'au', 'wi'][L], skip: (x, z) => Math.abs(x) < 5.4 && z > -15 || z > 8 });
   // 무대
   const st = new Clay().add('cyl', '#e8b27a', [0, .3, -11.4], [4.6, .6, 2.6]).add('cyl', '#fff3e0', [0, .62, -11.4], [4.4, .06, 2.45]); for (let k = 0; k < 13; k++) { const a = Math.PI * k / 12, x = -4.4 * Math.cos(a), z = -11.4 + 2.5 * Math.sin(a); st.add('mid', RAIN[k % 6], [x, .56, z], .19); } for (const x of [-4.3, 4.3]) st.add('cyl', '#fff', [x, 2.2, -12.4], [.12, 4.4, .12]); for (let k = 0; k <= 10; k++) { const t = k / 10, x = mix(-4.3, 4.3, t), y = 4.3 - Math.sin(t * 3.14) * .8; st.add('cone', RAIN[k % 6], [x, y - .25, -12.4], [.3, .55, .08], [3.14, 0, 0]); } c.g.add(mesh(st.build()));
   // 줄과 버섯 북
