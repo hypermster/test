@@ -17,7 +17,7 @@ const LOOKS = {
   night: P => { const w = P.snow ? 1 : 0; return { lo: C(w ? '#4a5fae' : '#3a4a98'), hi: C('#111a54'), mid: C('#3a4a98'), sun: C('#a9c0ff'), sunI: w ? .95 : 1.15, skyc: C('#8c9ef0'), gnd: C(w ? '#5a6bb4' : '#4a5aa0'), hemI: w ? .92 : 1.12, fog: C(w ? '#4457a4' : '#34438c'), veil: C('#5e6cb0'), stars: 1, moon: 1, hide: 1, cloud: .5, day: C('#b8c2f2'), lamp: 1, win: 1, near: .75, far: 1, at: [-13, 21, 9], sk: [-4, 4, -20] }; },
 };
 // 불을 켜는 꾸미기: [불이 있는 높이, 비추는 넓이, 세기]
-const GLOWS = { moon_lamp: [2.2, 6, 1], lamp: [2.6, 6, 1], g_lamp: [2.05, 5, .9], k_lamp: [2.4, 6, 1], t_camp: [.5, 5, 1], pal_fire: [.7, 5.5, 1] };
+const GLOWS = { moon_lamp: [2.2, 6, 1], lamp: [2.6, 6, 1], g_lamp: [2.05, 5, .9], k_lamp: [2.4, 6, 1], t_camp: [.5, 5, 1], pal_fire: [.7, 5.5, 1], trk_tent: [1.7, 6, 1] };
 export function makeAir(c) {
   const { S, hero, sfx, modal, icon, hint } = c, G = c.look.G, sky = c.look.sky, cur = blank(), from = blank(), to = blank(), D = G.gPool.value.image.data;
   const wx = makeWeather(c); let play = null, still = false, shine = 0, live = false, now = 'day', u = 1, len = 1, swung = 0, T = 0, W = null, houses = [], lamps = [], more = [], dirty = 0, sign = '', signT = 0, halo = null, held = false, job = null;

@@ -183,7 +183,7 @@ export function makeSecrets(c) {
   /* ---------- 친구와 나 ---------- */
   let pals = [], train = null, bows = 0, laughs = 0, laughT = 0, bees = null, tipT = 0;
   function friend(a) {
-    a.wait = Math.max(a.wait, 3.4); a.tx = a.x; a.tz = a.z; a.face = 2.4; c.jump(a); sfx.friend(1 + a.kind.length % 7); burst(a.x, 1.5, a.z, 6, 'heart', ['#ff6f91', '#ffb3c6'], 2.4, .16); c.petBtn(a); if (bag.apple) return feed(a); if (V.look.hat === 'crown') return bow();
+    a.wait = Math.max(a.wait, 3.4); a.tx = a.x; a.tz = a.z; a.face = 2.4; if (bag.apple || V.look.hat === 'crown' || !c.trick(a)) c.jump(a); sfx.friend(1 + a.kind.length % 7); burst(a.x, 1.5, a.z, 6, 'heart', ['#ff6f91', '#ffb3c6'], 2.4, .16); c.petBtn(a); if (bag.apple) return feed(a); if (V.look.hat === 'crown') return bow();
     pals = pals.filter(p => T - p.t < 14 && p.a !== a); pals.push({ a, t: T }); if (pals.length >= 3 && !train) { const L = pals.map(p => p.a); pals = []; later(.5, () => { train = { L, t: 22, path: [] }; sfx.choo(); find('train'); }); }
   }
   function feed(a) { const m = drop('apple'); world.add(m); const p = { x: hero.x, y: 1.6, z: hero.z }; sfx.throw(); a.face = 4; act(.5, k => m.position.set(p.x + (a.x + sin(a.a) * .6 - p.x) * k, p.y + (.35 - p.y) * k + sin(k * PI), p.z + (a.z + cos(a.a) * .6 - p.z) * k), () => { [1, 2, 3].forEach(i => later(i * .34, () => { sfx.munch(); m.scale.setScalar(.9 - i * .24); burst(m.position.x, .5, m.position.z, 5, 'drop', ['#f2475a', '#fff0c8'], 1.6, .06); })); later(1.35, () => { away(m); c.jump(a); burst(a.x, 1.5, a.z, 14, 'heart', ['#ff6f91', '#ffb3c6', '#ffd24a'], 3.4, .2); if (!find('apple', a.x, 1.7, a.z)) sfx.cheer(); }); }); }

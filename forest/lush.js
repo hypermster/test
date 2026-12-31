@@ -38,7 +38,7 @@ const SPOT = `
     float turnA=floor(fract(sin(dot(mod(cell,97.),vec2(12.9898,78.233)))*4375.5453)*4.)*1.5708,ca=cos(turnA),sa=sin(turnA);mat2 tm=mat2(ca,sa,-sa,ca);
     vec2 q=cell+tm*blade.xy,uvq=vec2(q.x,-q.y)/uLand+.5;float dE=distance(q,uEye),room=texture2D(uMask,uvq).r*step(.0,.5-max(abs(uvq.x-.5),abs(uvq.y-.5)));/* 겨울: 눈이 쌓인 데는 풀이 묻히고, 군데군데 서리 풀이 올라온다 */ if(uDrift>0.)room*=mix(1.,smoothstep(-.3,.55,sin(q.x*.41+sin(q.y*.31)*1.6)*sin(q.y*.37+.7)+.4*sin(q.x*.93-q.y*.71)),uDrift);
     float gu=gust(q),wave=(gu*gu)*(.55+.45*sin(uTime*3.1+q.x*1.3+luck.y*5.)),big=.5+.5*sin(q.x*.43+sin(q.y*.31)*2.)*sin(q.y*.37+1.);`;
-const PRESS = `for(int i=0;i<${PUSH};i++){vec3 u=uPush[i];if(u.z>0.){vec2 d=q-u.xy;float k=1.-smoothstep(0.,u.z,length(d));lean+=normalize(d+.001)*k*.9;hh*=1.-.55*k;if(u.z>1.5)hh*=smoothstep(u.z*.66,u.z,length(d));}}`;
+const PRESS = `float mow=1.;for(int i=0;i<${PUSH};i++){vec3 u=uPush[i];if(u.z>0.){vec2 d=q-u.xy;float k=1.-smoothstep(0.,u.z,length(d));lean+=normalize(d+.001)*k*.9;hh*=1.-.55*k;if(u.z>1.5)mow*=smoothstep(u.z*.66,u.z,length(d));}}hh*=mow;`;
 const GRAY = flat => `vTone*=mix(vec3(1.),DIM,cloudy(q));float gray=mix(${flat},dot(vTone,vec3(.3,.5,.2)),.4);vTone=mix(mix(vec3(gray),uWither*(.35+gray),.6),vTone,alive)+alive*(1.-alive)*1.5*vec3(1.,.8,.4);`;
 const made = (key, body, defs) => {
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.defines = { G_BLADE: '', ...defs };
@@ -57,7 +57,7 @@ const grassMat = i => { const q = RINGS[i], f = v => v.toFixed(1); return made('
 const GM = RINGS.map((_, i) => grassMat(i));
 const BM = made('b', `
     float alive=lifeAt(q),patchy=sin(q.x*.21+sin(q.y*.17)*1.7)*sin(q.y*.23+.6)+sin(q.x*.47-q.y*.39)*.45,on=step(.82,room)*step(luck.x,(.36+.6*patchy)*(1.-.45*smoothstep(18.,48.,dE)))*(1.-smoothstep(${BLOOM[2].toFixed(1)},${BLOOM[3].toFixed(1)},dE))*alive*(1.+.35*sin(alive*3.1416));
-    float hh=blade.z*uTall*(.8+.56*big);vec2 lean=vec2(.86,.5)*(.05+.32*wave)*uGale;${PRESS}float s=on*(1.+smoothstep(12.,46.,dE)*.5);
+    float hh=blade.z*uTall*(.8+.56*big);vec2 lean=vec2(.86,.5)*(.05+.32*wave)*uGale;${PRESS}float s=on*smoothstep(.3,.7,mow)*(1.+smoothstep(12.,46.,dE)*.5);
     vec3 p0=position*vec3(s,s,s);float tl=.55+.5*luck.y;p0=vec3(p0.x,p0.y*cos(tl)-p0.z*sin(tl),p0.z*cos(tl)+p0.y*sin(tl));
     vec3 transformed=vec3(q.x+p0.x+lean.x*hh,(hh+p0.y)*step(.01,s),q.y+p0.z+lean.y*hh);
     int kd=int(luck.z+.01);bool mid=fract(luck.z)>.3;vTone=mid?(kd==1?vec3(.95,.42,.05):vec3(1.,.66,.06)):uBloom[kd];vTone*=.92+.16*luck.y;${GRAY('dot(vTone,vec3(.3,.5,.2))')}`, {});
