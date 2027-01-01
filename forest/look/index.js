@@ -1,8 +1,8 @@
 // 그림 엔진: 결·노멀·거칠기(matter), 하늘(sky), 마지막 화면(lens), 입자(motes), 물에 비침(mirror)을 묶고, 휴대폰 힘에 맞춰 단계를 고른다.
 import * as THREE from '../vendor/three.module.min.js';
-import { makeGrain } from './grain.js'; import { makeSky, skyMat } from './sky.js'; import { patch, G } from './matter.js'; import { makeLens, GRADES } from './lens.js'; import { makeMotes } from './motes.js'; import { makeMirror } from './mirror.js'; import { STEPS } from '../pace.js';
+import { makeGrain } from './grain.js'; import { makeSky, skyMat } from './sky.js'; import { patch, G } from './matter.js'; import { makeLens, GRADES } from './lens.js'; import { makeMotes } from './motes.js'; import { makeMirror } from './mirror.js'; import { aqua } from './water.js'; import { STEPS } from '../pace.js';
 const KEY = 'forest-gfx', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = o => { try { localStorage.setItem(KEY, JSON.stringify(bad ? { ...o, bad } : o)); } catch { } };
-const grain = makeGrain(), sky = makeSky(), time = { value: 0 }; sky.set('#dff2fb', '#7cc3f2', '#cfe0b0', '#ffeccf', [13, 27, 9]);
+const grain = makeGrain(), sky = makeSky(), time = { value: 0 }; sky.set('#dff2fb', '#7cc3f2', '#cfe0b0', '#ffeccf', [13, 27, 9]); aqua.U.wSky.value = sky.tex;
 // 3 = 모두, 2 = 물에 비침 빼고, 1 = 틈새 그늘·빛줄기·번지는 빛 없이 색 보정만, 0 = 아주 가볍게
 // 그림 칩의 이름으로 힘을 넘겨짚는다: 3 = 아주 빠름, 2 = 빠름, 1 = 보통, 0 = 느림, -1 = 모르는 이름. 넘겨짚어 틀려도 놀면서 저절로 오르내린다 (pace.js)
 export const chipTier = name => {
@@ -33,11 +33,11 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
      다 옅어진 뒤에야 가벼운 그리기로 넘어간다 (세기가 0이면 두 그림이 똑같다). 막 뒤에서 재거나 어른이 고를 때는 바로 바뀐다 */
   const FADE = .8, F = [0, 0, 0, 0, 1]; let gl = 1, lite = 0, shade = 1, soft = 0, back = null; const aim = () => [q > 1 ? 1 : 0, q > 2 ? 1 : 0, lite, q > 0 ? 1 : 0, shade];
   /* 세기를 그림에 옮긴다. 그림자는 다 옅어진 뒤에야 그리기를 멈춘다 (me.mute = 그림자 그리기를 멈추고 다시 하는 일, game.js가 넣어 준다) */
-  const level = () => { G.gA.value.x = F[3]; G.gA.value.y = .5 * gl * F[3]; G.gQ.value.y = F[2]; G.gQ.value.x = F[4] > 0 ? soft : 2; sun.shadow.intensity = F[4]; me.mute?.(!(F[4] > 0)); };
+  const level = () => { G.gA.value.x = F[3]; G.gA.value.y = .5 * gl * F[3]; G.gQ.value.y = F[2]; G.gQ.value.x = F[4] > 0 ? soft : 2; sun.shadow.intensity = F[4]; me.mute?.(!(F[4] > 0)); /* 물의 섬세함(바닥의 자갈, 빛 그물의 얼룩, 작은 고리)도 틈새 그늘과 같은 단계에서 켜고 끈다 */ aqua.fine(F[0]); };
   const snap = () => { const A = aim(); for (let i = 0; i < 5; i++) F[i] = A[i]; back = null; level(); };
   const on = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
   const me = {
-    lens, motes, mirror, sky, grain, G, GRADES, time, dome: skyMat(sky, grain, time), pool: null, unseen: () => [], grade: 'plain', motion: 0, base: 0, sharp: 0,
+    lens, motes, mirror, sky, grain, G, GRADES, time, /* 물: 비침·바닥의 빛·물결 고리 (look/water.js) */ water: aqua, dome: skyMat(sky, grain, time), pool: null, unseen: () => [], grade: 'plain', motion: 0, base: 0, sharp: 0,
     get q() { return q; }, get fix() { return fix; }, get step() { return n; }, get bad() { return !!bad; }, /* 그림 칩의 이름과 넘겨짚은 힘 (?speed 화면에 적는다) */ chip, power: tier, hold: !!had.hold, get still() { return !!still; }, /* 먼 것을 성긴 모양으로 바꾸는 거리의 배율 (느린 휴대폰일수록 작다) */ get lod() { return lod; },
     // 어른이 고른 단계 (null = 저절로)
     pick(v) { if (bad) return; fix = v != null; q = fix ? v : STEPS[n][0]; snap(); save(); }, calm(v) { still = v; save(); },
@@ -56,7 +56,7 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
     cheap(shadow, light) { shade = shadow < 2 ? 1 : 0; if (shade) soft = shadow; lite = light ? 1 : 0; },
     snow(v) { G.gA.value.z = v ? 1 : 0; },
     /* 하늘이 비치는 세기. 해가 막 뜰 때는 물이 하얗게 뜨지 않게 줄인다 */
-    glint(v) { gl = v; level(); if (me.pool) me.pool.k = v; },
+    glint(v) { gl = v; level(); aqua.glint(v); if (me.pool) me.pool.k = v; },
     // 세상의 빛깔이 바뀔 때마다: 물건에 비치는 하늘도 새로 만든다
     light(lo, hi, at = [13, 27, 9], k = 1, band = null) { me.noon(); C.copy(hemi.groundColor); sky.set(lo, hi, C, sun.color, at, k, band); },
     // 밤의 불빛을 모두 끈다 (마을을 떠날 때, 작은 그림을 찍을 때). 돌려준 것을 부르면 다시 켜진다
@@ -64,7 +64,7 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
     // 모험처럼 하늘빛이 저절로 흘러가는 곳에서는 많이 달라졌을 때만 따라간다
     follow(bg) { if (!bg?.isColor || Math.abs(bg.r - sky.lo.r) + Math.abs(bg.g - sky.lo.g) + Math.abs(bg.b - sky.lo.b) < .22) return; const h = C.copy(bg).multiplyScalar(.82).clone(); sky.set(bg.clone(), h, hemi.groundColor.clone(), sun.color.clone(), sun.position.clone().sub(sun.target.position).toArray(), .8); },
     draw(dt, T, who) {
-      time.value = T; if ((t += dt) > 1.2) { t = 0; if (me.free) me.follow(scene.background); }
+      time.value = aqua.clock.value = T; aqua.tick(); if ((t += dt) > 1.2) { t = 0; if (me.free) me.follow(scene.background); }
       motes.p.visible = q > 0 && me.dust; if (motes.p.visible) motes.step(T, me.at.x, me.at.y, me.at.z);
       if (!back) { const d = Math.min(1, dt / FADE), A = aim(); let moved = false; for (let i = 0; i < 5; i++) if (F[i] !== A[i]) { F[i] += Math.max(-d, Math.min(d, A[i] - F[i])); moved = true; } if (moved) level(); }
       const P = me.pool; mirror.draw(cam, F[1] > 0 && F[3] > 0 && P && on(P.o) ? P.o : null, P?.r, P?.y, P?.hide || me.unseen(), P?.k ?? 1, P?.every ?? 1, P?.far, F[1]);

@@ -112,7 +112,7 @@ export function makeDawn(c) {
   }
   function stepWave(dt) {
     const w = wave, U = ringM.material.uniforms; U.uT.value = T; if (!w) { U.uA.value = max(0, U.uA.value - dt * 3); return; } w.t += dt; const k = min(1, w.t / w.T); w.r = w.last ? .6 + (w.R - .6) * k : .6 + (w.R - .6) * (1 - (1 - k) ** 1.8); U.uR.value = w.r; U.uA.value = w.end ? max(0, 1.7 * (1 - w.end / .75)) : min(1, w.t * 8) * (w.last ? 1.2 : 1); wall.scale.set(w.r, w.end ? 1 + w.end * 1.6 : 1, w.r); wall.position.y = .05 + wall.scale.y / 2;
-    if ((w.rip -= dt) < 0 && w.r > 5.5 && w.r < 17) { w.rip = .11; const a = rnd(-.55, .55); c.ripple(X + sin(a) * w.r, Z + cos(a) * w.r); if (random() < .4) burst(X + sin(a) * w.r, .1, Z + cos(a) * w.r, 3, 'drop', ['#cfeeff', '#fff'], 1.8, .08); }
+    if ((w.rip -= dt) < 0 && w.r > 5.5 && w.r < 17) { w.rip = .11; const a = rnd(-.55, .55); c.ripple(X + sin(a) * w.r, Z + cos(a) * w.r, 1.5); }
     for (const q of A) if (!w.hit.has(q) && w.r > q.r) { w.hit.add(q); if (w.last && !q.up) rouse(q, 0, 1); else if (q.up) jump(q.b); else { q.wob = .55; q.gone = w.R - q.r; } }
     if (k >= 1 && !w.end) { w.end = .001; if (!w.last) land(w); } if (w.end) { w.end += dt; if (w.end > .75) { wave = null; if (st === 'ring') after(); } }
   }

@@ -67,7 +67,7 @@ export function makeWeather(c) {
       float t=uT-vA.w;if(t<3.){for(int i=0;i<3;i++){float f=t*1.1-float(i)*.2;if(f>0.)n+=ring(p,vec2(0.),f,.11)*exp(-t*1.5)*1.5;}}
       vec3 v=normalize(cameraPosition-vW),N=normalize(vec3(n.x,1.,n.y)),r=reflect(-v,N);float fr=.34+.66*pow(1.-max(0.,dot(v,N)),2.2),h=smoothstep(-.15,.62,r.y+n.x*.9+n.y*.5);vec3 k=mix(uLo,uHi,h)*.96;k+=uD*(smoothstep(.75,.97,sin(vW.x*1.3+n.x*9.+s)*sin(vW.z*1.7+n.y*9.+1.))*.18+max(0.,n.x+n.y)*.75);float rim=smoothstep(.84,.95,d)*m;gl_FragColor=vec4(mix(k,uD,rim*.28),m*mix(.6,.95,fr)*smoothstep(0.,.2,uW));gl_FragColor=mix(vec4(vec3(.13,.09,.06)*uD,(1.-smoothstep(1.,1.16,d))*.3*uW),gl_FragColor,m);${END}` }))); M.pud.frustumCulled = false; M.pud.renderOrder = 2; M.pud.userData.sky = 1; M.pud.userData.own = 1; M.pud.visible = false;
   }
-  function splash(q, big = 1) { const H = M.pud.geometry.attributes.hit; H.setX(q.i, look.time.value); H.needsUpdate = true; if (big) { c.burst(q.x, .12, q.z, 16, 'drop', ['#dff2ff', '#ffffff', '#a9d8ff'], 4.4, .15); c.burst(q.x, .1, q.z, 5, 'puff', ['#eaf6ff'], 1.6, .16); } }
+  function splash(q, big = 1) { const H = M.pud.geometry.attributes.hit; H.setX(q.i, look.time.value); H.needsUpdate = true; if (big) { c.splash(q.x, .06, q.z, 1.5); c.burst(q.x, .1, q.z, 5, 'puff', ['#eaf6ff'], 1.6, .16); } }
 
   /* ---------- 친구들의 꽃우산 ---------- */
   const TINT = ['#ff9cc0', '#ffd35c', '#8fd4ff', '#b9a2ff', '#ffb27a', '#8fdcae', '#ff8f8f'];

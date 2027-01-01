@@ -94,6 +94,7 @@
 <link rel="modulepreload" href="look/lens.js">
 <link rel="modulepreload" href="look/motes.js">
 <link rel="modulepreload" href="look/mirror.js">
+<link rel="modulepreload" href="look/water.js">
 <link rel="modulepreload" href="neck.js">
 <link rel="modulepreload" href="toys.js">
 <link rel="modulepreload" href="quest/case.js">
@@ -941,7 +942,7 @@ html:not([lang=ko]) .gclap{font-size:23px}
 <script>
 // 켜지는 동안: 오래된 휴대폰에 모자란 기능을 채우고, 얼마나 받았는지 보여 주고, 막히면 끝없이 기다리게 하지 않고 알려 준다.
 // 아주 오래된 브라우저도 읽을 수 있게 이 칸만은 옛 문법으로 쓴다.
-var BOOT = { all: 198, n: 0, done: 0, said: '', note: '', miss: '', at: 0, inch: 0, t: [] };
+var BOOT = { all: 199, n: 0, done: 0, said: '', note: '', miss: '', at: 0, inch: 0, t: [] };
 (function () {
   var $ = function (i) { return document.getElementById(i); }, T = $('fadeT'), B = $('fadeB'), l = (navigator.language || 'en').slice(0, 2).toLowerCase(), HOME = 'https://hypermster.github.io/test/forest/', timers = [];
   if (!Array.prototype.at) Array.prototype.at = String.prototype.at = function (i) { return this[i < 0 ? this.length + i : i]; };
