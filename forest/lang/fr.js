@@ -2213,7 +2213,6 @@ export default {
   "말랑 인형 뽑기": "Pince à doudous",
   "인형 뽑기": "La pince",
   "손가락으로 밀어 집게를 옮기고, 단추로 내려요!": "Glisse pour bouger la pince, puis appuie sur le bouton !",
-  "동그라미가 초록이 되면 딱 맞는 자리! 뽑은 인형은 내 것이 되고, 딱 맞게 잡으면 한 번 더 할 수 있어요.": "Quand le cercle devient vert, c’est pile au bon endroit ! Les doudous attrapés sont à toi, et une prise parfaite donne un essai de plus.",
   "내리기": "Lâcher",
   "와르르 깡통 맞히기": "Chamboule-tout",
   "깡통 맞히기": "Boîtes",
@@ -5308,4 +5307,8 @@ export default {
   "주전자": "Théière",
   "도자기 한 개 굽기": "Cuis une poterie",
   "떡국 한 그릇 끓이기": "Prépare une soupe de fête",
+  "딱 잡았어요!": "Prise parfaite !",
+  "덤으로 하나 더!": "Un de plus en cadeau !",
+  "초록 동그라미일 때 내리면 잘 잡혀요!": "Descends quand le cercle est vert : ça attrape bien !",
+  "동그라미가 초록이 되면 딱 맞는 자리! 뽑은 인형은 내 것이 되고, 세 번 연속으로 뽑거나 왕관 인형을 뽑으면 더 할 수 있어요.": "Quand le cercle devient vert, c’est pile au bon endroit ! Les doudous attrapés sont à toi, et trois d’affilée ou un doudou couronné donnent des essais en plus.",
 };

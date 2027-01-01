@@ -29,6 +29,7 @@ const some = (a, b) => a + Math.random() * (b - a);
 const seq = (t, ns, gap, len, vol, type) => ns.forEach((n, i) => note(n, t + i * gap, len, vol, type));
 let cn = 0, ct = 0;
 export const sfx = {
+  tremble: ms => { if (on && navigator.vibrate && navigator.userActivation?.hasBeenActive !== false) try { navigator.vibrate(ms); } catch (e) { /* 떨림이 없는 기기 */ } },      // 손에 전해지는 짧은 떨림 (소리를 끄면 함께 꺼진다)
   note: p((t, n, len = .3) => { note(n, t, len + .15, .3, 'triangle'); note(n + 12, t, len, .08, 'sine'); }),
   soft: p((t, n, len = .3) => note(n, t, len, .14, 'triangle')),
   pop: p(t => note(76, t, .12, .25, 'sine', out, 7)), throw: p(t => note(84, t, .16, .13, 'triangle', out, 9)), hit: p(t => note(88 + Math.random() * 5 | 0, t, .14, .2, 'sine')), no: p(t => seq(t, [62, 58], .11, .2, .25)),

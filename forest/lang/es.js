@@ -2213,7 +2213,6 @@ export default {
   "말랑 인형 뽑기": "Garra de peluches",
   "인형 뽑기": "Garra",
   "손가락으로 밀어 집게를 옮기고, 단추로 내려요!": "Desliza para mover la garra y toca el botón para bajarla.",
-  "동그라미가 초록이 되면 딱 맞는 자리! 뽑은 인형은 내 것이 되고, 딱 맞게 잡으면 한 번 더 할 수 있어요.": "Si el círculo se pone verde, ¡estás justo encima! Los peluches que atrapes son tuyos, y un agarre perfecto te da otro intento.",
   "내리기": "Bajar",
   "와르르 깡통 맞히기": "Tira las latas",
   "깡통 맞히기": "Latas",
@@ -5308,4 +5307,8 @@ export default {
   "주전자": "Tetera",
   "도자기 한 개 굽기": "Hornea una pieza",
   "떡국 한 그릇 끓이기": "Haz una sopa de año nuevo",
+  "딱 잡았어요!": "¡Agarre perfecto!",
+  "덤으로 하나 더!": "¡Uno de regalo!",
+  "초록 동그라미일 때 내리면 잘 잡혀요!": "¡Bájala cuando el círculo esté verde y agarrará bien!",
+  "동그라미가 초록이 되면 딱 맞는 자리! 뽑은 인형은 내 것이 되고, 세 번 연속으로 뽑거나 왕관 인형을 뽑으면 더 할 수 있어요.": "Si el círculo se pone verde, ¡estás justo encima! Los peluches que atrapes son tuyos, y tres seguidos o un peluche con corona te dan más intentos.",
 };
