@@ -8,6 +8,7 @@ import { rnd, clamp, pick, shuffle, RAIN } from '../adv/kit.js';
 import { timeNow } from './hours.js';
 import { festKit, fitView, prizesOf } from './festkit.js';
 import { standing } from './hand.js';
+import { DREAM } from './dolrule.js';
 const { sin, cos, hypot, atan2, min, max, abs, PI, random } = Math, K0 = .7, PAY = 5, FULL = 40, PINKS = ['#ff8fb0', '#ffd0de', '#ffd24a'];
 const HEAD = { rabbit: 1.75, bear: 1.5, penguin: 1.6, sheep: 1.55, duck: 1.45, hamster: 1.45, cat: 1.5, fox: 1.5, puppy: 1.4, hedgehog: 1.15, seal: 1.35, squirrel: 1.5, deer: 1.7, turtle: 1.15, unicorn: 1.7 };
 /* 낱말 열둘. pic: 그림, word: 낱말(· 은 끊어 말하는 자리), ask: 아기가 묻는 말, yes: 배운 다음에 하는 말
@@ -52,7 +53,7 @@ export function makeOuting(c) {
   /* ---------- 낱말 수첩 ---------- */
   function page(k) {
     const q = D().done[k]; if (!q) return; const w = my(k), n = Object.keys(w).length, out = D().out === k, g = prizesOf('word').find(g => !S.gift[DECOS[g[0]][3]]);
-    c.modal(`<h2>${bodyName(k)}</h2><div class="bnow"><img alt="" src="${c.thumb('a', k, 0, kidLook(q, k.length % 5))}"><div><b>${tr('배운 낱말 {0}/{1}', n, ALLW.length)}</b>${kit.stars(q.n3 || 1)}</div></div><div class="wbook">${ALLW.map(j => w[j] ? `<i>${pic(WORDS[j], w[j])}<span>${plain(wordOf(j, w[j]))}</span></i>` : `<i class="no">${pic(WORDS[j])}<span>?</span></i>`).join('')}</div>${g ? `<p class="sit2">${tr('낱말을 {0}개 더 가르쳐 주면 선물 「{1}」!', max(1, g[1] - wordsOf(S)), tr(DECOS[g[0]][0]))}</p>` : ''}<div class="row"><button class="btn soft" data-k="x">${tr('닫기')}</button><button class="btn soft" data-k="wear">${icon('dress')}${tr('옷')}</button><button class="btn" data-k="${out ? 'home' : 'out'}">${tr(out ? '집에 데려다주기' : '같이 나들이 가기')}</button></div>`, a => { if (a === 'out') join(k); else if (a === 'wear') c.dressKid(k, bodyName(k), () => { if (Q?.k === k) c.dressPet(Q.b.m, k, kidLook(q, k.length % 5)); c.baby().again(); }); else if (a === 'home') part(); });
+    c.modal(`<h2>${bodyName(k)}</h2><div class="bnow"><img alt="" src="${c.thumb('a', k, 0, kidLook(q, k.length % 5))}"><div><b>${tr('배운 낱말 {0}/{1}', n, ALLW.length)}</b>${kit.stars(q.n3 || 1)}</div></div><button class="dban" data-k="dol"><img alt="" src="${c.thumb('d', 'd_dtab')}"><b>${q.dream ? tr('꿈: {0}', tr(DREAM[q.dream][0]).replace(/\u00ad/g, '')) : tr('첫 생일 돌잔치')}</b><span>${tr(q.dream ? '다시 열기' : '열기')}</span></button><div class="wbook">${ALLW.map(j => w[j] ? `<i>${pic(WORDS[j], w[j])}<span>${plain(wordOf(j, w[j]))}</span></i>` : `<i class="no">${pic(WORDS[j])}<span>?</span></i>`).join('')}</div>${g ? `<p class="sit2">${tr('낱말을 {0}개 더 가르쳐 주면 선물 「{1}」!', max(1, g[1] - wordsOf(S)), tr(DECOS[g[0]][0]))}</p>` : ''}<div class="row"><button class="btn soft" data-k="x">${tr('닫기')}</button><button class="btn soft" data-k="wear">${icon('dress')}${tr('옷')}</button><button class="btn" data-k="${out ? 'home' : 'out'}">${tr(out ? '집에 데려다주기' : '같이 나들이 가기')}</button></div>`, a => { if (a === 'out') join(k); else if (a === 'wear') c.dressKid(k, bodyName(k), () => { if (Q?.k === k) c.dressPet(Q.b.m, k, kidLook(q, k.length % 5)); c.baby().again(); }); else if (a === 'home') part(); else if (a === 'dol') c.dol().card(k); });
   }
 
   /* ---------- 처음 보는 것을 알아보기 ---------- */
