@@ -140,25 +140,137 @@ export function pose(b, kind, t, ph, w, up, s, dt) {
   const wag = kind === 'puppy' ? 9 : kind === 'cat' ? 1.6 : 3.5, wa = kind === 'puppy' ? .55 : kind === 'squirrel' ? .07 : .28; set('tail', 0, S(t * wag) * wa, kind === 'squirrel' ? S(t * 1.8) * .05 : 0); set('tail2', kind === 'squirrel' ? S(t * 1.8 + .7) * .05 : 0, S(t * wag - .8) * wa, 0); set('tail3', S(t * 1.8 + 1.4) * .06, 0, 0); set('tuft', S(t * 4) * .15, 0, S(ph) * .2 * w);
 }
 
-/* 주인공: 걷기, 던지기, 만세, 머리카락과 치마와 날개의 출렁임 */
-export function poseHero(m, t, speed, throwT = 0, cheer = 0) {
+/* ── 발 붙박기 ────────────────────────────────────────────────────────────────────────────────
+   발이 땅에 닿아 있는 동안에는 그 발을 땅의 한 자리에 붙박아 둔다. 몸이 나아가면 다리가 그 자리를 딛고 넘어가고
+   (뒤꿈치로 딛고 → 발바닥 → 발끝으로 밀고), 땅에서 뗀 발만 앞으로 옮긴다. 걸음 박자는 실제로 나아간 거리에 맞춘다.
+   그래서 벽에 막혀 못 가면 제자리에서 헛달리지 않고 서고, 돌거나 멈출 때에도 디딘 발은 미끄러지지 않는다.
+   다리는 무릎이 없는 한 덩어리라서, 길이가 남을 때는 다리를 몸속으로 조금 밀어 넣어 맞춘다.
+   LS = 엉덩이 관절에서 발바닥까지, HEEL·TOE = 다리 축에서 뒤꿈치·발끝까지, YG = 모델에서 땅의 높이 (soles가 이만큼 올려 그린다) */
+const LS = .508, HEEL = -.1, TOE = .1, YG = -.138, PI2 = Math.PI * 2, gQ = new THREE.Quaternion(), gP = new THREE.Quaternion(), gE = new THREE.Euler(), gH = new THREE.Vector3(), gN = new THREE.Vector3();
+const sat = v => v < 0 ? 0 : v > 1 ? 1 : v, turnOf = a => a - Math.round(a / PI2) * PI2;
+
+/* 이번 장면에 실제로 얼마나 나아갔는지 보고 걸음 박자(q.ph)를 나아가게 한다. 돌려주는 값 = 지금 걷는 빠르기(칸/초).
+   speed = 걸으려는 빠르기(0이면 걷지 않는다: 탈것에 실려 가는 것으로 본다), real = 조종해서 걷는 중(막히면 선다).
+   real이 아닌데 자리가 그대로면 제자리걸음으로 본다: 땅이 뒤로 흘러가는 셈으로 친다. */
+function tread(m, dt, speed, real, gap) {
+  const q = m.s, g = m.g, p = g.position, px = p.x - (q.gx || 0), pz = p.z - (q.gz || 0), sc = g.scale.y || 1, yb = g.rotation.y;      /* gx·gz: 딛고 선 바닥이 움직일 때 (고래 등) 그 바닥의 자리. 걸음은 바닥을 기준으로 잰다. yb = 몸이 보는 쪽 */
+  const G = q.G || (q.G = { x: px, z: pz, a: yb, ya: yb, sc, ox: 0, oz: 0, v: 0, dx: Math.sin(yb), dz: Math.cos(yb), y: 0, go: 0, rs: 0, nw: 1, f: [0, 1].map(() => ({ on: 1, X: 0, Z: 0, A: yb, u: 1, x: 0, z: 0, a: 0, cx: 0, cz: 0, hx: 0, hz: 0, ps: 0, up: 0, kick: 0, off: 0, l0: 0, aim: -1, dx: 0, dz: 1, ex: 0, ey: 0, ez: 0 })) });
+  if (q.ph == null) q.ph = 0;
+  let mx = px - G.x, mz = pz - G.z; const far = Math.hypot(mx, mz), spin = Math.abs(turnOf(yb - G.ya)), tilt = Math.abs(g.rotation.x) + Math.abs(g.rotation.z) > .05;
+  const rs = G.nw || gap || far > 14 * dt + .05, grow = Math.abs(sc - G.sc) > 1e-4 * sc; G.x = px; G.z = pz; G.ya = yb; G.sc = sc; G.nw = 0; if (rs) mx = mz = 0;
+  const walk = speed > .05 && !tilt; let step = rs ? 0 : far / dt;
+  /* 다리가 향하는 쪽 (ya): 보통은 몸이 보는 쪽 그대로다. 달리다가 몸만 확 돌려서 던질 때 (q.tw)는 다리는 가던 쪽으로 계속 달리고 몸만 그 위에서 돈다.
+     몸이 돌아오면 (또는 0.4초가 지나거나 멈추면) 다리가 다시 몸을 따라간다 */
+  let ya = yb; if (q.tw && walk && !rs && step > 1) { G.lk = 1; G.th = .4; } q.tw = 0;
+  if (G.lk) { if (!walk || rs) G.lk = 0; else { const d = turnOf(yb - G.a); G.th -= dt; if (G.th > 0 && Math.abs(d) > .25 && step > 1) ya = G.a; else { G.th = 0; ya = G.a + d * Math.min(1, dt * 14); if (Math.abs(turnOf(yb - ya)) < .01) { ya = yb; G.lk = 0; } } } }
+  const sn = Math.sin(ya), cs = Math.cos(ya); G.a = ya; G.dl = ya === yb ? 0 : turnOf(ya - yb);
+  if (walk && !real && !rs && step < speed * .02) { mx = sn * speed * dt; mz = cs * speed * dt; G.ox += mx; G.oz += mz; step = speed; }      /* 제자리걸음 */
+  G.ct = !walk && !rs && step > .02 ? (G.ct || 0) + dt : 0;      /* 걷지 않는데 계속 옮겨지고 있는 시간 (열기구 바구니처럼 천천히 실려 갈 때) */
+  G.rs = rs ? 1 : 0; G.gl = rs ? 1 : !walk && (step > .5 || G.ct > .25 || spin > .05 * dt || grow || tilt) ? Math.min(1, dt * 25) : 0;       /* 걷지 않는데 몸이 실려 가거나 돌려지면 발도 몸을 따라간다 */
+  if (rs && !walk) G.v = 0; G.v += ((walk ? Math.min(8, step) : 0) - G.v) * Math.min(1, dt * 14);
+  const d = Math.hypot(mx, mz); if (walk && step > .05 && d > 0) { const k = Math.min(1, dt * 20); G.dx += (mx / d - G.dx) * k; G.dz += (mz / d - G.dz) * k; }
+  const dl = Math.hypot(G.dx, G.dz) || 1; G.mx = (G.dx * cs - G.dz * sn) / dl; G.mz = (G.dx * sn + G.dz * cs) / dl;                /* 나아가는 쪽 (모델 기준) */
+  /* 걸음새: 느리면 종종걸음(두 발이 번갈아 땅에), 빠르면 보폭이 커지고 두 발이 다 뜨는 달리기 */
+  const vm = G.v / sc, fw = .13 + .184 * sat(vm / 3.2), duty = .6 - .31 * sat((vm - .8) / 2.6);
+  /* 한 걸음의 절반 길이: 앞으로는 길게, 뒤로는 조금 짧게, 옆으로는 다리가 닿는 만큼만 (타원). 너무 잦은 걸음이 되면 (1초에 네 걸음 넘게) 그만큼 늘린다 */
+  const ha = Math.max(fw / Math.hypot(G.mz >= 0 ? G.mz : G.mz / .7, G.mx * fw / .085), vm * duty / 8), stride = 2 * ha / duty, mv = walk && step > .25;
+  if (mv && !G.go) {      /* 막 걷기 시작: 앞에 있는 발을 딛고 있는 발로 삼고, 다른 발부터 뗀다 */
+    const [A, B] = G.f, fa = A.on ? A.cx * G.mx + A.cz * G.mz : -9, fb = B.on ? B.cx * G.mx + B.cz * G.mz : -9;
+    if (fa > -9 || fb > -9) { const lead = fa >= fb ? 0 : 1, F = G.f[lead]; q.ph = lead * Math.PI - PI2 * Math.max(-duty / 2, Math.min(duty / 2, (F.cx * G.mx + F.cz * G.mz - F.hx * G.mx - F.hz * G.mz) / stride)); }
+  }
+  G.dp = mv ? d / sc / stride : 0; q.ph += PI2 * G.dp; G.go = mv; G.du = duty; G.st = stride; G.vm = vm; return G.v;
+}
+
+/* 다리 하나를 푼다: 엉덩이에서 발 자리까지. 뒤꿈치나 발끝을 땅에 댄 채로 다리가 넘어가는 각도를 구하고, 남는 길이는 몸속으로 밀어 넣는다.
+   몸통의 지금 자세를 그대로 읽으므로, 다른 동작이 몸통을 기울인 뒤에 다시 불러도 발은 제자리에 남는다. 돌려주는 값 = 다리 길이의 남음(+)·모자람(−) */
+function leg(m, i) {
+  const b = m.b, G = m.s.G, F = G.f[i], L = i ? b.legR : b.legL, body = b.body, p0 = L.userData.p0, cj = G.cj || 0; gP.copy(body.quaternion).invert(); gH.copy(p0).applyQuaternion(body.quaternion).add(body.position);
+  const fx = Math.sin(F.ps), fz = Math.cos(F.ps), dx = gH.x - F.cx, dz = gH.z - F.cz, hz = Math.max(-.37, Math.min(.37, dx * fx + dz * fz)), hx = dx * fz - dz * fx, hy = gH.y - YG - F.up;
+  const rho = Math.atan2(hx, hy), hr = Math.hypot(hx, hy), zp = hz >= 0 ? TOE : HEEL; let tau = Math.asin(Math.max(-1, Math.min(1, hz / LS)));
+  for (let n = 0; n < 3; n++) tau -= (LS * Math.sin(tau) + zp * (1 - Math.cos(tau)) - hz) / (LS * Math.cos(tau) + zp * Math.sin(tau));
+  const e = LS * Math.cos(tau) + zp * Math.sin(tau) - hr, s = Math.max(-.012, Math.min(.1, e)), r = L.rotation;
+  /* 몸만 돌려 던지는 중 (G.dl): 두 다리는 엉덩이째로 가던 쪽을 보고 달린다. 위에서 푼 다리를 통째로 그만큼 돌려서 몸 아래에 붙인다 */
+  let ps = F.ps, ax = fx, az = fz, tx = 0, tz = 0; if (G.dl) { const c = Math.cos(G.dl), d = Math.sin(G.dl); ps += G.dl; ax = Math.sin(ps); az = Math.cos(ps); tx = gH.x * c + gH.z * d - gH.x; tz = gH.z * c - gH.x * d - gH.z; }
+  L.quaternion.copy(gP).multiply(gQ.setFromEuler(gE.set(tau, ps, -rho, 'YZX')));
+  gN.set(Math.sin(rho) * az, Math.cos(rho), -Math.sin(rho) * ax).multiplyScalar(s); gN.x += tx; gN.z += tz; L.position.copy(p0).add(gN.applyQuaternion(gP));
+  if (cj > 1e-4) i ? r.set(r.x - cj * .2, r.y, r.z - cj * .13) : r.set(r.x + cj * .12, r.y, r.z + cj * .13);      /* 만세하며 뛰면 두 다리가 공중에서 살짝 벌어진다 */
+  (i ? b.footR : b.footL).rotation.set(F.kick + cj * .4, 0, 0); F.ex = r.x; F.ey = r.y; F.ez = r.z; return e;      /* ex·ey·ez: soles가 「걸음이 놓은 다리 그대로인지」 알아보게 적어 둔다 */
+}
+
+/* 두 발을 놓는다: 디딘 발은 붙박은 자리에, 뗀 발은 다음에 디딜 자리로 옮기는 길 위에. 몸 높이까지 정해서 그 높이(뛰어오름 lift 포함)를 돌려준다.
+   몸통의 기울기는 이 셈보다 먼저 정해 두어야 한다 (다리가 몸통에 매달려 있다). k = 걸음에 따른 몸 높이를 얼마나 쓸지 (만세하며 뛸 때 0) */
+function plant(m, dt, lift, k) {
+  const b = m.b, q = m.s, G = q.G, sc = G.sc, ya = G.a, sn = Math.sin(ya), cs = Math.cos(ya), gx = G.x + G.ox, gz = G.z + G.oz, body = b.body, y0 = body.userData.p0.y, duty = G.du, stride = G.st, mv = G.go, w = q.w;
+  const toWorld = (F, x, z) => { F.X = gx + sc * (x * cs + z * sn); F.Z = gz + sc * (z * cs - x * sn); };
+  body.position.y = y0 + lift + G.y * k; G.cj = k < 1 ? lift / .28 : 0;
+  /* 발마다: 엉덩이 관절 바로 아래(hx, hz)가 제자리. 디딘 발은 붙박은 자리를 모델 기준으로 옮겨 본다 */
+  for (let i = 0; i < 2; i++) {
+    const F = G.f[i], leg = i ? b.legR : b.legL; gH.copy(leg.userData.p0).applyQuaternion(body.quaternion).add(body.position); F.hx = gH.x; F.hz = gH.z;
+    if (!F.on) continue;
+    if (G.rs) { F.cx = F.hx; F.cz = F.hz; F.ps = 0; }
+    else if (G.gl) { F.cx += (F.hx - F.cx) * G.gl; F.cz += (F.hz - F.cz) * G.gl; F.ps *= 1 - G.gl; }      /* 실려 가는 중: 발은 몸에 매달려 따라가며 제자리로 모인다 */
+    else { const rx = (F.X - gx) / sc, rz = (F.Z - gz) / sc; F.cx = rx * cs - rz * sn; F.cz = rx * sn + rz * cs; F.ps = turnOf(F.A - ya); }
+    if (G.rs || G.gl) { toWorld(F, F.cx, F.cz); F.A = ya + F.ps; }
+    F.up = 0; F.kick = 0; F.off = Math.hypot(F.cx - F.hx, F.cz - F.hz);
+  }
+  let busy = 0;
+  for (let i = 0; i < 2; i++) {
+    const F = G.f[i], O = G.f[1 - i], pr = turnOf(q.ph - i * Math.PI) / PI2, win = Math.abs(pr) <= duty / 2;
+    if (F.on) {
+      const ox = F.cx - F.hx, oz = F.cz - F.hz, fw = ox * Math.sin(F.ps) + oz * Math.cos(F.ps), lat = ox * Math.cos(F.ps) - oz * Math.sin(F.ps);
+      const out = Math.abs(fw) > .35 || Math.abs(lat) > .13 || Math.abs(F.ps) > .6, home = !mv && F.off > .035 && O.on && (F.off > O.off || F.off === O.off && !i);
+      if (!G.rs && (mv && !win || out || home)) { F.on = 0; F.u = 0; F.x = F.cx; F.z = F.cz; F.a = F.ps; F.l0 = 0; F.aim = -1; F.dx = G.mx; F.dz = G.mz; } else { if (F.off > .035) busy = 1; continue; }
+    }
+    /* 뗀 발: 디딜 자리(걷는 중이면 박자에 맞는 앞쪽, 멈추는 중이면 제자리)로 옮긴다 */
+    busy = 1; let tx = F.hx, tz = F.hz, du = dt / .16; const aim = mv ? win ? 2 : 1 : 0;
+    const veer = mv && G.mx * F.dx + G.mz * F.dz < .5;      /* 나아가는 쪽이 확 바뀜 (뒤로 되감기, 갑자기 뒤돌기) */
+    if (F.u > 0 && (veer || aim !== F.aim && !(F.aim === 1 && aim === 2))) { F.x = F.cx; F.z = F.cz; F.a = F.ps; F.u = 0; F.l0 = F.up; } if (veer || !F.u) { F.dx = G.mx; F.dz = G.mz; } F.aim = aim;      /* 디딜 자리가 바뀜: 지금 자리에서 다시 */
+    if (mv) {
+      const at = Math.max(0, -(win ? pr : -duty / 2)) * stride, left = win ? 0 : ((-duty / 2 - pr) % 1 + 1) % 1; tx += G.mx * at; tz += G.mz * at;
+      du = Math.min(left + G.dp > 1e-6 ? (1 - F.u) * G.dp / (left + G.dp) : 1 - F.u, dt / .09);
+    }
+    F.u = Math.min(1, F.u + du); const e = F.u * F.u * (3 - 2 * F.u); F.cx = F.x + (tx - F.x) * e; F.cz = F.z + (tz - F.z) * e; F.ps = F.a * (1 - e);
+    if (F.u >= .985) { F.cx = tx; F.cz = tz; F.u = 1; F.on = 1; F.A = ya; F.ps = 0; F.up = 0; F.kick = 0; toWorld(F, F.cx, F.cz); F.off = Math.hypot(F.cx - F.hx, F.cz - F.hz); }
+    else { const fast = sat(G.vm / 3); F.up = Math.max(Math.pow(Math.sin(Math.PI * F.u), .6) * (mv ? .025 + .045 * fast : .03), F.l0 * (1 - F.u) * (1 - F.u)); F.kick = mv ? Math.sin(Math.PI * Math.pow(F.u, .7)) ** 2 * .5 * fast : 0; }
+  }
+  G.busy = busy;
+  /* 몸 높이: 달릴 때는 디딜 때 낮아지고 떠 있을 때 높아진다. 디딘 발이 땅에 안 닿을 만큼 높으면 그만큼 더 낮춘다 */
+  const run = sat((.5 - duty) / .2), yc = -w * run * (.0285 + .0165 * Math.cos(2 * q.ph)); let low = 0;
+  if (k > .5) { body.position.y = y0 + lift + yc * k; for (let i = 0; i < 2; i++) { const e = leg(m, i); if (G.f[i].on && e + .012 < low) low = e + .012; } }
+  const yt = yc + (k > .5 ? low / k : 0); G.y = G.rs ? yt : Math.min(yt, G.y + (yt - G.y) * Math.min(1, dt * 40));      /* 낮출 때는 바로, 올릴 때는 부드럽게 */ body.position.y = y0 + lift + G.y * k; leg(m, 0); leg(m, 1);
+  return lift + G.y * k;
+}
+
+/* 주인공: 걷기, 던지기, 만세, 머리카락과 치마와 날개의 출렁임. real = 조종해서 걷는 중 (막혀서 못 가면 제자리에서 헛달리지 않고 선다) */
+export function poseHero(m, t, speed, throwT = 0, cheer = 0, real = false) {
   const K = m.m.userData.tick; if (K) { K.n++; K.t = t; K.fast = throwT > 0 ? 2.4 : 1; }      /* 던질 때는 팔이 빨리 올라간다 */
-  const S = Math.sin, b = m.b, q = m.s, dt = Math.min(.1, Math.max(.001, t - (q.t ?? t))); q.t = t; const go = Math.min(8, Math.abs(speed)), ph = q.ph = (q.ph || 0) + dt * (3.5 + 1.8 * go), run = .62 + .035 * go; const joy = q.joy = q.n ? q.joy + ((cheer ? 1 : 0) - q.joy) * Math.min(1, dt * 11) : cheer ? 1 : 0; q.n = 1; q.w += (Math.min(1, speed / 5) - q.w) * Math.min(1, dt * 12); m.m.userData.coat?.move(q.w > .06 || throwT > 0 || cheer); const w = q.w, i = 1 - w, s = S(ph), top = Math.abs(S(t * 6)), hop = top * .28 * joy + Math.abs(s) * .06 * w * (1 - joy), set = (n, x, y, z) => b[n].rotation.set(x, y, z);
+  const S = Math.sin, b = m.b, q = m.s, gap = t - (q.t ?? t), dt = Math.min(.1, Math.max(.001, gap)); q.t = t; const go = tread(m, dt, Math.max(0, speed), real, gap > .25 || gap < 0), ph = q.ph; const joy = q.joy = q.n ? q.joy + ((cheer ? 1 : 0) - q.joy) * Math.min(1, dt * 11) : cheer ? 1 : 0; q.n = 1; q.w += (Math.min(1, go / 5) - q.w) * Math.min(1, dt * 12); m.m.userData.coat?.move(q.w > .06 || throwT > 0 || cheer || q.G.busy); const w = q.w, i = 1 - w, s = S(ph), top = Math.abs(S(t * 6)), set = (n, x, y, z) => b[n].rotation.set(x, y, z);
+  /* 몸통 기울기를 먼저 정하고(던질 때 숙이는 것까지), 그 몸통에 맞춰 두 발을 땅에 놓는다 */
+  const tk = throwT > 0 ? 1 - Math.min(1, throwT) : -1; set('body', w * .07 + (tk < 0 ? 0 : .12 * sm(.22, .62, tk) * (1 - sm(.55, 1, tk))), 0, S(ph) * .035 * w + S(t * 1.6) * .008 * i); const hop = plant(m, dt, top * .28 * joy, 1 - joy);
   const v = (hop - q.y) / dt; q.y = hop; q.v += (Math.max(-2, Math.min(2, v)) - q.v) * Math.min(1, dt * 9); const lift = q.v * -.16; blink(b, q, dt);
-  b.body.position.y = b.body.userData.p0.y + hop; set('body', w * .07, 0, S(ph) * .035 * w + S(t * 1.6) * .008 * i); set('chest', 0, s * .09 * w, 0); b.chest.scale.set(1, 1, 1); b.chest.position.y = b.chest.userData.p0.y + S(t * 2.2) * .0035;
+  set('chest', 0, s * .09 * w, 0); b.chest.scale.set(1, 1, 1); b.chest.position.y = b.chest.userData.p0.y + S(t * 2.2) * .0035;
   set('head', -w * .04 + S(t * 1.7) * .02 * i, S(t * .5) * S(t * .23) * .22 * i - s * .06 * w, S(t * (w > .3 ? 5.5 : 1.3)) * .035);
-  set('legL', s * run * w, 0, 0); set('legR', -s * run * w, 0, 0); set('footL', Math.max(0, S(ph - .9)) * .6 * w, 0, 0); set('footR', Math.max(0, -S(ph - .9)) * .6 * w, 0, 0); const air = Math.cos(ph) * .07 * w; b.legL.position.y = b.legL.userData.p0.y + Math.max(0, -air); b.legR.position.y = b.legR.userData.p0.y + Math.max(0, air);
   const sw = S(t * 2) * .035 * i; set('armL', -s * .75 * w, 0, sw + w * .08); set('armR', s * .75 * w, 0, -sw - w * .08); set('foreL', -.35 * w, 0, 0); set('foreR', -.35 * w, 0, 0);
   /* 던지기: 뒤로 젖혔던 팔이 앞으로 뻗고 아래로 따라 내려온다. 가슴은 팔보다 먼저 돌고, 반대쪽 팔이 균형을 잡는다 */
-  if (throwT > 0) { const k = 1 - Math.min(1, throwT), a = sm(.22, .62, k), c = sm(.55, 1, k); set('armL', -2.75 + a * 1.35 + c * .75, 0, .1); set('foreL', -.95 * (1 - a) - .1, 0, 0); set('armR', .45 * (1 - c), 0, -.35 * (1 - c)); b.chest.rotation.y = -.3 * sm(0, .15, k) + a * .62 - c * .32; b.body.rotation.x += .12 * a * (1 - c); }
+  if (throwT > 0) { const k = 1 - Math.min(1, throwT), a = sm(.22, .62, k), c = sm(.55, 1, k); set('armL', -2.75 + a * 1.35 + c * .75, 0, .1); set('foreL', -.95 * (1 - a) - .1, 0, 0); set('armR', .45 * (1 - c), 0, -.35 * (1 - c)); b.chest.rotation.y = -.3 * sm(0, .15, k) + a * .62 - c * .32; }
   /* 만세: 뛰어오를 때 팔이 쭉 올라가고 내려오며 조금 풀린다. 가슴을 펴고 고개를 들고, 두 다리는 공중에서 살짝 벌어진다 */
-  if (joy > .001) { if (cheer) { set('armL', 0, 0, 1.42 + top * .4 + S(t * 6.7) * .05); set('armR', 0, 0, -1.42 - top * .4 + S(t * 6.7 + 1) * .05); set('foreL', 0, 0, .1 + S(t * 12 + .5) * .1); set('foreR', 0, 0, -.1 - S(t * 12) * .1); } b.chest.rotation.x -= .07 * joy; b.head.rotation.x -= (.05 + top * .07) * joy; b.legL.rotation.x += top * .12 * joy; b.legR.rotation.x -= top * .2 * joy; b.legL.rotation.z += top * .13 * joy; b.legR.rotation.z -= top * .13 * joy; b.footL.rotation.x += top * .4 * joy; b.footR.rotation.x += top * .4 * joy; }
+  if (joy > .001) { if (cheer) { set('armL', 0, 0, 1.42 + top * .4 + S(t * 6.7) * .05); set('armR', 0, 0, -1.42 - top * .4 + S(t * 6.7 + 1) * .05); set('foreL', 0, 0, .1 + S(t * 12 + .5) * .1); set('foreR', 0, 0, -.1 - S(t * 12) * .1); } b.chest.rotation.x -= .07 * joy; b.head.rotation.x -= (.05 + top * .07) * joy; }
   const h = S(ph + .9) * .1 * w, id = S(t * 2.1) * .025; set('hairL', w * .22, 0, id + h + lift); set('hairR', w * .22, 0, -id + h - lift); set('hairB', w * .3 + lift * .6 + id, 0, h * 1.2); set('hat', S(ph * 2) * .012 * w, 0, 0);
   set('skirt', w * .05 + id * .3, s * .05 * w, S(ph + .5) * .035 * w); set('cape', .04 + w * (.42 + S(t * 13) * .08) + Math.max(0, -lift) + id, 0, h * .5); const f = S(t * (w > .3 || cheer ? 14 : 5)) * (w > .3 || cheer ? .35 : .16); set('wingL', 0, .22 + f, 0); set('wingR', 0, -.22 - f, 0);
 }
 
-/* 서 있으면 발바닥이 땅에 닿게 올린다. 앉거나 눕거나 탈 때는 엉덩이 높이로 맞춰 두었으니 그대로 둔다 */
-export function soles(m) { const b = m.b, sit = Math.max(Math.min(1, Math.max(0, Math.min(-b.legL.rotation.x, -b.legR.rotation.x) / .85)), Math.min(1, Math.abs(m.g.rotation.x) / .5)); m.g.position.y += .138 * m.g.scale.y * (1 - sit); }
+/* 서 있으면 발바닥이 땅에 닿게 올린다. 앉거나 눕거나 탈 때는 엉덩이 높이로 맞춰 두었으니 그대로 둔다. 자세를 다 잡은 뒤(다른 동작이 손댄 뒤)에 부른다.
+   걸음이 놓은 그대로인 다리(own)는 마지막 몸통 자세에 맞춰 다시 풀어서, 몸을 흔들거나 기울여도 디딘 발이 제자리에 남게 한다.
+   다른 동작이 가져간 다리는 걸음이 밀어 넣은 길이와 비틀림을 지워서, 그 동작이 정한 각도 그대로 보이게 한다.
+   두 다리가 다 걸음 그대로면 서 있는 것이다: 함께 앞으로 나와 있어도 앉은 것으로 보지 않는다 */
+export function soles(m) {
+  const b = m.b, G = m.s.G; let own = G ? 1 : 0;
+  if (G) { let low = 0;
+    for (let i = 0; i < 2; i++) { const F = G.f[i], L = i ? b.legR : b.legL, r = L.rotation; if (r.x === F.ex) { const e = leg(m, i); if (F.on && e + .012 < low) low = e + .012; } else { own = 0; L.position.copy(L.userData.p0); if (r.y === F.ey && r.z === F.ez && (r.y || r.z)) r.set(r.x, 0, 0); } }
+    if (own && low < 0 && !G.cj) { b.body.position.y += low; leg(m, 0); leg(m, 1); }      /* 몸이 기울어 디딘 발이 땅에 안 닿으면 몸을 그만큼 낮춘다 (뛰어오른 때는 빼고) */
+  }
+  const sit = Math.max(own ? 0 : Math.min(1, Math.max(0, Math.min(-b.legL.rotation.x, -b.legR.rotation.x) / .85)), Math.min(1, Math.abs(m.g.rotation.x) / .5)); m.g.position.y += -YG * m.g.scale.y * (1 - sit);
+}
 
 /* 주인공이 입을 그림 고르기: 그려 준 그림과 똑같이 입었으면 그 그림을 통째로, 섞어 입었으면 그림마다 필요한 조각만 가져온다 */
 export const PIC = { bag: 'h_bag', cape: 'h_cape', bee: 'h_bee', butterfly: 'h_butterfly', long: 'h_long', pony: 'h_pony', bob: 'h_bob', bun: 'h_bun', curl: 'h_curl', ribbon: 'h_ribbon', straw: 'h_straw', beret: 'h_beret', bunny: 'h_bunny', wreath: 'h_wreath', wizard: 'h_wizard', crown: 'h_crown', fairy: 'h_fairy', gown: 'h_gown', overall: 'h_overall', hanbok: 'h_hanbok', rain: 'h_rain' };

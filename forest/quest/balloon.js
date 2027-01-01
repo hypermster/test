@@ -172,6 +172,7 @@ export default function start(c) {
     },
     // 날 때는 위에서 내려다보고, 끝나면 눈높이로 내려와 되살아난 마을을 보여 준다
     view(l, e, tall, asp) { const u = zoom * zoom * (3 - 2 * zoom), D = ((tall ? clamp(17.4 / asp, 30, 46) : 31) + B.y * .75) * (1 - u) + (tall ? clamp(17 / asp, 30, 48) : 30) * u, a = (tall ? .86 : .74) * (1 - u) + (tall ? .4 : .3) * u, x = (B.x + B.lx * .75) * (1 - u) + B.x * (E ? 1 : .5) * u, z = (B.z + B.lz * .55) * (1 - u) + (E ? B.z - .6 : B.z * .5 - 2) * u, y = (B.y * (tall ? .5 : .72) + (tall ? 1.6 : 2.2)) * (1 - u) + (B.y * .5 + 3) * u; l.set(x, y, z); e.set(x, y + Math.sin(a) * D, z + Math.cos(a) * D); },
+    ground: B,      /* 주인공이 딛고 선 바닥 (바구니)의 자리: 걸음은 이 바닥을 기준으로 잰다 */
     pose(m) { m.g.scale.setScalar(.92); m.g.rotation.set(0, Math.sin(performance.now() / 1900) * .3, 0); if (h.cheer > 0) return; if (h.throwT > 0) { m.b.armR.rotation.set(-1.9 + h.throwT * 1.2, 0, -.2); return; } m.b.armL.rotation.set(-.75, 0, .5); m.b.armR.rotation.set(-.75, 0, -.5); },
     // 손가락 하나로: 위아래로 끌면 높이가 바뀌고, 톡 누르면 편지를 떨어뜨린다
     down(x, y, id) { if (hold || done) return; hold = { id, y, y0: wy ?? layer(want), t: performance.now(), far: 0 }; },
