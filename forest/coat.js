@@ -8,31 +8,79 @@ import { SHY } from './size.js';
 import { G, FIELD } from './look/matter.js';
 
 /* ---------- 그림 불러오기 ---------- */
-const TEX = {}, BLANK = document.createElement('canvas'); BLANK.width = BLANK.height = 1;     // 그림이 오기 전에는 투명하게 두어 받침 몸만 보인다
-export function tex(i) {
-  if (TEX[i]) { if (TEX[i].userData.bad || TEX[i].userData.f !== file(i)) pull(TEX[i], i); return TEX[i]; } const t = TEX[i] = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.image = BLANK; t.needsUpdate = true;
+const TEX = {}, fresh = [], BLANK = document.createElement('canvas'); BLANK.width = BLANK.height = 1; let studio = false;     // 그림이 오기 전에는 투명하게 두어 받침 몸만 보인다
+/* idle = 뒤에서 미리 받아만 둔다. 파일만 쥐고 있다가 정말 쓰려고 부를 때 풀어서 그림 칩에 올린다 (모든 그림을 다 올려 두면 그림 칩 메모리를 200MB 넘게 쓴다) */
+export function tex(i, idle) {
+  let t = TEX[i]; if (t) { const u = t.userData; if (!idle && u.idle) wake(t); if (u.bad || u.f !== file(i)) pull(t, i); return t; }
+  t = TEX[i] = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.image = BLANK; t.needsUpdate = true; t.userData.fine = FINE.has(i); t.userData.idle = !!idle && AHEAD;
   pull(t, i); return t;
 }
 /* 한 몸으로 도는 동물의 그림은 이름 앞에 b_ (판이 바뀔 때 휴대폰에 남아 있던 예전 그림과 섞이지 않게). 모양이 오기 전에도 이름을 알 수 있어서, 모양과 그림을 한꺼번에 받는다 */
 const file = i => (ONE.has(i) || COATS[i]?.n?.length ? 'b_' : '') + i;
-function pull(t, i) { const f = t.userData.f = file(i); t.userData.bad = t.userData.ok = false; waits.push(t.userData.wait = new Promise(ok => { const im = new Image(); im.onload = () => { t.dispose(); t.image = im; t.userData.ok = true; t.needsUpdate = true; ok(); }; im.onerror = () => { t.userData.bad = true; ok(); }; im.src = `skins/${f}.webp`; })); }
+/* 그림은 뒤에서 미리 풀어 둔 것(ImageBitmap)으로 올린다. 그림 태그를 그대로 올리면 올리는 그 순간에 풀어야 해서, 큰 그림 하나에 화면이 0.1~0.4초씩 멈춘다. 풀어 둔 그림은 메모리를 많이 쓰므로 올리자마자 버리고, 그림 칩이 나중에 다시 달라고 할 때(그림 칩이 쉬었다 깨어날 때)를 위해 그림 태그를 남겨 둔다. 사파리 16까지와 파이어폭스 97까지는 풀어 둔 그림을 제대로 다루지 못해서 예전처럼 한다 */
+const UA = navigator.userAgent, AHEAD = (() => { if (typeof createImageBitmap !== 'function' || typeof fetch !== 'function') return false; const ff = UA.match(/Firefox\/(\d+)/); if (ff) return +ff[1] >= 98; if (!/AppleWebKit/.test(UA) || /Chrome|Chromium|Android|Edg\//.test(UA)) return true; return +(UA.match(/Version\/(\d+)/) || UA.match(/ OS (\d+)_/) || [0, 0])[1] >= 17; })();
+/* 풀기가 끝내 안 돌아오는 브라우저에 대비해 기다림에 끝을 둔다. 벽시계가 아니라 이쪽이 한가했던 횟수로 센다: 마을을 짓느라 몇 초씩 막혀 있던 시간까지 세면 멀쩡히 풀린 그림을 놓치고 느린 길로 간다 */
+const patient = (p, n = 24) => new Promise((ok, no) => { let live = true; const tick = () => { if (!live) return; if (--n < 0) { live = false; no(Error('late')); } else setTimeout(tick, 250); }; p.then(v => { if (live) { live = false; ok(v); } else v.close(); }, e => { if (live) { live = false; no(e); } }); tick(); });
+const plainPic = (url, deep) => new Promise((ok, no) => { const im = new Image(); im.onload = () => (deep && im.decode ? im.decode() : Promise.resolve()).then(() => ok({ im }), no); im.onerror = no; im.src = url; });
+const blobOf = url => fetch(url).then(r => r.ok ? r.blob() : Promise.reject(Error(url)));
+/* 받은 파일을 풀어 둔 그림(bm)과 그림 태그(im)로 */
+function openPic(b, url) {
+  const bm = patient(createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })), im = new Promise((ok, no) => { const im = new Image(), u = URL.createObjectURL(b); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => { URL.revokeObjectURL(u); im.onerror = no; im.src = url; /* blob 주소가 막힌 곳에서는 보통 주소로 */ }; im.src = u; });
+  return Promise.all([bm, im]).then(([bm, im]) => ({ im, bm }), e => { bm.then(x => x.close(), () => { }); throw e; });
+}
+const grabPic = (url, deep) => AHEAD ? blobOf(url).then(b => openPic(b, url)).catch(() => plainPic(url, deep)) : plainPic(url, deep);
+/* 작은 사진을 찍는 자리(다른 그림 칩)에서 그리는 동안 켜 둔다 */
+export const inStudio = v => { studio = !!v; };
+/* 받은 그림을 그림판에 끼운다. 풀어 둔 그림이 있으면 그것으로 올리고, 올린 바로 뒤에 그림 태그로 바꿔 둔다. 작은 사진 찍는 자리가 먼저 올렸을 때는 풀어 둔 그림을 큰 화면 몫으로 남겨 둔다 */
+function lay(t, q) { const u = t.userData; u.bm?.close(); u.bm = q.bm || null; t.image = q.bm || q.im; t.needsUpdate = true; t.onUpdate = q.bm ? () => { if (studio) return; t.onUpdate = null; u.bm = null; t.image = q.im; q.bm.close(); } : null; if (q.bm) fresh.push(t); }
+const settle = (t, f) => [q => { const u = t.userData; if (u.f !== f) return q.bm?.close(); /* 그새 다른 그림을 불렀다 */ t.dispose(); lay(t, q); u.ok = true; }, () => { if (t.userData.f === f) t.userData.bad = true; }];
+function pull(t, i) {
+  const u = t.userData, f = u.f = file(i), url = `skins/${f}.webp`, [fin, bad] = settle(t, f); u.bad = u.ok = false; u.blob = null;
+  waits.push(u.wait = u.idle ? blobOf(url).then(b => { if (u.f !== f) return null; if (u.idle) { u.blob = b; return null; } return openPic(b, url).then(fin); }).catch(() => u.f === f ? plainPic(url).then(fin) : null).catch(bad) : grabPic(url).then(fin, bad));
+}
+/* 미리 받아만 둔 그림을 정말 쓰게 됐다: 풀어서 끼운다 (아직 받는 중이면 받은 뒤에 pull이 이어서 푼다) */
+function wake(t) { const u = t.userData, f = u.f, b = u.blob, url = `skins/${f}.webp`, [fin, bad] = settle(t, f); u.idle = false; if (!b) return; u.blob = null; waits.push(u.wait = openPic(b, url).catch(() => plainPic(url)).then(fin, bad)); }
 export async function ready() { for (let n = -1; n !== waits.length;) { n = waits.length; await Promise.all(waits); await new Promise(k => setTimeout(k)); } }      // 받아 온 옷이 새 그림을 부르면 그것까지
 
 /* ---------- 두 배 또렷한 그림 ----------
-   처음에는 작은 그림으로 바로 뜨고, 화면에 보이는 것만 가만히 있을 때 하나씩 큰 그림(skins/2x)으로 바꿔 끼운다. 오래 안 보인 것은 치워서 메모리를 아낀다 */
+   처음에는 작은 그림으로 바로 뜨고, 화면에 크게 보여서 작은 그림으로는 흐려질 것만 큰 그림(skins/2x)으로 바꿔 끼운다. 올리는 순간에는 화면이 잠깐 멈추므로 막 뒤에서나 가만히 있을 때 하나씩 올린다. 오래 안 보인 것은 치워서 메모리를 아낀다 */
 const FINE = new Set(('face t_hero rabbit puppy cat bear fox duck hamster squirrel sheep penguin deer hedgehog seal turtle unicorn tree cloud_good cloud_bad' + ' bag bee beret bob bun bunny butterfly cape crown curl fairy gown hanbok long overall pony rain ribbon straw wizard wreath'.replaceAll(' ', ' t_h_')).split(' '));
-let big = null, clock = 0, coming = null, last = 0;
+let big = null, clock = 0, coming = null, last = 0, cap = 100e6;
 const bytes = t => t.image.width * t.image.height * 5.4, drop = u => { u.hi.dispose(); u.hi = null; };
+/* 받아 온 큰 그림을 그림 칩에 올려 끼운다 */
+function putBig(r, t, p) { const h = t.clone(); h.source = new THREE.Source(p.bm || p.im); h.userData = { low: t }; h.needsUpdate = true; h.onUpdate = p.bm ? () => { h.onUpdate = null; h.image = p.im; p.bm.close(); } : null; r.initTexture(h); t.userData.hi = h; t.userData.seen = clock; }
 export function sharpen(r, on, calm, now, room = 100e6) {
-  big = on ? r : null; clock = now; if (!on || now - last < 350) return;
-  if (coming?.im) { if (!calm) return; const { t, im } = coming, u = t.userData, h = t.clone(); coming = null; last = now; h.source = new THREE.Source(im); h.userData = { low: t }; h.needsUpdate = true; r.initTexture(h); u.hi = h; return; }
+  for (let t; (t = fresh.shift());) if (t.userData.bm) { r.initTexture(t); break; } /* 새로 받은 그림은 한 장면에 하나씩 올려서 풀어 둔 그림을 오래 붙들지 않는다 */
+  big = on ? r : null; clock = now; cap = room; if (!on || now - last < 350) return;
+  if (coming?.p) { if (!calm) return; const { t, p } = coming; coming = null; last = now; if (t.userData.hi) p.bm?.close(); else putBig(r, t, p); return; }
   if (coming) return; const L = Object.entries(TEX).filter(([i]) => FINE.has(i)).map(([i, t]) => [i, t, t.userData]), held = L.filter(q => q[2].hi).sort((a, b) => a[2].seen - b[2].seen); let sum = held.reduce((n, q) => n + bytes(q[2].hi), 0);
   while (sum > room && held.length && now - held[0][2].seen > 8000) { const u = held.shift()[2]; sum -= bytes(u.hi); drop(u); }
-  const q = sum < room && L.filter(q => q[2].ok && !q[2].hi && !q[2].none && now - q[2].seen < 700).sort((a, b) => /^t_/.test(b[0]) - /^t_/.test(a[0]))[0]; if (!q) return;
-  const c = coming = { t: q[1] }, im = new Image(), no = () => { q[2].none = 1; if (coming === c) coming = null; }; im.onload = () => (im.decode ? im.decode() : Promise.resolve()).then(() => { c.im = im; }, no); im.onerror = no; im.src = `skins/2x/${file(q[0])}.webp`;
+  const q = sum < room && L.filter(q => q[2].ok && !q[2].hi && !q[2].none && !q[2].busy && now - q[2].want < 700).sort((a, b) => /^t_/.test(b[0]) - /^t_/.test(a[0]))[0]; if (!q) return;
+  const c = coming = { t: q[1] }; grabPic(`skins/2x/${file(q[0])}.webp`, 1).then(p => { if (coming === c) c.p = p; else p.bm?.close(); }, () => { q[2].none = 1; if (coming === c) coming = null; });
+}
+/* 막 뒤에서: 이 장면에서 크게 보일 캐릭터의 큰 그림을 미리 받아 올린다 (놀다가 올리면 그 순간 멈칫한다).
+   bigAim = 크게 보일 그림을 골라 받기 시작한다 (이곳을 다 차리고 카메라가 제자리에 온 뒤에 부른다).
+   bigLand = 다 올라갔거나 most 밀리초가 지나면 끝난다. 그 뒤에 온 그림은 가만히 있을 때 올린다 */
+let batch = null;
+export function bigAim(r, scene, cam) {
+  if (!big) return; const B = batch ??= { jobs: [], open: true }, L = new Set(); let sum = Object.values(TEX).reduce((n, t) => n + (t.userData.hi ? bytes(t.userData.hi) : t.userData.busy ? 4 * bytes(t) : 0), 0);
+  scene.traverseVisible(o => { const t = o.isMesh && o.material.map, low = t && (t.userData.low || t), u = low && low.userData; if (u && u.fine && u.ok && !u.hi && !u.none && !u.busy && !L.has(low) && looms(r, o, cam, low)) L.add(low); });
+  for (const t of L) { const u = t.userData; if (sum >= cap || coming?.t === t) continue; sum += 4 * bytes(t); u.busy = true; B.jobs.push(grabPic(`skins/2x/${u.f}.webp`, 1).then(p => { u.busy = false; if (u.hi) p.bm?.close(); else if (B.open) putBig(r, t, p); else if (!coming) coming = { t, p }; else p.bm?.close(); }, () => { u.busy = false; u.none = 1; })); }
+}
+export function bigLand(most = 600) { const B = batch, shut = () => { B.open = false; }; batch = null; if (!B) return null; if (!B.jobs.length || most <= 0) return shut(), null; return Promise.race([Promise.all(B.jobs), new Promise(k => setTimeout(k, most))]).then(shut); }
+function grain(g) {
+  const P = g.attributes.position, T = g.attributes.ta || g.attributes.uv2_ || g.attributes.uv, I = g.index; if (!P || !T || !I) return 0; const p = P.array, t = T.array, n = T.itemSize, ix = I.array, L = [], hop = 3 * Math.max(1, Math.floor(ix.length / 4500));
+  for (let i = 0; i + 2 < ix.length; i += hop) { const a = ix[i], b = ix[i + 1], c = ix[i + 2], ax = p[b * 3] - p[a * 3], ay = p[b * 3 + 1] - p[a * 3 + 1], az = p[b * 3 + 2] - p[a * 3 + 2], bx = p[c * 3] - p[a * 3], by = p[c * 3 + 1] - p[a * 3 + 1], bz = p[c * 3 + 2] - p[a * 3 + 2], w = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx), u = Math.abs((t[b * n] - t[a * n]) * (t[c * n + 1] - t[a * n + 1]) - (t[c * n] - t[a * n]) * (t[b * n + 1] - t[a * n + 1])); if (w > 1e-9 && u > 1e-12) L.push(u / w); }
+  return L.length ? Math.sqrt(L.sort((a, b) => a - b)[Math.floor(L.length * .8)]) : 0;
+}
+/* 화면에 그려지는 크기가 작은 그림의 점 하나보다 커지려 하는가 (그러면 작은 그림이 늘어나 흐려진다) */
+function looms(r, o, cam, low) {
+  const g = o.geometry, im = low.image, k = g.userData.grain ??= grain(g); if (!k || !im || !im.width) return false;
+  const e = o.matrixWorld.elements, c = cam.matrixWorld.elements, s = Math.hypot(e[0], e[1], e[2]), rt = r.getRenderTarget(), d = cam.isOrthographicCamera ? 1 : Math.max(.3, Math.hypot(e[12] - c[12], e[13] + .5 * s - c[13], e[14] - c[14]) - .4 * s);
+  return .5 * (rt ? rt.height : r.domElement.height) * cam.projectionMatrix.elements[5] / d * s > k * Math.sqrt(im.width * im.height) * .85;
 }
 /* 그리기 바로 앞에서 큰 그림이 있으면 그것을 쓴다 (작은 그림을 찍는 다른 화면은 그대로) */
-const crisp = (r, M) => { const t = M.map; if (!t) return; const low = t.userData.low || t, u = low.userData; if (r === big) u.seen = clock; const w = r === big && u.hi || low; if (w !== t) M.map = w; };
+const crisp = (r, M, o, cam) => { const t = M.map; if (!t) return; const low = t.userData.low || t, u = low.userData; if (r === big) { u.seen = clock; if (!u.hi && !u.none && u.want !== clock && looms(r, o, cam, low)) u.want = clock; } const w = r === big && u.hi || low; if (w !== t) M.map = w; };
 
 /* ---------- 껍질 모양 풀기 ---------- */
 const cache = {}, swap = n => n.endsWith('L') ? n.slice(0, -1) + 'R' : n.endsWith('R') ? n.slice(0, -1) + 'L' : n;
@@ -184,7 +232,7 @@ export function wear(m, keys, o = {}) {
     const c = Math.cos(a); for (const q of L) if (q.bias) { q.own.value = -(LIFT + (c < 0 ? -c * q.bias[0] : c * q.bias[1])) * Z * fit.lift; q.own2.value = q.own.value + PAST; }       // 등에 멘 것은 뒤에서 볼 때, 모자는 늘 머리보다 앞에 보이게
     const n = st.old >= 0 ? st.v : near(V0, a, st.v, U.uMove.value); if (n !== st.v) { st.next = n; st.old = st.v; st.f = 0; for (const q of L) { put(q, 'b', st.v); q.b.visible = true; put(q, 'a', n); } }
   };
-  const all = [m, ...L.flatMap(q => [q.a, q.b])]; for (const s of all) { const f = s === m ? m.onBeforeRender : null; s.onBeforeRender = (r, sc, cam, ...z) => { shy(z[1]); crisp(r, z[1]); aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
+  const all = [m, ...L.flatMap(q => [q.a, q.b])]; for (const s of all) { const f = s === m ? m.onBeforeRender : null; s.onBeforeRender = (r, sc, cam, ...z) => { shy(z[1]); crisp(r, z[1], s, cam); aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
   m.userData.coat = {
     all, z: Z, fit, aim, tint: c => tint.value.set(c), move: v => U.uMove.value = v ? 1 : 0, dispose: () => mats.forEach(q => q.dispose()),
     snap(cam) { cam.updateMatrixWorld(); m.updateWorldMatrix(true, false); eye(cam); st.v = st.next = near(V0, Math.atan2(p.x, p.z), -1); st.old = -1; st.f = 1; U.uFade.value = 1; for (const q of L) { put(q, 'a', st.v); q.b.visible = false; } aim(cam); },
@@ -232,7 +280,7 @@ function beast(m, k) {
     U.uMix.value = t; U.uTone.value = step((t - .2) / .6); U.uOk.value = map.userData.ok ? 1 : 0; U.uTilt.value = Math.max(0, el - A.e * (1 - t) - B.e * t) * fit.lift; U.uBack.value = -fit.back;
   };
   pick(0);
-  for (const q of [m, s]) { const f = q === m ? m.onBeforeRender : null; q.onBeforeRender = (r, sc, cam, ...z) => { crisp(r, z[1]); aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
+  for (const q of [m, s]) { const f = q === m ? m.onBeforeRender : null; q.onBeforeRender = (r, sc, cam, ...z) => { crisp(r, z[1], q, cam); aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
   m.userData.coat = { all: [m, s], skin: s, U, view: () => st.i, z: Z, fit, aim, tint: c => tint.value.set(c), ghost(c, v = .9) { const q = new THREE.Color(c); ghost.value.set(q.r, q.g, q.b, v); }, move() { }, dispose: () => { m.userData.coat.shed?.(); M.dispose(); m.material.dispose(); if (!st.off) free.push(g); st.off = 1; }, snap(cam) { cam.updateMatrixWorld(); m.updateWorldMatrix(true, false); aim(cam); }, spin: true };
   return m;
 }
@@ -252,7 +300,7 @@ function spin(m, keys, o) {
       q.U.uMix.value = t; q.U.uFar.value = Math.sin(a); q.U.uTilt.value = Math.max(0, el - A.e * (1 - t) - B.e * t) * fit.lift; q.U.uBack.value = q.bias ? -(LIFT + q.bias[2] + (c < 0 ? -c * q.bias[0] : c * q.bias[1])) * Z * fit.lift : -fit.back; q.i = n; q.s.geometry = q.c.G[n]; if (face && q === L[lead] && A.ear && !keys[lead].startsWith('hero')) lug(A.ear, B.ear, t); if (q === L[Math.max(0, lead)]) { const up = el - q.U.uTilt.value; LOOKAT.set(Math.sin(a) * Math.cos(up), Math.sin(up), Math.cos(a) * Math.cos(up)); }
     }
   };
-  const all = [m, ...L.map(q => q.s), ...(face ? [face.s] : [])]; for (const s of all) { const f = s === m ? m.onBeforeRender : null; s.onBeforeRender = (r, sc, cam, ...z) => { shy(z[1]); crisp(r, z[1]); aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
+  const all = [m, ...L.map(q => q.s), ...(face ? [face.s] : [])]; for (const s of all) { const f = s === m ? m.onBeforeRender : null; s.onBeforeRender = (r, sc, cam, ...z) => { shy(z[1]); crisp(r, z[1], s, cam); aim(cam, r.info.render.frame); f?.call(m, r, sc, cam, ...z); }; }
   m.userData.coat = { all, z: Z, fit, tint: c => tint.value.set(c), ghost(c, k = .9) { const q = new THREE.Color(c); ghost.value.set(q.r, q.g, q.b, k); }, move() { }, dispose: () => mats.forEach(q => q.dispose()), snap(cam) { cam.updateMatrixWorld(); m.updateWorldMatrix(true, false); aim(cam, undefined, true); }, spin: true, face: face && { size: face.U.uSize.value, put: face.U.uPut.value } };
   return m;
 }

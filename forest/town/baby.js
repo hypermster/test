@@ -45,7 +45,7 @@ export function makeBaby(c) {
     for (const [x, z, r] of [[TREE[0], TREE[1], 1.25], [TREE[0] + .9, TREE[1] + .3, .6], [TREE[0] - .9, TREE[1] + .3, .6], [0, 0, 1.18], [CRADLE[0] - 1.42, CRADLE[1], .36], [CRADLE[0] + 1.42, CRADLE[1], .36], [CRADLE[0], CRADLE[1], .95], [MATT[0] - .5, MATT[1] - 1.22, .42], [MATT[0] + .45, MATT[1] - 1.22, .42], [MATT[0] + 1.35, MATT[1] - .72, .34], ...SHROOM.map(q => [q[0], q[1], .34 * q[2]])]) c.hard.push({ x: X + x, z: Z + z, r });
     c.place({ id: 'baby', x: X, z: Z + 3.3, r: 2.3, y: 3.1, tx: X, tz: Z, h: 4.4, name: '아기 둥지', label: N() ? '아기 보러 가기' : '아기 친구 만나기', icon: 'heart', run: card });
   }
-  /* 마음 나무는 가까이 왔을 때 받아 온다 */
+  /* 마음 나무: 마을을 열 때 막 뒤에서 심는다 (그때 못 심었으면 가까이 왔을 때) */
   function plant() { if (tree || ask) return ask; const w0 = W; return ask = c.need(['tree']).then(() => { if (c.world() !== w0 || W !== w0 || tree) return; tree = heartTree(); tree.position.set(X + TREE[0], 0, Z + TREE[1]); tree.scale.setScalar(TREE[2]); tree.traverse(o => { if (o.isMesh) o.castShadow = true; }); W.add(tree); }).catch(() => { ask = 0; }); }
 
   /* ---------- 고르는 화면 ---------- */
