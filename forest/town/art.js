@@ -21,15 +21,49 @@ export function fuse(L) {
 }
 // 가까운 점끼리 한 점으로 모아 삼각형을 줄인다. 점은 그대로 두고 차례(index)만 새로 만든다. 색과 방향이 다르면 모으지 않는다 (그림자용은 모은다)
 export function thinOut(g, cell, blind) {
-  const p = g.attributes.position.array, n = g.attributes.normal.array, k = g.attributes.color.array, I = g.index.array, cnt = p.length / 3, M = new Map(), to = new Uint32Array(cnt), out = [], R = Math.round;
-  for (let v = 0; v < cnt; v++) { const a = v * 3; let q = (R(p[a] / cell) + 4096) * 8192 * 2048 + (R(p[a + 1] / cell) + 64) * 8192 + R(p[a + 2] / cell) + 4096; if (!blind) { const x = n[a], y = n[a + 1], z = n[a + 2], X = Math.abs(x), Y = Math.abs(y), Z = Math.abs(z), d = X > Y && X > Z ? x > 0 ? 0 : 1 : Y > Z ? y > 0 ? 2 : 3 : z > 0 ? 4 : 5; q = q * 384 + d * 64 + R(k[a] * 3) * 16 + R(k[a + 1] * 3) * 4 + R(k[a + 2] * 3); } const h = M.get(q); if (h === undefined) { M.set(q, v); to[v] = v; } else to[v] = h; }
-  for (let i = 0; i < I.length; i += 3) { const a = to[I[i]], b = to[I[i + 1]], c = to[I[i + 2]]; if (a !== b && b !== c && a !== c) out.push(a, b, c); } return out;
+  const p = g.attributes.position.array, n = g.attributes.normal.array, k = g.attributes.color.array, I = g.index.array, cnt = p.length / 3, to = new Uint32Array(cnt), R = Math.round, abs = Math.abs;
+  /* 같은 칸·같은 색·같은 방향인 점을 찾는 표. Map보다 서너 배 빠르다 (여는 시간). 먼저 나온 점이 대표가 되는 것은 전과 같다 */
+  let cap = 64; while (cap < cnt * 2) cap *= 2; const mask = cap - 1, KEY = new Float64Array(cap), VAL = new Int32Array(cap).fill(-1);
+  for (let v = 0; v < cnt; v++) {
+    const a = v * 3, X = R(p[a] / cell), Y = R(p[a + 1] / cell), Z = R(p[a + 2] / cell); let q = (X + 4096) * 8192 * 2048 + (Y + 64) * 8192 + Z + 4096, h = X * 73856093 ^ Y * 19349663 ^ Z * 83492791;
+    if (!blind) { const x = n[a], y = n[a + 1], z = n[a + 2], ax = abs(x), ay = abs(y), az = abs(z), d = ax > ay && ax > az ? x > 0 ? 0 : 1 : ay > az ? y > 0 ? 2 : 3 : z > 0 ? 4 : 5, e = d * 64 + R(k[a] * 3) * 16 + R(k[a + 1] * 3) * 4 + R(k[a + 2] * 3); q = q * 384 + e; h ^= e * 40503; }
+    h = (h ^ h >>> 13) & mask; for (;;) { const w = VAL[h]; if (w < 0) { VAL[h] = v; KEY[h] = q; to[v] = v; break; } if (KEY[h] === q) { to[v] = w; break; } h = h + 1 & mask; }
+  }
+  const out = new Uint32Array(I.length); let m = 0; for (let i = 0; i < I.length; i += 3) { const a = to[I[i]], b = to[I[i + 1]], c = to[I[i + 2]]; if (a !== b && b !== c && a !== c) { out[m] = a; out[m + 1] = b; out[m + 2] = c; m += 3; } } return out.subarray(0, m);
 }
-// 한 덩어리 안에 가까이서 볼 모양, 멀리서 볼 모양, 그림자 모양을 차례로 이어 담는다
-function pack(g, far) { if (g.userData.three) return g; const hi = g.index.array, lo = thinOut(g, far), sh = thinOut(g, .24, true), all = new Uint32Array(hi.length + lo.length + sh.length); all.set(hi); all.set(lo, hi.length); all.set(sh, hi.length + lo.length); g.setIndex(new THREE.BufferAttribute(all, 1)); g.computeBoundingSphere(); g.userData.three = [[0, hi.length], [hi.length, lo.length], [hi.length + lo.length, sh.length]]; g.setDrawRange(0, hi.length); return g; }
-export function layered(m, far = .13, always) { const g = pack(m.geometry, far), [A, B, C] = g.userData.three; let now = A; m.onBeforeShadow = () => g.setDrawRange(...C); m.onAfterShadow = () => g.setDrawRange(...now); m.onBeforeRender = (r, s, cam) => g.setDrawRange(...(cam.userData.mirror ? B : now)); if (!always) m.userData.near = on => { now = on ? A : B; }; return m; }
+// 한 덩어리 안에 가까이서 볼 모양, 멀리서 볼 모양, 그림자 모양, 아주 멀리서 볼 모양을 차례로 이어 담는다
+function pack(g, far) { if (g.userData.three) return g; const hi = g.index.array, lo = thinOut(g, far), sh = thinOut(g, .24, true), dim = thinOut(g, far * 2.4), all = new Uint32Array(hi.length + lo.length + sh.length + dim.length), T = g.userData.three = []; let at = 0; for (const L of [hi, lo, sh, dim]) { all.set(L, at); T.push([at, L.length]); at += L.length; } g.setIndex(new THREE.BufferAttribute(all, 1)); g.computeBoundingSphere(); g.setDrawRange(0, hi.length); return g; }
+/* near(가까운가, 아주 먼가): 가까우면 A, 멀면 B, 아주 멀면 D. 물에 비친 모습은 늘 성기게 */
+export function layered(m, far = .13, always) { const g = pack(m.geometry, far), [A, B, C, D] = g.userData.three; let now = A; m.onBeforeShadow = () => g.setDrawRange(...C); m.onAfterShadow = () => g.setDrawRange(...now); m.onBeforeRender = (r, s, cam) => g.setDrawRange(...(cam.userData.mirror && now === A ? B : now)); if (!always) m.userData.near = (on, dim) => { now = on ? A : dim ? D : B; }; return m; }
 export function block(L, far, mat = MAT.soft) { const m = new THREE.Mesh(fuse(L), mat); m.castShadow = m.receiveShadow = true; m.userData.geo = 1; return layered(m, far); }
-const thins = new Map(); export function thinFlower(g, cell = .075) { let h = thins.get(g); if (!h) { h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(thinOut(g, cell)); h.boundingSphere = g.boundingSphere; thins.set(g, h); } return h; }
+const thins = new Map(); export function thinFlower(g, cell = .075) { let h = thins.get(g); if (!h) { h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(new THREE.BufferAttribute(thinOut(g, cell).slice(), 1)); h.boundingSphere = g.boundingSphere; thins.set(g, h); } return h; }
+/* ---------- 따로 먼 모양이 없는 것들 (물고기, 인형, 회전목마 말, 친구 모자…) ----------
+   멀어지면 그때 성긴 차례를 만들어 바꿔 끼운다. 미리 만들지 않으니 여는 시간이 늘지 않는다.
+   큰 덩어리(block)와 잎 달린 나무, 뼈대로 움직이는 몸, 여러 개를 한 번에 그리는 것은 저마다 따로 한다. */
+export function makeSparse(skip) {
+  let made = new WeakMap(), seen = new WeakMap(), L = []; const all = [], { hypot, min, max } = Math;
+  const fit = o => { const g = o.geometry, A = g?.attributes; return !!g && !!A && !o.isSkinnedMesh && !o.isInstancedMesh && !o.userData.near && !!g.index && g.index.count >= 2400 && !g.userData.three && !g.userData.core && !g.userData.leafy && !!A.color && !!A.normal && !A.skinIndex && !g.morphAttributes.position && g.drawRange.start === 0 && g.drawRange.count === Infinity; };
+  const note = o => { if (!fit(o)) return null; const full = o.geometry.userData.sparse; if (full) o.geometry = full; /* 성긴 모양을 든 채 베껴진 것 */ for (let q = o; q; q = q.parent) if (skip(q)) return null; return { o, hi: o.geometry, lo: null, on: 1, r: 0, k: 1, v: o.geometry.attributes.position.version }; };
+  const thin = q => { let t = made.get(q.hi); if (t === undefined) { const g = q.hi, I = thinOut(g, min(.2, max(.02, q.r * .09)) / q.k); if (I.length > g.index.count * .8) t = null; /* 줄어드는 것이 없으면 그대로 둔다 */ else { t = new THREE.BufferGeometry(); for (const k in g.attributes) t.setAttribute(k, g.attributes[k]); t.setIndex(new THREE.BufferAttribute(I.slice(), 1)); t.boundingSphere = g.boundingSphere; t.boundingBox = g.boundingBox; t.userData.kin = t.userData.sparse = g; /* 그림자 아끼기(cast.js)가 같은 것으로 본다 */ all.push(t); } made.set(g, t); } return t; };
+  return {
+    get n() { return L.length; }, get far() { return L.reduce((a, q) => a + !q.on, 0); },
+    /* 지금 마을에 있는 것들을 다시 센다 (2초에 한 번쯤) */
+    scan(root) { L = []; root.traverse(o => { if (!o.isMesh) return; let q = seen.get(o); if (q === undefined) seen.set(o, q = note(o)); if (q) L.push(q); }); },
+    /* 카메라에서 먼 것은 성기게, 가까워지면 도로 촘촘하게. 성긴 모양은 한 번에 하나씩만 새로 만든다 */
+    step(e, lod) {
+      let build = 1; const t0 = performance.now();
+      for (const q of L) {
+        const o = q.o, g = o.geometry; if (g !== (q.on ? q.hi : q.lo)) { /* 주인이 모양을 바꿨다: 처음부터 다시 */ seen.delete(o); q.o = null; continue; } if (q.hi.attributes.position.version !== q.v) { /* 점이 움직이는 모양은 건드리지 않는다 */ if (!q.on) { o.geometry = q.hi; q.on = 1; } seen.set(o, null); q.o = null; continue; }
+        if (!o.visible) continue; const m = o.matrixWorld.elements; if (!q.r) { o.updateWorldMatrix(true, false); q.hi.boundingSphere || q.hi.computeBoundingSphere(); q.k = max(hypot(m[0], m[1], m[2]), hypot(m[4], m[5], m[6]), hypot(m[8], m[9], m[10])) || 1; q.r = q.hi.boundingSphere.radius * q.k; if (q.r > 4) { seen.set(o, null); q.o = null; continue; } }
+        const d = hypot(m[12] - e.x, m[13] - e.y, m[14] - e.z), lim = min(60, max(12, q.r * 30)) * lod;
+        if (q.on ? d > lim * 1.06 : d < lim * .94) { if (!q.on) { o.geometry = q.hi; q.on = 1; } else { if (q.lo === null) { if (!made.has(q.hi)) { if (!build) continue; build = performance.now() - t0 < 2 ? 1 : 0; /* 한 번에 2밀리초쯤만 쓴다 */ } q.lo = thin(q) || 0; } if (q.lo) { o.geometry = q.lo; q.on = 0; } } }
+      }
+      if (L.some(q => !q.o)) L = L.filter(q => q.o);
+    },
+    /* 마을을 떠날 때: 모두 제 모양으로 돌리고 성긴 모양은 버린다 */
+    stop() { for (const q of L) if (q.o && !q.on) { q.o.geometry = q.hi; q.on = 1; } for (const t of all) t.dispose(); all.length = 0; L = []; made = new WeakMap(); seen = new WeakMap(); },
+  };
+}
 // 나무: 멀리 있으면 잎을 반만 그린다 (같은 점을 함께 쓴다)
 /* 멀리 있는 나무: 잎 조각을 성기게 하고 대신 크게. k = 아홉 장 가운데 남기는 수 */
 const halves = [new Map(), new Map()]; export function half(g, k0 = 4) {
