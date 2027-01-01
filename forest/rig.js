@@ -27,7 +27,7 @@ const RAW = unpack(DATA, SIZE), cache = {}, _v = new THREE.Vector3(), own = (T, 
 const got = {}, tries = {}; export const waits = [];
 export const grab = p => import(`./${p}.js${tries[p] ? '?' + tries[p] : ''}`).catch(e => { tries[p] = (tries[p] || 0) + 1; throw e; });
 export const loaded = L => L.every(k => got[k]?.ok);
-const ONE = new Set('rabbit deer fox cat turtle duck squirrel hedgehog bear penguin puppy seal sheep unicorn hamster'.split(' '));      // 한 몸이 진짜로 도는 친구들
+export const ONE = new Set('rabbit deer fox cat turtle duck squirrel hedgehog bear penguin puppy seal sheep unicorn hamster'.split(' '));      // 한 몸이 진짜로 도는 친구들
 export function need(L) { return Promise.all(L.map(k => { if (got[k]) return got[k].wait; const q = got[k] = {}; q.wait = grab('bodies/' + (ONE.has(k) ? 'b_' : '') + k).then(async ({ C, V, SIZE, DATA }) => { const r = await unzip(DATA, SIZE); own(C, r); own(V, r); Object.assign(CHARS, C); Object.assign(COATS, V); return q.ok = true; }).catch(() => { delete got[k]; return false; }); waits.push(q.wait); return q.wait; })).then(r => r.every(Boolean)); }
 // 눌러 담은 숫자를 풀기: 위치, 방향, 색(제곱해서 1.3배), 뼈 번호와 힘, 바꿀 수 있는 색 번호. 모두 앞 꼭짓점과의 차이로 적혀 있다.
 export function raw(k) {

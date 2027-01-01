@@ -1,7 +1,7 @@
 // 그림 껍질: 그려 준 그림을 3D 뼈대에 입힌다. 동물은 보는 쪽에 가장 가까운 그림을 고르고(wear), 주인공은 한 몸이 진짜로 돌면서 그림들이 이어서 섞인다(spin).
 import * as THREE from './vendor/three.module.min.js';
 import { CHARS, COATS, TURNS } from './chars.js';
-import { unzip, waits, grab, faceFit, soften } from './rig.js';
+import { unzip, waits, grab, faceFit, soften, ONE } from './rig.js';
 import { shape, ROW, VERT, LIDS } from './face.js';
 import { HEM, HEMS } from './bare.js';
 import { SHY } from './size.js';
@@ -13,8 +13,8 @@ export function tex(i) {
   if (TEX[i]) { if (TEX[i].userData.bad || TEX[i].userData.f !== file(i)) pull(TEX[i], i); return TEX[i]; } const t = TEX[i] = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.image = BLANK; t.needsUpdate = true;
   pull(t, i); return t;
 }
-/* 한 몸으로 도는 동물의 그림은 이름 앞에 b_ (판이 바뀔 때 휴대폰에 남아 있던 예전 그림과 섞이지 않게) */
-const file = i => (COATS[i]?.n?.length ? 'b_' : '') + i;
+/* 한 몸으로 도는 동물의 그림은 이름 앞에 b_ (판이 바뀔 때 휴대폰에 남아 있던 예전 그림과 섞이지 않게). 모양이 오기 전에도 이름을 알 수 있어서, 모양과 그림을 한꺼번에 받는다 */
+const file = i => (ONE.has(i) || COATS[i]?.n?.length ? 'b_' : '') + i;
 function pull(t, i) { const f = t.userData.f = file(i); t.userData.bad = t.userData.ok = false; waits.push(t.userData.wait = new Promise(ok => { const im = new Image(); im.onload = () => { t.dispose(); t.image = im; t.userData.ok = true; t.needsUpdate = true; ok(); }; im.onerror = () => { t.userData.bad = true; ok(); }; im.src = `skins/${f}.webp`; })); }
 export async function ready() { for (let n = -1; n !== waits.length;) { n = waits.length; await Promise.all(waits); await new Promise(k => setTimeout(k)); } }      // 받아 온 옷이 새 그림을 부르면 그것까지
 

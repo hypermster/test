@@ -974,6 +974,13 @@ var BOOT = { all: 198, n: 0, done: 0, said: '', note: '', miss: '', at: 0, inch:
   BOOT.fail = function (code, text) { if (BOOT.done || BOOT.said) return; BOOT.said = code; T.textContent = text || w[2]; box('', code !== 'old', code + (BOOT.note ? ': ' + BOOT.note : '')); };
   BOOT.end = function () { if (BOOT.done) return; BOOT.done = 1; BOOT.t[4] = Math.round(performance.now()); for (var i = 0; i < timers.length; i++) { clearTimeout(timers[i]); clearInterval(timers[i]); } B.hidden = true; B.innerHTML = ''; if (!BOOT.said) T.textContent = w[0]; try { count.disconnect(); } catch (e) { /* 없으면 그만 */ } };
   if (!BOOTNEW || !window.WebGL2RenderingContext || !window.ResizeObserver) { window.OLD = 1; BOOT.fail('old', w[5]); return; }
+  /* 고른 말의 사전(lang/…js)을 게임 코드와 나란히 미리 받는다. 안 그러면 코드를 다 읽은 뒤에야 받기 시작해서 그만큼 늦게 켜진다. 어느 말인지는 lang.js의 firstLang과 같은 차례로 고른다 (틀려도 한 번 더 받을 뿐이다) */
+  try {
+    var L0 = localStorage.getItem('forest-rescue-lang') || (localStorage.getItem('forest-rescue-1') ? 'ko' : ''), NL = navigator.languages || [navigator.language || 'en'], OKL = /^(en|ko|ja|jk|es|pt|de|fr|zh)$/;
+    for (var j0 = 0; !L0 && j0 < NL.length; j0++) { var c0 = String(NL[j0]).slice(0, 2).toLowerCase(); if (OKL.test(c0)) L0 = c0; }
+    if (!OKL.test(L0)) L0 = 'en';
+    if (L0 !== 'ko') { var pl = document.createElement('link'); pl.rel = 'modulepreload'; pl.href = 'lang/' + L0 + '.js'; document.head.appendChild(pl); }
+  } catch (e) { /* 저장소를 못 읽으면 게임이 받을 때까지 기다린다 */ }
   /* 얼마나 받았는지 */
   /* 받는 동안 0~60, 그다음은 게임이 켜지는 단계(1 읽음, 2 마을 지음, 3 친구 옴)마다. 사이사이에는 조금씩 저절로 오른다 */
   var STEP = [0, 66, 80, 91], show = function () { if (BOOT.done || BOOT.said) return; var p = BOOT.at ? STEP[BOOT.at] : Math.min(60, BOOT.n / BOOT.all * 60); T.textContent = w[0] + ' ' + Math.min(99, Math.round(p + BOOT.inch)) + '%'; };
