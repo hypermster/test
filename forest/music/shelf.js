@@ -17,8 +17,8 @@ export function makeShelf({ S, modal, sfx, hint, music, playing, thumb, ADV, END
   }
   function card(id) {
     if (isOwn(id)) { sfx.pop(); return mine().card(id, false, () => { back(); draw(); }); }
-    if (!S.songs[id]) { sfx.pop(); return hint(where(id), 4); } const q = SONGS[id], mine = S.tune === id; music(id, true);
-    modal(`<div class="spin">${disc(id)}</div><h2>${tr(q.name)}</h2><p>${q.by ? tr('지은이: {0}', q.by === 'American folk song' ? tr('미국의 옛 노래') : q.by === 'Irish folk song' ? tr('아일랜드의 옛 노래') : q.by) : tr('숲속 마을 악단이 지었어요.')}</p><div class="row"><button class="btn soft" data-k="${mine ? 'off' : 'mine'}">${tr(mine ? '마을 노래 그만하기' : '우리 마을 노래로')}</button><button class="btn" data-k="ok">${tr('좋아요')}</button></div>`, k => { if (k === 'mine') { S.tune = id; hint(tr('이제 우리 마을에 이 노래가 흘러요!'), 4); } if (k === 'off') S.tune = ''; back(); save(); draw(); });
+    if (!S.songs[id]) { sfx.pop(); return hint(where(id), 4); } const q = SONGS[id], live = S.tune === id; music(id, true);
+    modal(`<div class="spin">${disc(id)}</div><h2>${tr(q.name)}</h2><p>${q.by ? tr('지은이: {0}', q.by === 'American folk song' ? tr('미국의 옛 노래') : q.by === 'Irish folk song' ? tr('아일랜드의 옛 노래') : q.by) : tr('숲속 마을 악단이 지었어요.')}</p><div class="row"><button class="btn soft" data-k="${live ? 'off' : 'mine'}">${tr(live ? '마을 노래 그만하기' : '우리 마을 노래로')}</button><button class="btn" data-k="ok">${tr('좋아요')}</button></div>`, k => { if (k === 'mine') { S.tune = id; hint(tr('이제 우리 마을에 이 노래가 흘러요!'), 4); } if (k === 'off') S.tune = ''; back(); save(); draw(); });
   }
   // 여러 곡을 들으면 받는 물건
   function gifts() { const q = SONGPRIZE.find(q => q[1] <= got() && !S.gift['song:' + q[1]]); if (!q) return; const name = prize(q[0]); sfx.win(); modal(`<h2>${tr('선물이 왔어요!')}</h2><img alt="" src="${thumb('d', q[0])}"><p>${eul(tr('노래 {0}곡! 선물 「{1}」을 받았어요!', q[1], tr(name)))}</p><p>${tr('마을 꾸미기 상자에 넣어 두었어요.')}</p><button class="btn" data-k="ok">${tr('좋아요')}</button>`, () => { save(); draw(); gifts(); }); }
