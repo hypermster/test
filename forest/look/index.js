@@ -4,16 +4,30 @@ import { makeGrain } from './grain.js'; import { makeSky, skyMat } from './sky.j
 const KEY = 'forest-gfx', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = o => { try { localStorage.setItem(KEY, JSON.stringify(bad ? { ...o, bad } : o)); } catch { } };
 const grain = makeGrain(), sky = makeSky(), time = { value: 0 }; sky.set('#dff2fb', '#7cc3f2', '#cfe0b0', '#ffeccf', [13, 27, 9]);
 // 3 = 모두, 2 = 물에 비침 빼고, 1 = 틈새 그늘·빛줄기·번지는 빛 없이 색 보정만, 0 = 아주 가볍게
-// 아이폰과 아이패드는 코어 수를 숨기지만 그림 칩이 빠르다. 넘겨짚어 틀려도 느리면 저절로 내려간다
-const apple = /Apple/.test(navigator.vendor || ''), today = Math.floor(Date.now() / 864e5), had0 = read().bad, bad = had0 && today - had0 < 30 ? had0 : 0, guess = () => { if (bad) return 0; const c = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 4; return m <= 2 || c <= 2 ? 1 : !apple && (m <= 3 || c <= 4) ? 2 : 3; };
+// 그림 칩의 이름으로 힘을 넘겨짚는다: 3 = 아주 빠름, 2 = 빠름, 1 = 보통, 0 = 느림, -1 = 모르는 이름. 넘겨짚어 틀려도 놀면서 저절로 오르내린다 (pace.js)
+export const chipTier = name => {
+  const s = String(name || ''); let m;
+  if (/swiftshader|llvmpipe|software|basic render/i.test(s)) return 0;
+  if ((m = /adreno[^0-9]*(\d{3})/i.exec(s))) { const n = +m[1]; return n >= 825 || n >= 730 && n < 800 ? 3 : n >= 640 ? 2 : n >= 615 ? 1 : 0; }
+  if ((m = /mali-g(\d+)/i.exec(s))) { const n = +m[1]; return n >= 700 ? 3 : n >= 600 ? 2 : n >= 500 ? 1 : n >= 100 ? 0 : n >= 76 ? 2 : n >= 57 ? 1 : 0; }
+  if ((m = /xclipse\D*(\d+)/i.exec(s))) return +m[1] >= 900 ? 3 : 2;
+  if (/mali-t|powervr|vivante|videocore|img b/i.test(s)) return 0;
+  if (/^apple gpu$/i.test(s.trim())) return 2;          /* 아이폰과 아이패드는 새것이든 옛것이든 이름이 같다: 가운데에서 시작해 놀면서 올린다 */
+  return /apple|nvidia|geforce|rtx|gtx|radeon|amd/i.test(s) ? 3 : /intel/i.test(s) ? 2 : -1;
+};
+const chipOf = r => { try { const gl = r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch { return ''; } };
+// 이름을 모르면 코어 수와 메모리로 어림한다. 아이폰과 아이패드는 코어 수를 숨기지만 그림 칩이 빠르다
+const apple = /Apple/.test(navigator.vendor || ''), today = Math.floor(Date.now() / 864e5), had0 = read().bad, bad = had0 && today - had0 < 30 ? had0 : 0;
+const guess = chip => { if (bad) return 0; const c = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 4, weak = m <= 2 || c <= 2, t = chipTier(chip); return t < 0 ? weak ? 0 : !apple && (m <= 3 || c <= 4) ? 1 : 2 : weak ? Math.min(t, 1) : t; };
 export function makeLook({ renderer, scene, cam, sun, hemi }) {
-  /* 처음 여는 휴대폰은 가운데쯤에서 시작해, 막 뒤에서 재 보고 올리거나 내린다 (pace.js tune). 지난번에 고른 단계(v: 2부터)가 있으면 거기서 시작한다 */
-  const day = today, had = read(), start = () => [STEPS.length - 1, 8, 5, 3][guess()]; let n = had.v === 2 && had.n != null ? Math.max(0, Math.min(STEPS.length - 1, had.n)) : start(), q = had.fix ? had.q : STEPS[n][0], fix = !!had.fix && !bad, still = matchMedia?.('(prefers-reduced-motion: reduce)').matches || had.still, t = 0, lod = STEPS[n][5];
+  /* 처음 여는 휴대폰은 그림 칩의 이름으로 넘겨짚은 단계에서 시작해, 놀면서 올리거나 내린다 (pace.js). 지난번에 마을에서 쓰던 단계가 있으면 거기서 시작한다.
+     v: 2까지 적어 둔 단계는 버린다: 그때는 막 뒤에서 잠깐 재 보고 골랐는데, 빠른 휴대폰도 맨 아래로 떨어져 있었다 */
+  const day = today, had = read(), chip = chipOf(renderer), tier = guess(chip), start = () => [9, 5, 3, 1][tier]; let n = had.v === 3 && had.n != null ? Math.max(0, Math.min(STEPS.length - 1, had.n)) : start(), home = n, q = had.fix ? had.q : STEPS[n][0], fix = !!had.fix && !bad, still = matchMedia?.('(prefers-reduced-motion: reduce)').matches || had.still, t = 0, lod = STEPS[n][5];
   if (bad) q = 0; else patch(grain, sky.tex);
   // 이 휴대폰의 그림 칩이 새 그림을 알아듣지 못하면, 한 번만 다시 열어 예전 그림으로 논다
   renderer.debug.onShaderError = (gl, p, v, f) => { console.error('THREE.WebGLProgram: Shader Error', gl.getProgramInfoLog(p), gl.getShaderInfoLog(v), gl.getShaderInfoLog(f)); if (bad || gl.isContextLost()) return; try { localStorage.setItem(KEY, JSON.stringify({ bad: today })); } catch { return; } if (read().bad) location.reload(); };
   const lens = makeLens({ renderer, sun, grain }), motes = makeMotes({ scene, sun, renderer }), mirror = makeMirror({ renderer, scene, asScreen: lens.asScreen }), a = new THREE.Vector3(), b = new THREE.Vector3(), H = [.5, .5, .1, .1], C = new THREE.Color();
-  let kept = ''; const save = () => { const o = { v: 2, q, n, fix, d: day, still, ...(had.hold && { hold: 1 }) }, k = JSON.stringify(o); if (k !== kept) write(o); kept = k; };       /* 같은 것을 또 적느라 멈칫하지 않게 */
+  let kept = ''; const save = () => { const o = { v: 3, q, n: home, fix, d: day, still, ...(had.hold && { hold: 1 }) }, k = JSON.stringify(o); if (k !== kept) write(o); kept = k; };       /* 같은 것을 또 적느라 멈칫하지 않게 */
   /* 그림 단계가 놀이 중에 바뀔 때 화면이 한 장면 만에 확 달라지면 불빛이 깜빡이는 것처럼 보인다. 그래서 단계마다 켜고 끄는 것은 모두 세기(0~1)를 두고
      FADE초에 걸쳐 스르르 넘긴다: F[0] 틈새 그늘·빛줄기·번지는 빛, F[1] 물에 비침, F[2] 가벼운 겉면(1 = 결 그림을 짚지 않는다), F[3] 겉면의 반짝임과 색 보정, F[4] 그림자.
      다 옅어진 뒤에야 가벼운 그리기로 넘어간다 (세기가 0이면 두 그림이 똑같다). 막 뒤에서 재거나 어른이 고를 때는 바로 바뀐다 */
@@ -24,11 +38,13 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
   const on = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
   const me = {
     lens, motes, mirror, sky, grain, G, GRADES, time, dome: skyMat(sky, grain, time), pool: null, unseen: () => [], grade: 'plain', motion: 0, base: 0, sharp: 0,
-    get q() { return q; }, get fix() { return fix; }, get step() { return n; }, get bad() { return !!bad; }, hold: !!had.hold, get still() { return !!still; }, /* 먼 것을 성긴 모양으로 바꾸는 거리의 배율 (느린 휴대폰일수록 작다) */ get lod() { return lod; },
+    get q() { return q; }, get fix() { return fix; }, get step() { return n; }, get bad() { return !!bad; }, /* 그림 칩의 이름과 넘겨짚은 힘 (?speed 화면에 적는다) */ chip, power: tier, hold: !!had.hold, get still() { return !!still; }, /* 먼 것을 성긴 모양으로 바꾸는 거리의 배율 (느린 휴대폰일수록 작다) */ get lod() { return lod; },
     // 어른이 고른 단계 (null = 저절로)
     pick(v) { if (bad) return; fix = v != null; q = fix ? v : STEPS[n][0]; snap(); save(); }, calm(v) { still = v; save(); },
     // 느리거나 넉넉해서 저절로 바뀔 때 (어른이 고른 그림 단계는 그대로 둔다). how: 'soft' = 놀이 중에 눈앞에서 바뀐다 (지금 세기에서부터 스르르),
     // 'try' = 놀이 중에 맞는지 재 보려고 잠깐 바꾼다 (잴 때는 진짜 그 그림이어야 하므로 바로 맞추되, 보이던 세기를 적어 두었다가 'soft'에서 되돌린다), 그 밖에는 바로
+    // 다음에 열 때 이 단계에서 시작한다 (마을에서 자리 잡은 단계만 적어 둔다. 모험은 마을보다 가벼워서 거기서 오른 단계로 마을을 열면 끊긴다)
+    keep(at) { if (home !== at) { home = at; save(); } },
     tier(v, at, far = 1, how) {
       n = at; lod = far; if (!fix && !bad && v !== q) q = v;
       if (how === 'try') { const was = back || [...F]; snap(); back = was; } else if (how === 'soft') { if (back) { for (let i = 0; i < 5; i++) F[i] = back[i]; back = null; level(); } } else snap();
