@@ -3,25 +3,28 @@ import * as THREE from '../vendor/three.module.min.js';
 import { makeGrain } from './grain.js'; import { makeSky, skyMat } from './sky.js'; import { patch, G } from './matter.js'; import { makeLens, GRADES } from './lens.js'; import { makeMotes } from './motes.js'; import { makeMirror } from './mirror.js'; import { STEPS } from '../pace.js';
 const KEY = 'forest-gfx', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = o => { try { localStorage.setItem(KEY, JSON.stringify(bad ? { ...o, bad } : o)); } catch { } };
 const grain = makeGrain(), sky = makeSky(), time = { value: 0 }; sky.set('#dff2fb', '#7cc3f2', '#cfe0b0', '#ffeccf', [13, 27, 9]);
-// 3 = 모두, 2 = 물에 비침 빼고, 1 = 겉모습만, 0 = 아주 가볍게
+// 3 = 모두, 2 = 물에 비침 빼고, 1 = 틈새 그늘·빛줄기·번지는 빛 없이 색 보정만, 0 = 아주 가볍게
 // 아이폰과 아이패드는 코어 수를 숨기지만 그림 칩이 빠르다. 넘겨짚어 틀려도 느리면 저절로 내려간다
 const apple = /Apple/.test(navigator.vendor || ''), today = Math.floor(Date.now() / 864e5), had0 = read().bad, bad = had0 && today - had0 < 30 ? had0 : 0, guess = () => { if (bad) return 0; const c = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 4; return m <= 2 || c <= 2 ? 1 : !apple && (m <= 3 || c <= 4) ? 2 : 3; };
 export function makeLook({ renderer, scene, cam, sun, hemi }) {
-  const day = today, had = read(), start = () => [9, 3, 1, 0][guess()]; let n = had.n != null ? Math.max(0, Math.min(STEPS.length - 1, had.n - (day - (had.d || 0) > 6 && had.n > 0 ? 1 : 0))) : start(), q = had.fix ? had.q : STEPS[n][0], fix = !!had.fix && !bad, still = matchMedia?.('(prefers-reduced-motion: reduce)').matches || had.still, t = 0;
+  /* 처음 여는 휴대폰은 가운데쯤에서 시작해, 막 뒤에서 재 보고 올리거나 내린다 (pace.js tune). 지난번에 고른 단계(v: 2부터)가 있으면 거기서 시작한다 */
+  const day = today, had = read(), start = () => [STEPS.length - 1, 8, 5, 3][guess()]; let n = had.v === 2 && had.n != null ? Math.max(0, Math.min(STEPS.length - 1, had.n)) : start(), q = had.fix ? had.q : STEPS[n][0], fix = !!had.fix && !bad, still = matchMedia?.('(prefers-reduced-motion: reduce)').matches || had.still, t = 0, lod = STEPS[n][5];
   if (bad) q = 0; else patch(grain, sky.tex);
   // 이 휴대폰의 그림 칩이 새 그림을 알아듣지 못하면, 한 번만 다시 열어 예전 그림으로 논다
   renderer.debug.onShaderError = (gl, p, v, f) => { console.error('THREE.WebGLProgram: Shader Error', gl.getProgramInfoLog(p), gl.getShaderInfoLog(v), gl.getShaderInfoLog(f)); if (bad || gl.isContextLost()) return; try { localStorage.setItem(KEY, JSON.stringify({ bad: today })); } catch { return; } if (read().bad) location.reload(); };
   const lens = makeLens({ renderer, sun, grain }), motes = makeMotes({ scene, sun, renderer }), mirror = makeMirror({ renderer, scene, asScreen: lens.asScreen }), a = new THREE.Vector3(), b = new THREE.Vector3(), H = [.5, .5, .1, .1], C = new THREE.Color();
-  const save = () => write({ q, n, fix, d: day, still, ...(had.hold && { hold: 1 }) });
-  let gl = 1; const level = () => { G.gA.value.x = q > 0 ? 1 : 0; G.gA.value.y = q > 0 ? .5 * gl : 0; if (q < 2) lens.free(); }; level();
+  let kept = ''; const save = () => { const o = { v: 2, q, n, fix, d: day, still, ...(had.hold && { hold: 1 }) }, k = JSON.stringify(o); if (k !== kept) write(o); kept = k; };       /* 같은 것을 또 적느라 멈칫하지 않게 */
+  let gl = 1; const level = () => { G.gA.value.x = q > 0 ? 1 : 0; G.gA.value.y = q > 0 ? .5 * gl : 0; if (q < 1) lens.free(); }; level();
   const on = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
   const me = {
     lens, motes, mirror, sky, grain, G, GRADES, time, dome: skyMat(sky, grain, time), pool: null, unseen: () => [], grade: 'plain', motion: 0, base: 0, sharp: 0,
-    get q() { return q; }, get fix() { return fix; }, get step() { return n; }, get bad() { return !!bad; }, hold: !!had.hold, get still() { return !!still; },
+    get q() { return q; }, get fix() { return fix; }, get step() { return n; }, get bad() { return !!bad; }, hold: !!had.hold, get still() { return !!still; }, /* 먼 것을 성긴 모양으로 바꾸는 거리의 배율 (느린 휴대폰일수록 작다) */ get lod() { return lod; },
     // 어른이 고른 단계 (null = 저절로)
-    pick(v) { if (bad) return; fix = v != null; if (!fix) n = start(); q = fix ? v : STEPS[n][0]; level(); save(); }, calm(v) { still = v; save(); },
+    pick(v) { if (bad) return; fix = v != null; q = fix ? v : STEPS[n][0]; level(); save(); }, calm(v) { still = v; save(); },
     // 느리거나 넉넉해서 저절로 바뀔 때 (어른이 고른 그림 단계는 그대로 둔다)
-    tier(v, at) { n = at; if (!fix && !bad && v !== q) { q = v; level(); } save(); },
+    tier(v, at, far = 1) { n = at; lod = far; if (!fix && !bad && v !== q) { q = v; level(); } save(); },
+    /* 느린 휴대폰에서 덜어 내는 것: shadow = 그림자 (0 부드럽게, 1 네 번만 짚기, 2 없음), lite = 겉면의 결 그림을 짚지 않기 */
+    cheap(shadow, lite) { G.gQ.value.set(shadow, lite ? 1 : 0, 0, 0); },
     snow(v) { G.gA.value.z = v ? 1 : 0; },
     /* 하늘이 비치는 세기. 해가 막 뜰 때는 물이 하얗게 뜨지 않게 줄인다 */
     glint(v) { gl = v; level(); if (me.pool) me.pool.k = v; },
@@ -40,7 +43,7 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
     },
     /* 비쳐 보이는 주인공 둘레: eye = 셈에 쓰는 값, see = 정도 */ eye: null, see: 0,
     shot(dt, T, who) {
-      if (q < 2) return renderer.render(scene, cam);
+      if (q < 1) return renderer.render(scene, cam);
       if (who) { a.copy(who).project(cam); b.copy(who); b.y += 1.05; b.project(cam); const h = Math.max(.04, Math.abs(b.y - a.y) * .5); H[0] = a.x * .5 + .5; H[1] = a.y * .5 + .5; H[2] = h * 1.05 / cam.aspect; H[3] = h * 1.2; } else H[0] = -9;
       lens.draw(scene, cam, { q, dt, grade: me.grade, time: T, hero: H, motion: still ? 0 : me.motion, base: me.base, sharp: me.sharp });
     }, dust: false, at: new THREE.Vector3(), free: false,

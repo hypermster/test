@@ -2,11 +2,12 @@
 // 모양을 만드는 곳은 하나도 고치지 않아도 된다: 빛깔을 보고 나무인지 돌인지 잎인지 알아챈다.
 import * as THREE from '../vendor/three.module.min.js';
 const same = v => (v.clone = () => v, v);               // 재질마다 베끼지 않고 하나를 같이 쓴다
-export const G = { gA: { value: same(new THREE.Vector4(1, 1, 0, 0)) }, gGrain: { value: null }, gSky: { value: null }, gN: { value: same(new THREE.Vector4(0, 0, 0, 0)) }, gPool: { value: null }, gDay: { value: same(new THREE.Color('#fff')) } };        // gA = 결의 세기, 하늘 비침, 눈, 때
-// gDay = 빛을 받지 않는 캐릭터 그림에 씌우는 때의 빛깔 (밤에는 달빛). gN = 등불의 세기, 젖은 정도, 창문 불빛. gPool = 위에서 내려다본 불빛 지도 (붉은 칸: 등불이 비추는 자리, 초록 칸: 불 켜진 집). 등불이 몇 개든 한 번만 짚으면 된다
+export const G = { gA: { value: same(new THREE.Vector4(1, 1, 0, 0)) }, gGrain: { value: null }, gSky: { value: null }, gN: { value: same(new THREE.Vector4(0, 0, 0, 0)) }, gQ: { value: same(new THREE.Vector4(0, 0, 0, 0)) }, gPool: { value: null }, gDay: { value: same(new THREE.Color('#fff')) } };        // gA = 결의 세기, 하늘 비침, 눈, 때
+// gDay = 빛을 받지 않는 캐릭터 그림에 씌우는 때의 빛깔 (밤에는 달빛). gN = 등불의 세기, 젖은 정도, 창문 불빛. gQ = 느린 휴대폰에서 덜어 내는 것: 그림자(0 부드럽게, 1 네 번만 짚기, 2 없음), 겉면(1 = 결 그림을 짚지 않기). 값만 바꾸므로 셰이더를 새로 만들지 않는다. gPool = 위에서 내려다본 불빛 지도 (붉은 칸: 등불이 비추는 자리, 초록 칸: 불 켜진 집). 등불이 몇 개든 한 번만 짚으면 된다
 export const POOL = 256, FIELD = 128; const pool = same(new THREE.DataTexture(new Uint8Array(POOL * POOL * 2), POOL, POOL, THREE.RGFormat)); pool.minFilter = pool.magFilter = THREE.LinearFilter; G.gPool.value = pool;
 const TOP = `precision highp sampler2DArray;
-uniform mat3 normalMatrix;uniform vec4 gA,gN;uniform sampler2DArray gGrain;uniform sampler2D gSky,gPool;varying vec3 vGp,vGn,vGw;
+#define G_TOP 1
+uniform mat3 normalMatrix;uniform vec4 gA,gN,gQ;const float GM[8]=float[8](GM_TABLE);uniform sampler2DArray gGrain;uniform sampler2D gSky,gPool;varying vec3 vGp,vGn,vGw;
 float gRo=.6,gSp=.04,gThin=0.,gWax=.4,gCav=1.;vec3 gGloss=vec3(0.),gInk=vec3(.085,.03,.022);
 vec4 gTap(vec3 p,vec3 n,float k,out vec3 b){
   vec3 w=abs(n)+1e-4;w*=w;w*=w;w/=w.x+w.y+w.z;vec3 dx=dFdx(p),dy=dFdy(p);vec4 s=vec4(0.),t;b=vec3(0.);
@@ -27,7 +28,7 @@ if(gA.x>0.){
   #elif defined(G_HEAP)
   /* 눈 둔덕: 아주 많이 겹쳐 놓으므로 결은 위에서 한 번만 짚고, 하늘은 비추지 않는다 */
   gRo=.7;gSp=.02;gWax=1.1;gInk=vec3(.016,.045,.095);
-  {vec3 p=vGp*.55;vec4 t=textureGrad(gGrain,vec3(p.zx,6.),dFdx(p).zx,dFdy(p).zx);normal=normalize(normal+normalMatrix*vec3(t.y-.5,0.,t.x-.5)*(.63*gA.x/(length(normalMatrix[1])+1e-4)));gCav=1.+min(t.a-.5,0.)*.1;
+  {if(gQ.y<.5){vec3 p=vGp*.55;vec4 t=textureGrad(gGrain,vec3(p.zx,6.),dFdx(p).zx,dFdy(p).zx);normal=normalize(normal+normalMatrix*vec3(t.y-.5,0.,t.x-.5)*(.63*gA.x/(length(normalMatrix[1])+1e-4)));gCav=1.+min(t.a-.5,0.)*.1;}
   if(gA.z>.5){vec3 f=floor(vGp*26.);float h=fract(sin(dot(f,vec3(12.99,78.23,37.72)))*43758.5),e=fract(h*17.+dot(normalize(vViewPosition),vec3(3.1,5.7,1.9))*2.3);gGloss+=vec3(.85,.93,1.)*step(.93,h)*smoothstep(.9,1.,e)*.9*(1.-smoothstep(12.,30.,length(vViewPosition)));}}
   #else
   /* 구름 그림자나 아직 안 깨어난 잿빛이 섞이기 전의 제 빛깔로 알아본다. 안 그러면 하얀 것이 그늘에서 돌처럼 바뀐다 */
@@ -59,12 +60,13 @@ if(gA.x>0.){
     if(k!=1.&&k!=2.&&k!=6.){k=4.;a=.55;c=.14;z=1.5;ro=1.3;gThin=float(G_THIN);gWax=.5;gSp=.028;}
   #endif
   if(k==6.)gInk=vec3(.016,.045,.095);
-  vec3 b;vec4 t=gTap(vGp*z,vGn,k,b);float g=(t.a-.5)*2.;
+  /* 가벼운 겉면(gQ.y): 결 그림을 짚지 않고 겉면마다의 평균 거칠기만 쓴다. 반짝임과 빛깔의 결은 그대로다 */
+  if(gQ.y>.5){gRo=clamp(GM[int(k)]*ro,.16,1.);gThin*=.75;}
+  else{vec3 b;vec4 t=gTap(vGp*z,vGn,k,b);float g=(t.a-.5)*2.;
   normal=normalize(normal+normalMatrix*b*(a*gA.x*1.5/(length(normalMatrix[1])+1e-4)));
-  gRo=clamp(t.b*ro,.16,1.);gCav=1.+min(g,0.)*c;diffuseColor.rgb*=1.+g*c*.55*gA.x;
+  gRo=clamp(t.b*ro,.16,1.);gCav=1.+min(g,0.)*c;diffuseColor.rgb*=1.+g*c*.55*gA.x;gThin*=.5+.5*t.a;}
   #ifndef G_GROUND
   {float cv=length(fwidth(vGn))/(length(fwidth(vGp))+1e-4);gRo=mix(max(gRo,.52),gRo,smoothstep(.15,1.6,cv));}
-  gThin*=.5+.5*t.a;
   #endif
   /* 비에 젖으면 매끈해져서 하늘이 비친다 */
   if(gN.y>0.){gRo=mix(gRo,gRo*.5,gN.y);gSp+=.03*gN.y;}
@@ -86,7 +88,8 @@ void RE_IndirectDiffuse_Lambert(const in vec3 irradiance,const in vec3 geometryP
 `;
 const OUT = `if(gA.x>0.){vec3 v=normalize(vViewPosition),r=inverseTransformDirection(reflect(-v,normal),viewMatrix);float nv=saturate(dot(normal,v)),f=gSp+max(0.,1.-gRo-gSp)*pow(1.-nv,5.)*.75;
   #if !defined(G_BLADE)&&!defined(G_LEAF)&&!defined(G_HEAP)
-  gGloss+=textureLod(gSky,vec2(atan(r.z,r.x)*.1591549+.5,acos(clamp(r.y,-1.,1.))*.3183099),gRo*5.5).rgb*f*gA.y*gCav;
+  /* 가벼운 겉면에서는 반들반들한 것(물, 젖은 땅, 사탕)에만 하늘을 비춘다 */
+  if(gQ.y<.5||gRo<.3)gGloss+=textureLod(gSky,vec2(atan(r.z,r.x)*.1591549+.5,acos(clamp(r.y,-1.,1.))*.3183099),gRo*5.5).rgb*f*gA.y*gCav;
   #endif
   #if NUM_DIR_LIGHTS>0
   if(gThin>0.){vec3 l=directionalLights[0].direction;float t=saturate(.35-dot(normal,l)*.65)*(.45+.55*pow(saturate(dot(-l,v)),3.));gGloss+=directionalLights[0].color*diffuseColor.rgb*vec3(.95,1.,.55)*t*gThin*.075;}
@@ -101,14 +104,22 @@ vec4 gGlow=vec4(0.);if(gN.x>0.){vec2 gl=texture2D(gPool,vGw.xz*${(1 / FIELD).toF
 }
 vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance + gGloss;outgoingLight=mix(outgoingLight,gGlow.rgb/max(gGlow.a,.001),min(1.,gGlow.a));`;
 // 부드러운 그림자: 가린 물건이 바닥에서 멀수록 넓게 번진다
+const FOUR = '{vec2 gt=1./shadowMapSize;float gr=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));vec2 u=vec2(cos(gr),sin(gr))*gt*1.7,v=vec2(-u.y,u.x)*.6;shadow=.25*(texture2DCompare(shadowMap,shadowCoord.xy+u,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy-u,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+v,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy-v,shadowCoord.z));}';
 const SOFT = `
+  #ifdef G_TOP
+  /* 느린 휴대폰: gQ.x 2 = 그림자 없음, 1 = 모든 그림자를 네 번만 짚기 */
+  if(gQ.x>1.5){}else
+  #endif
   #if defined(G_BLADE)||defined(G_LEAF)||defined(G_HEAP)
   /* 풀잎과 나뭇잎, 눈 둔덕은 아주 많이 겹치므로 그림자를 네 번만 짚어 본다 */
-  {vec2 gt=1./shadowMapSize;float gr=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));vec2 u=vec2(cos(gr),sin(gr))*gt*1.7,v=vec2(-u.y,u.x)*.6;shadow=.25*(texture2DCompare(shadowMap,shadowCoord.xy+u,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy-u,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+v,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy-v,shadowCoord.z));}
+  ${FOUR}
   #else
-  vec2 gt=1./shadowMapSize;float gr=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),zb=0.,nb=0.;mat2 gm=mat2(cos(gr),sin(gr),-sin(gr),cos(gr));
+  #ifdef G_TOP
+  if(gQ.x>.5)${FOUR}else
+  #endif
+  {vec2 gt=1./shadowMapSize;float gr=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),zb=0.,nb=0.;mat2 gm=mat2(cos(gr),sin(gr),-sin(gr),cos(gr));
   for(int i=0;i<5;i++){float f=float(i),s=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+gm*vec2(cos(f*2.39996),sin(f*2.39996))*sqrt(f*.25)*gt*8.6));if(s<shadowCoord.z){zb+=s;nb+=1.;}}
-  if(nb>0.){float w=clamp((shadowCoord.z-zb/nb)*150.,1.3,9.);shadow=0.;for(int i=0;i<10;i++){float f=float(i);shadow+=texture2DCompare(shadowMap,shadowCoord.xy+gm*vec2(cos(f*2.39996),sin(f*2.39996))*sqrt((f+.5)/10.)*gt*w,shadowCoord.z-w*.00012);}shadow*=.1;}
+  if(nb>0.){float w=clamp((shadowCoord.z-zb/nb)*150.,1.3,9.);shadow=0.;for(int i=0;i<10;i++){float f=float(i);shadow+=texture2DCompare(shadowMap,shadowCoord.xy+gm*vec2(cos(f*2.39996),sin(f*2.39996))*sqrt((f+.5)/10.)*gt*w,shadowCoord.z-w*.00012);}shadow*=.1;}}
   #endif
 `;
 let done = false;
@@ -126,7 +137,7 @@ export function patch(grain, sky) {
   vGp+=fract(instanceMatrix[3].xyz*.371)*3.;
   #endif
   }`);
-  s.fragmentShader = swap(swap(swap(swap(s.fragmentShader, '#include <common>', '#include <common>\n' + TOP), '#include <lights_lambert_pars_fragment>', LIT), '#include <lights_lambert_fragment>', FEEL + '#include <lights_lambert_fragment>'), 'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', OUT);
+  s.fragmentShader = swap(swap(swap(swap(s.fragmentShader, '#include <common>', '#include <common>\n' + TOP.replace('GM_TABLE', (grain.userData.rough || Array(8).fill(.6)).map(v => v.toFixed(3)).join(','))), '#include <lights_lambert_pars_fragment>', LIT), '#include <lights_lambert_fragment>', FEEL + '#include <lights_lambert_fragment>'), 'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', OUT);
   const p = C.shadowmap_pars_fragment, a = p.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = p.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', a); if (a < 0 || b < 0) throw Error('그림자를 고칠 자리가 없어요');
   /* 그림자 지도가 끝나는 곳에서 그림자가 칼로 자른 듯 끊기지 않게, 가장자리로 갈수록 옅어진다 */
   C.shadowmap_pars_fragment = swap(p.slice(0, a) + '#elif defined( SHADOWMAP_TYPE_PCF_SOFT )' + SOFT + p.slice(b), 'return mix( 1.0, shadow, shadowIntensity );', 'vec2 rim = min( shadowCoord.xy, 1.0 - shadowCoord.xy ); return mix( 1.0, shadow, shadowIntensity * smoothstep( 0.0, 0.09, min( rim.x, rim.y ) ) );');
