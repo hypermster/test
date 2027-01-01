@@ -206,7 +206,7 @@ export const MAT = {
 let leafD = null; export const leafShade = () => leafD ??= (() => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.onBeforeCompile = sh => { sh.uniforms.uLeaf = uLeaf; sh.vertexShader = 'varying vec2 vLf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLf=uv;'); sh.fragmentShader = 'varying vec2 vLf;uniform sampler2D uLeaf;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vLf.x>.001&&texture2D(uLeaf,vLf).g<.36)discard;'); }; m.customProgramCacheKey = () => 'leafD'; return m; })();
 // 잎 그림이 붙은 모양은 잎을 그릴 줄 아는 재질로 바꾼다
 export const leafMat = (g, m) => g?.userData.leafy && (m === MAT.soft || m === MAT.life || m === MAT.hide) ? MAT.leafy : m;
-MAT.heap = lifeMat(); MAT.heap.defines = { G_HEAP: '' }; MAT.food.defines = { G_CLAY: '' }; MAT.hide.defines = { G_CLAY: '' };
+MAT.peek.userData.kin = MAT.soft; /* 그림자 아끼기(look/cast.js)가 같은 것으로 본다: 드리우는 그림자가 똑같다 */ MAT.heap = lifeMat(); MAT.heap.defines = { G_HEAP: '' }; MAT.food.defines = { G_CLAY: '' }; MAT.hide.defines = { G_CLAY: '' };
 const mesh = (g, m = MAT.soft) => { const o = new THREE.Mesh(g, leafMat(g, m)); o.castShadow = true; return o; };
 
 /* ---------- 동물 ---------- */

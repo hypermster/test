@@ -13,7 +13,7 @@ const slab = (w, h, d, col, x, y, z) => { const m = own(new THREE.Mesh(new THREE
 // 책상보: 옅은 체크무늬
 const cloth = () => { const q = document.createElement('canvas'), g = q.getContext('2d'); q.width = q.height = 128; g.fillStyle = '#fdf0da'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#f6c9a166'; g.fillRect(0, 0, 64, 128); g.fillRect(0, 0, 128, 64); g.strokeStyle = '#ffffff66'; g.lineWidth = 2; for (let k = 4; k < 128; k += 8) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 128); g.moveTo(0, k); g.lineTo(128, k); g.stroke(); } const t = new THREE.CanvasTexture(q); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(46, 36); t.anisotropy = 4; return t; };
 export default function start(c) {
-  const L = c.lv - 1, h = c.hero, Rnd = () => Math.random(), Q = globalThis.__pop ? globalThis.__pop() : bind(Rnd, L), N = Q.length, who = shuffle(FRIENDS).slice(0, N), px = min(SCR.w, SCR.h) * min(devicePixelRatio || 1, 3) > 760 ? 2048 : 1600;
+  const L = c.lv - 1, h = c.hero, deck = { x: 0, z: 0 }, Rnd = () => Math.random(), Q = globalThis.__pop ? globalThis.__pop() : bind(Rnd, L), N = Q.length, who = shuffle(FRIENDS).slice(0, N), px = min(SCR.w, SCR.h) * min(devicePixelRatio || 1, 3) > 760 ? 2048 : 1600;
   const kids = who.map(k => { const i = new Image(); i.src = c.pic('a', k); return i; }), kid = k => kids[k];
   c.look(c.stages[0]); c.sky('#f3d9bd', 60, 130); c.fall(null); c.life(1e5);
   /* ---------- 책상과 책 ---------- */
@@ -60,7 +60,7 @@ export default function start(c) {
   }
   function play(dt) {
     const s = P.state.s, i = P.idx(s); const busy = walk(dt);
-    if (at >= 0 && !busy && P.moving?.(at)) { const q = P.world(P.kind === 'sea' ? P.boat.concat(2.05) : [P.stop(at)[0], P.top(at - 1), P.stop(at)[2]]); h.x = q[0]; h.y = q[1]; h.z = q[2]; }
+    if (at >= 0 && !busy && P.moving?.(at)) { const q = P.world(P.kind === 'sea' ? P.boat.concat(2.05) : [P.stop(at)[0], P.top(at - 1), P.stop(at)[2]]); deck.x += q[0] - h.x; deck.z += q[2] - h.z; /* 움직이는 종이 조각에 실려 간 만큼은 바닥이 옮겨 간 것 */ h.x = q[0]; h.y = q[1]; h.z = q[2]; }
     if (!busy) {
       if (at < 0) at = 0;
       else if (i < at && P.kind === 'garden') { way.push(P.world(P.stop(i)).concat(1)); at = i; c.sfx.puff(); }
@@ -123,6 +123,7 @@ export default function start(c) {
       for (let i = flying.length - 1; i >= 0; i--) { const f = flying[i]; f.t += dt; if (f.t > .9) { flying.splice(i, 1); f.m.removeFromParent(); stars++; show(); c.sfx.coin(); } else { const e = f.t / .9; f.m.position.set(f.x + (0 - f.x) * e * e, f.y + e * 3.2, f.z + e * 3); f.m.scale.setScalar(.5 + sin(e * PI) * .5); f.m.rotation.y = e * 9; } }
     },
     view(l, e) { const q = layout(); l.set(0, q.ly, 3); e.set(0, q.ly + q.sa * q.k, 3 + q.ca * q.k); },
+    ground: deck,      /* 주인공이 딛고 선 바닥의 자리: 걸음은 이 바닥을 기준으로 잰다 */
     pose(m, T) { m.g.scale.setScalar(S0 * (P.small && at === 0 && ph === 'play' && !leg ? P.small : 1)); const b = m.b; if (h.air > 0 || ph === 'glide') { b.armL.rotation.set(-.4, 0, ph === 'glide' ? .5 : 1.7); b.armR.rotation.set(ph === 'glide' ? -2.9 : -.4, 0, ph === 'glide' ? -.1 : -1.7); b.legL.rotation.x = -.5; b.legR.rotation.x = .35; } },
     key(k) { if (ph === 'play' && !slow()) P.keyd(k); else if (ph === 'wait' && /Enter|Space|ArrowRight/.test(k)) turn(); },
     bot(dt) { bt -= dt; if (bt > 0) return {}; bt = .35; if (ph === 'play' && at >= 0 && !leg && !way.length && P.calm) { const f = P.flaps.find(f => f.what === 'star' && !f.open); if (f) { peekIn(f); return {}; } const a = solve(P.state.s, P.q.key, P.q.next, P.q.won); if (a?.[0]) P.does(a[0]); } else if (ph === 'wait' && pt > .6) turn(); return {}; },

@@ -37,7 +37,15 @@ void main(){
   c+=textureLod(tB,v,0.).rgb*uK.y*(1.-c*.6);
   c=c*uGain+uLift*(1.-c);c*=1.-.09*c*c;float y=dot(c,vec3(.2126,.7152,.0722));c=max(vec3(0.),mix(vec3(y),c,uTone.x));
   c=sqrt(c);c=mix(c,c*c*(3.-2.*c),uTone.y);vec2 e=v-.5;c*=1.-dot(e,e)*uTone.z;
-  c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(c,1.);}`;
+  c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(mix(c4.rgb,c,uK.w),1.);}`;
+// 느린 휴대폰의 마지막 그림: 틈새 그늘·빛줄기·번지는 빛은 빼고 색 보정과 또렷하게만 (LAST와 같은 셈, 같은 차례). uK.w = 색 보정의 세기: 0이면 그린 그림 그대로다 (화면에 바로 그리는 단계와 스르르 오간다)
+const LITE = `precision highp float;uniform sampler2D tC;uniform vec4 uK,uTone;uniform vec3 uLift,uGain;varying vec2 v;
+void main(){
+  vec3 c0=textureLod(tC,v,0.).rgb,c=c0;
+  if(uK.z>0.){vec2 h=1./vec2(textureSize(tC,0));vec3 n=textureLod(tC,v+vec2(0.,h.y),0.).rgb,s=textureLod(tC,v-vec2(0.,h.y),0.).rgb,e=textureLod(tC,v+vec2(h.x,0.),0.).rgb,w=textureLod(tC,v-vec2(h.x,0.),0.).rgb,lo=min(c,min(min(n,s),min(e,w))),hi=max(c,max(max(n,s),max(e,w)));c=clamp(c+(c*4.-n-s-e-w)*uK.z,lo-.02,hi+.02);}
+  c*=c;c=c*uGain+uLift*(1.-c);c*=1.-.09*c*c;float y=dot(c,vec3(.2126,.7152,.0722));c=max(vec3(0.),mix(vec3(y),c,uTone.x));
+  c=sqrt(c);c=mix(c,c*c*(3.-2.*c),uTone.y);vec2 e=v-.5;c*=1.-dot(e,e)*uTone.z;
+  c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;gl_FragColor=vec4(mix(c0,c,uK.w),1.);}`;
 // 색 보정: [어두운 곳에 더할 빛, 밝은 곳에 곱할 빛, 진하기, 또렷함, 가장자리, 그늘 빛깔, 빛줄기, 번지는 빛, 번지기 시작하는 밝기]
 export const GRADES = {
   plain: { lift: [0, 0, 0], gain: [1, 1, 1], sat: 1.04, con: .04, vig: .12, shade: [.42, .34, .44], ray: .5, glow: .3, cut: .93 },
@@ -63,34 +71,44 @@ export function makeLens({ renderer, sun, grain }) {
     air: mk(AIR, { tD: null, tS: null, tG: grain, uPj: V4(), uK: V4(), uNF: V2(), uPx: V2(), uCw: new THREE.Matrix4(), uS: new THREE.Matrix4(), uTop: V3(6.5, 0, 0), uT: 0, uSh: 1 }),
     soft: mk(SOFT, { t: null }), down: mk(DOWN, { t: null, uPx: V2(), uCut: 0 }), up: mk(UP, { t: null, t2: null, uPx: V2() }),
     last: mk(LAST, { tC: null, tA: null, tB: null, tD: null, uPx: V2(), uNF: V2(), uK: V4(), uHero: V4(.5, .5, .1, .1), uTone: V4(), uM: V4(), uSun: V3(), uLift: V3(), uGain: V3(1, 1, 1), uShade: V3(), uRe: new THREE.Matrix4() }),
+    lite: mk(LITE, { tC: null, uK: V4(), uTone: V4(), uLift: V3(), uGain: V3(1, 1, 1) }),
   };
   const rt = (w, h, o = {}) => { const r = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, ...o }); r.texture.generateMipmaps = false; return r; };
   // 화면에 바로 그릴 때와 똑같은 빛깔로 담는다 (재질을 두 벌 만들지 않아도 된다)
   const asScreen = r => { r.isXRRenderTarget = true; r.texture.colorSpace = THREE.SRGBColorSpace; r.texture.internalFormat = 'RGBA8'; return r; };
-  let T = null, w0 = 0, h0 = 0, q0 = -1; const now = { ...structuredClone(GRADES.plain) }, prev = new THREE.Matrix4(), vp = new THREE.Matrix4(), inv = new THREE.Matrix4(), eye = V3(), was = V3(), dir = V3(), dir0 = V3(), size = V2(); let fresh = true, skip = false;
-  function free() { if (!T) return; T.main.depthTexture.dispose(); for (const r of [T.main, T.air, T.soft, ...T.b, ...T.u]) r.dispose(); T = null; }
+  let T = null, w0 = 0, h0 = 0, q0 = -1; const now = { ...structuredClone(GRADES.plain) }, prev = new THREE.Matrix4(), vp = new THREE.Matrix4(), inv = new THREE.Matrix4(), eye = V3(), was = V3(), dir = V3(), dir0 = V3(), size = V2(); let fresh = true, skip = false, hot = false;
+  function free() { if (!T) return; T.main.depthTexture?.dispose(); for (const r of [T.main, T.air, T.soft, ...T.b, ...T.u]) r?.dispose(); T = null; }
   function fit(w, h, q) {
-    if (T && w === w0 && h === h0 && q === q0) return; free(); w0 = w; h0 = h; q0 = q;
+    if (T && w === w0 && h === h0 && q === q0) return; free(); w0 = w; h0 = h; q0 = q; fresh = true;
+    /* 가벼운 단계(q 1)는 색 보정만 하므로 그림 한 장이면 된다. 깊이도 따로 꺼내 두지 않는다 */
+    if (q < 2) { T = { main: asScreen(rt(w, h, { depthBuffer: true, samples: 4, resolveDepthBuffer: false })), air: null, soft: null, b: [], u: [] }; return; }
     const main = asScreen(rt(w, h, { depthBuffer: true, samples: 4 })); main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     const a = q > 2 ? 2 : 2.6, dim = k => [max(8, round(w / k)), max(8, round(h / k))]; T = { main, air: rt(...dim(a)), soft: rt(...dim(a)), b: [4, 8, 16, 32].map(k => rt(...dim(k))), u: [4, 8, 16].map(k => rt(...dim(k))) };
   }
   const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(S, O); };
   const lerp = (a, b, k) => Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * k) : a + (b - a) * k;
   return {
-    M, now, free, cut() { fresh = true; }, /* 카메라가 뚝 옮겨 가면 그 한 장은 번지지 않게 */ hop() { skip = true; }, get main() { return T?.main; }, asScreen,
+    M, now, free,
+    /* 막 뒤에서: 아직 안 쓴 쪽의 마지막 그림 셰이더도 미리 만들어 둔다 (놀다가 단계가 바뀌어도 멈칫하지 않게) */
+    warm() { if (hot) return; hot = true; const was = renderer.getRenderTarget(), tiny = rt(8, 8); try { for (const k in M) { quad.material = M[k]; renderer.setRenderTarget(k === 'last' || k === 'lite' ? null : tiny); renderer.compile(S, O); } } catch (e) { console.error(e); } renderer.setRenderTarget(was); tiny.dispose(); },
+    cut() { fresh = true; }, /* 카메라가 뚝 옮겨 가면 그 한 장은 번지지 않게 */ hop() { skip = true; }, get main() { return T?.main; }, asScreen,
     // hero = 화면에서 주인공이 있는 자리 [x, y, 너비, 높이] (0~1), motion = 빠를 때 번지는 정도
-    draw(scene, cam, { q, dt, grade, time, hero, motion = 0, base = 0, sharp = 0 }) {
+    /* fx = 틈새 그늘·빛줄기·번지는 빛·모션 블러의 세기 (0~1). 0이면 가벼운 그리기(q 1)와 똑같은 그림이 나온다 (단계가 바뀔 때 스르르 넘어가는 데 쓴다) */
+    draw(scene, cam, { q, dt, grade, time, hero, motion = 0, base = 0, sharp = 0, fx = 1, gx = 1 }) {
       renderer.getDrawingBufferSize(size); fit(size.x, size.y, q);
       const g = GRADES[grade] || GRADES.plain, k = fresh ? 1 : 1 - Math.exp(-dt * 2.5); for (const e in now) now[e] = lerp(now[e], g[e], k);
       renderer.setRenderTarget(T.main); SHY.value = .42; renderer.render(scene, cam); SHY.value = 1;
       const clear = renderer.autoClear; renderer.autoClear = false; const P = cam.projectionMatrix.elements;
+      if (q < 2) {        /* 색 보정, 가장자리 어둡게, 또렷하게만 */
+        const L = M.lite.uniforms; L.tC.value = T.main.texture; L.uK.value.set(0, 0, sharp, gx); L.uTone.value.set(now.sat, now.con, now.vig, 0); L.uLift.value.set(...now.lift); L.uGain.value.set(...now.gain); fresh = skip = false; pass(M.lite, null); renderer.autoClear = clear; return;
+      }
       const A = M.air.uniforms, map = sun.shadow.map?.texture, rays = map && renderer.shadowMap.enabled && sun.castShadow ? now.ray * .013 : 0;
-      A.tD.value = T.main.depthTexture; A.tS.value = map || null; A.uPj.value.set(P[0], P[5], P[8], P[9]); A.uNF.value.set(cam.near, cam.far); A.uPx.value.set(1 / T.air.width, 1 / T.air.height); A.uCw.value.copy(cam.matrixWorld); A.uS.value.copy(sun.shadow.matrix); A.uK.value.set(1.15, .62, rays, 0); A.uTop.value.set(base + 6.5, base, 0); A.uT.value = time; pass(M.air, T.air); M.soft.uniforms.t.value = T.air.texture; pass(M.soft, T.soft);
+      A.tD.value = T.main.depthTexture; A.tS.value = map || null; A.uPj.value.set(P[0], P[5], P[8], P[9]); A.uNF.value.set(cam.near, cam.far); A.uPx.value.set(1 / T.air.width, 1 / T.air.height); A.uCw.value.copy(cam.matrixWorld); A.uS.value.copy(sun.shadow.matrix); A.uK.value.set(1.15 * fx, .62, rays * fx, 0); A.uTop.value.set(base + 6.5, base, 0); A.uT.value = time; pass(M.air, T.air); M.soft.uniforms.t.value = T.air.texture; pass(M.soft, T.soft);
       const D = M.down.uniforms, U = M.up.uniforms; let src = T.main; T.b.forEach((r, i) => { D.t.value = src.texture; D.uPx.value.set(1 / src.width, 1 / src.height); D.uCut.value = i ? 0 : now.cut; pass(M.down, r); src = r; });
       for (let i = 2; i >= 0; i--) { U.t.value = src.texture; U.t2.value = T.b[i].texture; U.uPx.value.set(1 / src.width, 1 / src.height); pass(M.up, T.u[i]); src = T.u[i]; }
       const L = M.last.uniforms; vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); inv.copy(vp).invert(); eye.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(dir);
-      const jump = fresh || skip || eye.distanceTo(was) > 3.2 || dir.dot(dir0) < .9; L.uRe.value.multiplyMatrices(prev, inv); L.uM.value.set(jump || !motion ? 0 : motion * min(1.6, .0167 / max(dt, .004)), .045, size.x / size.y, 0); prev.copy(vp); was.copy(eye); dir0.copy(dir); fresh = skip = false;
-      L.tC.value = T.main.texture; L.tA.value = T.soft.texture; L.tB.value = src.texture; L.tD.value = T.main.depthTexture; L.uPx.value.set(1 / T.air.width, 1 / T.air.height); L.uNF.value.set(cam.near, cam.far); L.uK.value.set(1, now.glow, sharp, 0); if (hero) L.uHero.value.set(...hero); L.uTone.value.set(now.sat, now.con, now.vig, 0); L.uSun.value.set(sun.color.r, sun.color.g, sun.color.b); L.uLift.value.set(...now.lift); L.uGain.value.set(...now.gain); L.uShade.value.set(...now.shade); pass(M.last, null);
+      const jump = fresh || skip || eye.distanceTo(was) > 3.2 || dir.dot(dir0) < .9; L.uRe.value.multiplyMatrices(prev, inv); L.uM.value.set(jump || !motion ? 0 : motion * fx * min(1.6, .0167 / max(dt, .004)), .045, size.x / size.y, 0); prev.copy(vp); was.copy(eye); dir0.copy(dir); fresh = skip = false;
+      L.tC.value = T.main.texture; L.tA.value = T.soft.texture; L.tB.value = src.texture; L.tD.value = T.main.depthTexture; L.uPx.value.set(1 / T.air.width, 1 / T.air.height); L.uNF.value.set(cam.near, cam.far); L.uK.value.set(1, now.glow * fx, sharp, gx); if (hero) L.uHero.value.set(...hero); L.uTone.value.set(now.sat, now.con, now.vig, 0); L.uSun.value.set(sun.color.r, sun.color.g, sun.color.b); L.uLift.value.set(...now.lift); L.uGain.value.set(...now.gain); L.uShade.value.set(...now.shade); pass(M.last, null);
       renderer.autoClear = clear;
     },
   };

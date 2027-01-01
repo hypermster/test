@@ -19,11 +19,12 @@ const KIND = [
   /* 7 반들반들 */ (u, v) => { const n = fbm(u, v, 5, 5, 2, 15); return [n * .3, .2 + n * .14, 1.2]; },
 ];
 export function makeGrain() {
-  const D = new Uint8Array(N * N * 4 * KINDS), H = new Float32Array(N * N), R = new Float32Array(N * N);
+  const D = new Uint8Array(N * N * 4 * KINDS), H = new Float32Array(N * N), R = new Float32Array(N * N), rough = [];
   KIND.forEach((f, k) => {
     let lo = 9, hi = -9, amp = 1; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const [h, r, a] = f(x / N, y / N), i = y * N + x; H[i] = h; R[i] = r; amp = a; lo = min(lo, h); hi = max(hi, h); }
     let mid = 0; for (const h of H) mid += h; mid /= N * N; const span = max(hi - mid, mid - lo) || 1;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, o = (k * N * N + i) * 4, e = 1, dx = (H[y * N + (x + e) % N] - H[y * N + (x - e + N) % N]) * amp * 3, dy = (H[(y + e) % N * N + x] - H[(y - e + N) % N * N + x]) * amp * 3, l = 1 / sqrt(1 + dx * dx + dy * dy); D[o] = (-dx * l * .5 + .5) * 255; D[o + 1] = (-dy * l * .5 + .5) * 255; D[o + 2] = min(1, R[i]) * 255; D[o + 3] = ((H[i] - mid) / span * .5 + .5) * 255; }
+    let r = 0; for (const v of R) r += min(1, v); rough.push(r / (N * N));        /* 결을 짚지 않는 가벼운 단계에서 쓰는 평균 거칠기 */
   });
-  const t = new THREE.DataArrayTexture(D, N, N, KINDS); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; return t;
+  const t = new THREE.DataArrayTexture(D, N, N, KINDS); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true; t.userData.rough = rough; return t;
 }
