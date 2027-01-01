@@ -28,7 +28,7 @@ if(gA.x>0.){
   #elif defined(G_HEAP)
   /* 눈 둔덕: 아주 많이 겹쳐 놓으므로 결은 위에서 한 번만 짚고, 하늘은 비추지 않는다 */
   gRo=.7;gSp=.02;gWax=1.1;gInk=vec3(.016,.045,.095);
-  {if(gQ.y<.5){vec3 p=vGp*.55;vec4 t=textureGrad(gGrain,vec3(p.zx,6.),dFdx(p).zx,dFdy(p).zx);normal=normalize(normal+normalMatrix*vec3(t.y-.5,0.,t.x-.5)*(.63*gA.x/(length(normalMatrix[1])+1e-4)));gCav=1.+min(t.a-.5,0.)*.1;}
+  {if(gQ.y<1.){float lq=1.-gQ.y;vec3 p=vGp*.55;vec4 t=textureGrad(gGrain,vec3(p.zx,6.),dFdx(p).zx,dFdy(p).zx);normal=normalize(normal+normalMatrix*vec3(t.y-.5,0.,t.x-.5)*(.63*lq*gA.x/(length(normalMatrix[1])+1e-4)));gCav=1.+min(t.a-.5,0.)*.1*lq;}
   if(gA.z>.5){vec3 f=floor(vGp*26.);float h=fract(sin(dot(f,vec3(12.99,78.23,37.72)))*43758.5),e=fract(h*17.+dot(normalize(vViewPosition),vec3(3.1,5.7,1.9))*2.3);gGloss+=vec3(.85,.93,1.)*step(.93,h)*smoothstep(.9,1.,e)*.9*(1.-smoothstep(12.,30.,length(vViewPosition)));}}
   #else
   /* 구름 그림자나 아직 안 깨어난 잿빛이 섞이기 전의 제 빛깔로 알아본다. 안 그러면 하얀 것이 그늘에서 돌처럼 바뀐다 */
@@ -60,11 +60,12 @@ if(gA.x>0.){
     if(k!=1.&&k!=2.&&k!=6.){k=4.;a=.55;c=.14;z=1.5;ro=1.3;gThin=float(G_THIN);gWax=.5;gSp=.028;}
   #endif
   if(k==6.)gInk=vec3(.016,.045,.095);
-  /* 가벼운 겉면(gQ.y): 결 그림을 짚지 않고 겉면마다의 평균 거칠기만 쓴다. 반짝임과 빛깔의 결은 그대로다 */
-  if(gQ.y>.5){gRo=clamp(GM[int(k)]*ro,.16,1.);gThin*=.75;}
-  else{vec3 b;vec4 t=gTap(vGp*z,vGn,k,b);float g=(t.a-.5)*2.;
-  normal=normalize(normal+normalMatrix*b*(a*gA.x*1.5/(length(normalMatrix[1])+1e-4)));
-  gRo=clamp(t.b*ro,.16,1.);gCav=1.+min(g,0.)*c;diffuseColor.rgb*=1.+g*c*.55*gA.x;gThin*=.5+.5*t.a;}
+  /* 가벼운 겉면(gQ.y = 1): 결 그림을 짚지 않고 겉면마다의 평균 거칠기만 쓴다. 반짝임과 빛깔의 결은 그대로다.
+     0과 1 사이는 두 겉면을 그만큼 섞는다: 놀이 중에 단계가 바뀔 때 한 장면 만에 달라지지 않고 스르르 넘어간다 (lq = 결이 남은 정도) */
+  if(gQ.y>=1.){gRo=clamp(GM[int(k)]*ro,.16,1.);gThin*=.75;}
+  else{float lq=1.-gQ.y;vec3 b;vec4 t=gTap(vGp*z,vGn,k,b);float g=(t.a-.5)*2.*lq;
+  normal=normalize(normal+normalMatrix*b*(a*lq*gA.x*1.5/(length(normalMatrix[1])+1e-4)));
+  gRo=clamp(mix(GM[int(k)],t.b,lq)*ro,.16,1.);gCav=1.+min(g,0.)*c;diffuseColor.rgb*=1.+g*c*.55*gA.x;gThin*=mix(.75,.5+.5*t.a,lq);}
   #ifndef G_GROUND
   {float cv=length(fwidth(vGn))/(length(fwidth(vGp))+1e-4);gRo=mix(max(gRo,.52),gRo,smoothstep(.15,1.6,cv));}
   #endif
@@ -72,6 +73,8 @@ if(gA.x>0.){
   if(gN.y>0.){gRo=mix(gRo,gRo*.5,gN.y);gSp+=.03*gN.y;}
   if(gA.z>.5&&k==6.){vec3 f=floor(vGp*26.);float h=fract(sin(dot(f,vec3(12.99,78.23,37.72)))*43758.5),e=fract(h*17.+dot(normalize(vViewPosition),vec3(3.1,5.7,1.9))*2.3);gGloss+=vec3(.85,.93,1.)*step(.93,h)*smoothstep(.9,1.,e)*.9*(1.-smoothstep(12.,30.,length(vViewPosition)));}
   #endif
+  /* gA.x가 0과 1 사이일 때 (아주 가벼운 단계와 스르르 오갈 때): 결의 그늘과 반짝임을 그만큼만 입힌다 */
+  gCav=mix(1.,gCav,gA.x);gGloss*=gA.x;
 }
 `;
 const LIT = `varying vec3 vViewPosition;
@@ -79,8 +82,8 @@ struct LambertMaterial{vec3 diffuseColor;float specularStrength;};
 void RE_Direct_Lambert(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in LambertMaterial material,inout ReflectedLight reflectedLight){
   float nl=dot(geometryNormal,directLight.direction);vec3 irr=saturate(nl)*directLight.color;reflectedLight.directDiffuse+=irr*BRDF_Lambert(material.diffuseColor);
   if(gA.x>0.){vec3 h=normalize(directLight.direction+geometryViewDir);float nh=saturate(dot(geometryNormal,h)),lh=saturate(dot(directLight.direction,h)),a=gRo*gRo,q=nh*nh*(a*a-1.)+1.;
-    gGloss+=irr*min(a*a/(max(.1,lh*lh)*(gRo*4.+2.)*q*q),16.)*gSp*RECIPROCAL_PI;
-    float band=smoothstep(-.45,.1,nl)*(1.-smoothstep(.1,.62,nl));reflectedLight.directDiffuse+=directLight.color*band*gWax*material.diffuseColor*gInk;}
+    gGloss+=irr*min(a*a/(max(.1,lh*lh)*(gRo*4.+2.)*q*q),16.)*gSp*RECIPROCAL_PI*gA.x;
+    float band=smoothstep(-.45,.1,nl)*(1.-smoothstep(.1,.62,nl));reflectedLight.directDiffuse+=directLight.color*band*gWax*material.diffuseColor*gInk*gA.x;}
 }
 void RE_IndirectDiffuse_Lambert(const in vec3 irradiance,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in LambertMaterial material,inout ReflectedLight reflectedLight){reflectedLight.indirectDiffuse+=irradiance*gCav*BRDF_Lambert(material.diffuseColor);}
 #define RE_Direct RE_Direct_Lambert
@@ -89,10 +92,10 @@ void RE_IndirectDiffuse_Lambert(const in vec3 irradiance,const in vec3 geometryP
 const OUT = `if(gA.x>0.){vec3 v=normalize(vViewPosition),r=inverseTransformDirection(reflect(-v,normal),viewMatrix);float nv=saturate(dot(normal,v)),f=gSp+max(0.,1.-gRo-gSp)*pow(1.-nv,5.)*.75;
   #if !defined(G_BLADE)&&!defined(G_LEAF)&&!defined(G_HEAP)
   /* 가벼운 겉면에서는 반들반들한 것(물, 젖은 땅, 사탕)에만 하늘을 비춘다 */
-  if(gQ.y<.5||gRo<.3)gGloss+=textureLod(gSky,vec2(atan(r.z,r.x)*.1591549+.5,acos(clamp(r.y,-1.,1.))*.3183099),gRo*5.5).rgb*f*gA.y*gCav;
+  if(gQ.y<1.||gRo<.3)gGloss+=textureLod(gSky,vec2(atan(r.z,r.x)*.1591549+.5,acos(clamp(r.y,-1.,1.))*.3183099),gRo*5.5).rgb*f*gA.y*gCav*(gRo<.3?1.:1.-gQ.y);
   #endif
   #if NUM_DIR_LIGHTS>0
-  if(gThin>0.){vec3 l=directionalLights[0].direction;float t=saturate(.35-dot(normal,l)*.65)*(.45+.55*pow(saturate(dot(-l,v)),3.));gGloss+=directionalLights[0].color*diffuseColor.rgb*vec3(.95,1.,.55)*t*gThin*.075;}
+  if(gThin>0.){vec3 l=directionalLights[0].direction;float t=saturate(.35-dot(normal,l)*.65)*(.45+.55*pow(saturate(dot(-l,v)),3.));gGloss+=directionalLights[0].color*diffuseColor.rgb*vec3(.95,1.,.55)*t*gThin*.075*gA.x;}
   #endif
 }
 /* 밤: 등불 둘레는 따뜻하게 밝아지고, 유리창과 등불은 스스로 빛난다. 유리와 등불은 정해 둔 빛깔로 알아본다 */

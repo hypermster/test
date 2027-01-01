@@ -17,7 +17,8 @@ const ROOM = .66;
 export function makePace({ set, at = 0, quiet = false, first = () => false, note = () => { }, shot = null }) {
   const R = new Float32Array(48), I = []; let n = 0, V = 1 / 60, V0 = 0, prev = 0, drawn = 0, debt = 0, every = 1, step = at, late = 0, slow = 0, seen = 0, busy = 0, calm = 0, hold = 40, t = 0, near = 0, last = null;
   const base = () => max(1, floor(1 / 60 / V + .3)), beat = () => { every = base() * (STEPS[step][4] ? 2 : 1); if (V > .03) every = 1; };
-  const go = k => { step = max(0, min(STEPS.length - 1, k)); late = slow = 0; seen = 0; beat(); set(STEPS[step], step); note(step); };
+  /* how = 놀이 중에 바꿀 때 그림이 스르르 넘어가게 알려 준다: 'soft' = 눈앞에서 바뀐다, 'try' = 재 보려고 잠깐 바꾼다. 막 뒤에서는 비워 둔다 (바로 바뀐다) */
+  const go = (k, how) => { step = max(0, min(STEPS.length - 1, k)); late = slow = 0; seen = 0; beat(); set(STEPS[step], step, how); note(step); };
   // 그리느라 늦어진 것과 화면이 본디 느린 것을 헷갈리지 않게, 달리는 동안에는 더 빨라진 것만 받아들인다. 느려진 것은 막 뒤에서 다시 잴 때 안다
   function rate() { let m = 0; for (const v of R) m += v / 48; const q = snapRate(m); if (q < V * .85) { V = q; beat(); } }
   // 지금 단계로 몇 장면을 그려 보고 한 장면에 드는 시간을 어림한다: cpu = 계산, gpu = 그림 칩 (초). 처음 두 장은 새 크기에 맞추느라 느리므로 버린다.
@@ -64,12 +65,12 @@ export function makePace({ set, at = 0, quiet = false, first = () => false, note
       if (quiet || seen < 50) return;
       if (late > .13 || slow > .03) {                                                                                      // 1초에 서너 번만 늦어도 끊겨 보인다
         if (first()) { me.clear(); return; } calm = 0; hold = min(900, hold * 2); if (step >= STEPS.length - 1) { late = slow = 0; seen = 0; return; }
-        return go(step < HALF ? busy > .72 * T ? HALF : min(HALF, step + (late > .55 ? 2 : 1)) : step + (late > .55 ? 2 : 1));
+        return go(step < HALF ? busy > .72 * T ? HALF : min(HALF, step + (late > .55 ? 2 : 1)) : step + (late > .55 ? 2 : 1), 'soft');
       }
       // 오래 매끈했고 가만히 서 있을 때만, 한 칸 좋은 그림을 그 자리에서 재 본다. 맞으면 올라가고 안 맞으면 조용히 그대로 둔다 (해 보다가 끊기는 일이 없다)
       calm = late < .02 ? calm + raw : 0; if (calm > hold && step > 0 && free && shot && busy < .6 * T) {
-        calm = 0; const was = step; let ok = false; try { go(was - 1); const c = cost(); ok = !!c && load(c) < .85; } catch (e) { console.error(e); }
-        if (!ok) { hold = min(900, hold * 3); go(was); shot(); } me.clear();
+        calm = 0; const was = step; let ok = false; try { go(was - 1, 'try'); const c = cost(); ok = !!c && load(c) < .85; } catch (e) { console.error(e); }
+        if (!ok) hold = min(900, hold * 3); go(ok ? was - 1 : was, 'soft'); shot(); me.clear();           /* 잰 뒤에는 보이던 그림으로 한 장 다시 그려 두고, 올라갈 때는 거기서부터 스르르 바뀐다 */
       }
     },
   };

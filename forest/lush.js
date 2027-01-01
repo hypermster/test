@@ -83,10 +83,18 @@ export function turf(world, { tall = 1, tip, root, bloom = ['#ffffff', '#ffd23c'
   RINGS.forEach((q, i) => add(kept[i] ??= blades(q), GM[i], q[0], { near: q[4], far: q[7] })); if (bloom) add(kept.b ??= blooms(BLOOM), BM, BLOOM[0], { near: -9, far: BLOOM[3] });
   U.uMask.value = land.mask; U.uMap.value = land.map; U.uLand.value = land.size; U.uTall.value = tall; U.uSheen.value.set(...sheen); U.uDrift.value = drift; U.uTip.value.setRGB(...(tip || [1.3, 1.22, .72])); U.uRoot.value.setRGB(...(root || [.42, .6, .56])); bloom?.forEach((c, i) => U.uBloom.value[i].set(c)); G.add(breeze ??= winds()); breeze.visible = bloom !== null; world.add(G); thin(thick, true); return G;
 }
-export const thin = (k, force) => { if (k === thick && !force) return; thick = k; for (const { m } of land.m?.userData.rings || []) { const { n, per } = m.geometry.userData; m.geometry.setDrawRange(0, Math.round(per * (m.material === BM ? .5 + k / 2 : k * (U.uDrift.value ? .74 : 1))) * n); } };      // 느린 휴대폰에서는 풀을 줄인다
+/* 느린 휴대폰에서는 풀을 줄인다. how: 'soft' = 놀이 중에 눈앞에서 바뀐다. 한 번에 줄이면 풀밭이 확 달라져 보이므로 0.8초에 걸쳐 조금씩 바꾼다 (장면마다 pickCells가 잇는다).
+   'try' = 맞는지 재 보려고 잠깐 바꾼다 (바로 바꾸되 보이던 양을 적어 두었다가 'soft'에서 거기서부터 잇는다). 그 밖에는 바로 */
+let lawn = 1, lawnWas = null, lawnFrom = 1, lawnT = 0; const sow = k => { lawn = k; for (const { m } of land.m?.userData.rings || []) { const { n, per } = m.geometry.userData; m.geometry.setDrawRange(0, Math.round(per * (m.material === BM ? .5 + k / 2 : k * (U.uDrift.value ? .74 : 1))) * n); } };
+const grow = () => { if (!lawnT) return; const u = Math.min(1, (performance.now() - lawnT) / 800); sow(lawnFrom + (thick - lawnFrom) * u); if (u >= 1) lawnT = 0; };
+export const thin = (k, force, how) => {
+  if (how === 'try') { lawnWas ??= lawn; lawnT = 0; thick = k; return sow(k); }
+  if (how === 'soft' && land.m) { const from = lawnWas ?? lawn; lawnWas = null; thick = k; if (from === k) { lawnT = 0; return sow(k); } lawnFrom = from; lawnT = performance.now(); return sow(from); }
+  lawnWas = null; if (k === thick && !force && !lawnT && lawn === k) return; thick = k; lawnT = 0; sow(k);
+};
 // 화면에 들어오는 네모만 고른다
 function pickCells(cam) {
-  const G = land.m; if (!G?.visible || !cam) return; box.setFromProjectionMatrix(mx.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse.copy(cam.matrixWorld).invert())); const ex = cam.position.x, ez = cam.position.z, half = land.size / 2; U.uEye.value.set(ex, ez);
+  grow(); const G = land.m; if (!G?.visible || !cam) return; box.setFromProjectionMatrix(mx.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse.copy(cam.matrixWorld).invert())); const ex = cam.position.x, ez = cam.position.z, half = land.size / 2; U.uEye.value.set(ex, ez);
   for (const o of G.userData.rings) {
     const s = o.size, r = s * .72 + .6, far = Math.min(o.far.far, 95), n = Math.ceil(far / s), cx = Math.round(ex / s), cz = Math.round(ez / s), g = o.m.geometry; let a = g.attributes.cell, A = a.array, k = 0;
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const x = (cx + i) * s, z = (cz + j) * s, d = Math.hypot(x - ex, z - ez); if (d > far + r || d < o.near - r || Math.abs(x) > half || Math.abs(z) > half) continue; ball.center.set(x, .25, z); ball.radius = r; if (!box.intersectsSphere(ball)) continue; if (k * 2 + 2 > A.length) { const B = new Float32Array(Math.max(256, A.length * 2)); B.set(A); g.setAttribute('cell', a = new THREE.InstancedBufferAttribute(B, 2)); a.setUsage(THREE.DynamicDrawUsage); g._maxInstanceCount = undefined; A = B; } A[k * 2] = x; A[k * 2 + 1] = z; k++; }

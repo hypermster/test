@@ -871,7 +871,8 @@ function trial() {
   const gl = renderer.getContext(); if (document.hidden || gl.isContextLost()) return null; if (stale) resize(); const t0 = performance.now(); paint(1 / 60); const t1 = performance.now();
   renderer.setRenderTarget(null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); /* 지도 사진을 읽어 오는 중이면 그 그릇이 물려 있다 (three가 쓸 때 다시 물린다) */ gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, _px); const t2 = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, _px); return [(t1 - t0) / 1000, (t2 - t0) / 1000, (performance.now() - t2) / 1000];
 }
-const PACE = makePace({ at: LOOK.step, quiet: LOOK.hold, first: () => close && !(closeUp = false), shot: trial, set: ([q, r, grass, shade, , far, lite], n) => { LOOK.tier(q, n, far); LOOK.cheap(shade ? shade - 1 : 2, lite); SHADE.size(shade === 2 ? 1024 : lite ? 1280 : 1600); SHADE.none(!shade); sizeTo(Math.min(ratio0, r)); thin(grass); } });
+LOOK.mute = v => SHADE.none(v);
+const PACE = makePace({ at: LOOK.step, quiet: LOOK.hold, first: () => close && !(closeUp = false), shot: trial, set: ([q, r, grass, shade, , far, lite], n, how) => { LOOK.cheap(shade ? shade - 1 : 2, lite); LOOK.tier(q, n, far, how); SHADE.size(shade === 2 ? 1024 : lite ? 1280 : 1600); sizeTo(Math.min(ratio0, r)); thin(grass, false, how); } });
 if (LOOK.step) PACE.go(LOOK.step);
 function comeNear() {
   const D = devicePixelRatio || 1, on = closeUp && D > 2 && ratio === ratio0 && LOOK.q > 1 && (sheet === 'closet' || sheet === 'pet' || sheet === 'deco' && V.zoom < .75 || FA.live); if (on !== close) { close = on; stale = true; PACE.clear(); }
