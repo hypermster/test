@@ -196,16 +196,25 @@ export const reedGeo = () => make(b => { for (const [x, z, y, l] of [[0, 0, 1.35
 export const padGeo = f => make(b => { b.add('disc', '#5fb356', [0, 0, 0], [.52, .035, .5]).add('disc', '#7cc668', [.03, .015, 0], [.44, .03, .42]); ring(6, a => b.add('box', '#5fb356', [C(a) * .22, .034, S(a) * .22], [.36, .008, .02], [0, -a, 0])); if (f) { ring(7, a => b.add('mid', f, [C(a) * .13, .12, S(a) * .13], [.11, .05, .06], [0, -a, .7])); ring(5, a => b.add('mid', '#fff4fa', [C(a) * .06, .17, S(a) * .06], [.07, .05, .04], [0, -a, 1])); b.add('mini', GOLD, [0, .18, 0], .05); } }, 1);
 export const stoneGeo = () => make(b => b.add('lo', '#cfc8c0', [0, .08, 0], [.42, .24, .34], [0, .4, 0]).add('lo', '#bfb8b2', [.3, .05, .16], [.24, .17, .2]).add('lo', '#d9d3cb', [-.26, .06, .14], [.2, .15, .18]));
 // 물: 가장자리에서 가운데로 갈수록 깊어지고, 빛 무늬가 흔들린다. 낱점의 k = 0(가운데)~1(물가)
-export function lakeMesh(rim, time, glass) {
+// look = 그림 엔진. 새 그림을 알아듣지 못하는 휴대폰(look.bad)과 엔진이 없는 곳에서는 예전의 가벼운 물로 그린다
+export function lakeMesh(rim, time, look) {
   const A = 72, R = 10, P = [0, 0, 0], K = [0], I = []; for (let r = 1; r <= R; r++) for (let a = 0; a < A; a++) { const t = a / A * TAU, d = rim(t) * r / R; P.push(S(t) * d, 0, C(t) * d); K.push(r / R); }
   for (let a = 0; a < A; a++) { const b = (a + 1) % A; I.push(0, 1 + a, 1 + b); for (let r = 0; r < R - 1; r++) { const p = 1 + r * A; I.push(p + a, p + A + a, p + b, p + b, p + A + a, p + A + b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('deep', new THREE.Float32BufferAttribute(K, 1)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I);
-  const m = new THREE.MeshLambertMaterial({ color: '#ffffff' }); m.defines = { G_WET: '' }; m.onBeforeCompile = s => { s.uniforms.uT = time; s.vertexShader = 'attribute float deep;varying float vD;varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvD=deep;vW=(modelMatrix*vec4(position,1.)).xz;');
+  const m = new THREE.MeshLambertMaterial({ color: '#ffffff' }), glass = look?.mirror, o = new THREE.Mesh(g, m); o.receiveShadow = true; o.userData.own = true;
+  if (look && !look.bad) {
+    /* 진짜 물 (look/water.js): 비스듬히 볼수록 강해지는 비침, 바닥에 깔린 자갈과 일렁이는 빛 그물, 퍼져 나가는 물결 고리. 빛깔은 깊이에 따라 모래빛 → 옥빛 → 짙푸른빛 */
+    m.defines = { G_WATER: '' }; m.onBeforeCompile = s => look.water.dress(s, { mirror: glass, head: 'attribute float deep;varying float vD;', put: 'vD=deep;', pre: 'varying float vD;', d0: 'vD+sin(p.x*.9+p.y*.6+uT*.2)*.03+sin(p.y*1.3-p.x*.5)*.025',
+      ramp: 'w=mix(vec3(.008,.27,.45),vec3(.02,.55,.62),smoothstep(.15,.66,d1));w=mix(w,vec3(.26,.80,.70),smoothstep(.55,.86,d1));w=mix(w,vec3(.74,.86,.58),smoothstep(.8,1.,d1)*.85);w*=.93+.14*sin(p.x*.7+sin(p.y*.5+uT*.15)*2.);',
+      top: 'float wv=sin(uT*1.1+p.x*1.7+p.y)*.012,sf=smoothstep(.945,.97,vD+wv),r2=smoothstep(.02,.0,abs(vD+wv*1.6-.885-.018*sin(uT*.7)))*step(.35,sin(p.x*2.1+p.y*1.7+uT*.4)*.5+.5);w=mix(w,vec3(.94,1.,1.),clamp(sf*.85+r2*.55,0.,1.));' });
+    return o;
+  }
+  m.defines = { G_WET: '' }; m.onBeforeCompile = s => { s.uniforms.uT = time; s.vertexShader = 'attribute float deep;varying float vD;varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvD=deep;vW=(modelMatrix*vec4(position,1.)).xz;');
     s.fragmentShader = 'uniform float uT;varying float vD;varying vec2 vW;\nfloat net(vec2 p,float t){vec2 q=p;float v=0.;for(int i=0;i<3;i++){q+=vec2(sin(q.y*1.3+t),cos(q.x*1.2-t*.8))*.55;v+=abs(sin(q.x+q.y*.6));}return v/3.;}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       float d0=vD+sin(vW.x*.9+vW.y*.6+uT*.2)*.03+sin(vW.y*1.3-vW.x*.5)*.025;vec3 w=mix(vec3(.008,.27,.45),vec3(.02,.55,.62),smoothstep(.15,.66,d0));w=mix(w,vec3(.26,.80,.70),smoothstep(.55,.86,d0));w=mix(w,vec3(.74,.86,.58),smoothstep(.8,1.,d0)*.85);
       float n=net(vW*1.15,uT*.7),n2=net(vW*2.3+4.,-uT*.55);w+=vec3(.5,.85,.8)*(pow(1.-n,5.)*.8+pow(1.-n2,7.)*1.1*smoothstep(.45,.9,d0));w*=.93+.14*sin(vW.x*.7+sin(vW.y*.5+uT*.15)*2.);
       float wv=sin(uT*1.1+vW.x*1.7+vW.y)*.012,f=smoothstep(.945,.97,vD+wv),r2=smoothstep(.02,.0,abs(vD+wv*1.6-.885-.018*sin(uT*.7)))*step(.35,sin(vW.x*2.1+vW.y*1.7+uT*.4)*.5+.5);w=mix(w,vec3(.94,1.,1.),clamp(f*.85+r2*.55,0.,1.));diffuseColor.rgb=w;`); glass?.wet(s, 'vec2(sin(vW.y*2.1+uT*1.3)+sin(vW.x*3.7-uT*.9)*.6,sin(vW.x*2.3+uT*1.1)*.8+sin(vW.y*4.3-uT*1.6)*.6)*.0042'); };
-  const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.userData.own = true; return o;
+  return o;
 }
 
 /* ---------- 텃밭 ---------- */

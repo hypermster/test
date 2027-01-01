@@ -5,6 +5,7 @@ import { SCR } from '../size.js';
 import { tr } from '../lang.js';
 import { rnd, clamp, mix, pick, RAIN } from '../quest/kit.js';
 import { block, lakeMesh, dockGeo, boatGeo, reedGeo, padGeo, stoneGeo } from './art.js';
+import { aqua } from '../look/water.js';
 import { POND, JUNK, pondGeo, outNow } from './fish.js';
 import { ball, ringOf, wandGeo, hold, needOf, fit, sizeAt, judge, tick, deep, popAt, POP, LAY, SPEED } from './bubble.js';
 const { sin, cos, hypot, atan2, PI, min, max } = Math, TAU = PI * 2, PAY = [0, 3, 6, 12, 30], RATE = [0, 10, 5, 2, .55], REACH = 9.6;
@@ -13,7 +14,7 @@ const rim = a => 7.1 * (1 + .07 * sin(a * 3 + .6) + .045 * sin(a * 5 + 2));
 
 export function makeLake(c) {
   const { S, hero, sfx, burst, input, turn, hint } = c; S.fish ??= {};
-  let X = 0, Z = 0, st = 'off', t = 0, pond = [], F = null, wand, bub, wrap, band, mark, wave, wt = 1, got = null, quiet = false, card = null, boat, box = null, cry = null, pal = 0, rushes = [], down = false, q = 0, step1 = 0, layer = 0, need = .5, verdict = 0, late = 0, outs = [], due = [], now = 0, miss = 0, glow = 0, side = 0; const tip = new THREE.Vector3(), up = new THREE.Vector3(), at0 = new THREE.Vector3(), p = new THREE.Vector3(), time = { value: 0 };
+  let X = 0, Z = 0, st = 'off', t = 0, pond = [], F = null, wand, bub, wrap, band, mark, wave, wt = 1, got = null, quiet = false, card = null, boat, box = null, cry = null, pal = 0, rushes = [], down = false, q = 0, step1 = 0, layer = 0, need = .5, verdict = 0, late = 0, outs = [], due = [], now = 0, miss = 0, glow = 0, side = 0; const tip = new THREE.Vector3(), up = new THREE.Vector3(), at0 = new THREE.Vector3(), p = new THREE.Vector3(), time = aqua.clock, /* 새 물을 그리지 못하는 휴대폰에서는 예전처럼 하얀 고리 하나로 물결을 보여 준다 */ old = !c.look || c.look.bad;
   const inDock = (x, z) => Math.abs(x - X - 2.4) < 1.05 && z > Z + 2.2 && z < Z + 8.4, stand = () => [X + 2.4, Z + 4];
   const edge = (x, z) => { const dx = x - X, dz = z - Z; return hypot(dx, dz) - rim(atan2(dx, dz)); };
   // 서쪽 물가는 마을 끝이라 지나갈 수 없다: 늘 동쪽으로 돈다. 남서쪽 안내판은 물가 쪽으로 지난다
@@ -30,7 +31,7 @@ export function makeLake(c) {
     return out;
   }
   function start() {
-    [X, Z] = c.at.lake; st = 'off'; quiet = down = false; pond = []; outs = []; due = []; F = got = null; const W = c.add(lakeMesh(rim, time, c.look?.mirror)); if (c.look) c.look.pool = { o: W, r: 8, y: .05, k: 1, every: 2 }; W.position.set(X, .045, Z); W.renderOrder = 1;
+    [X, Z] = c.at.lake; st = 'off'; quiet = down = false; pond = []; outs = []; due = []; F = got = null; const W = c.add(lakeMesh(rim, time, c.look)); aqua.calm(); if (c.look) c.look.pool = { o: W, r: 8, y: .05, k: 1, every: 2 }; W.position.set(X, .045, Z); W.renderOrder = 1;
     const stones = [], reeds = rushes = [], pads = [[], []]; for (let k = 0; k < 46; k++) { const a = k / 46 * TAU, x = X + sin(a) * (rim(a) + .22), z = Z + cos(a) * (rim(a) + .22); if (Math.abs(x - X - 2.4) < 1.5 && z > Z) continue; stones.push({ x, z, a: a * 3, s: rnd(.75, 1.25) }); } for (let k = 0; k < 26; k++) { const a = 1.2 + k / 26 * 3.9 + rnd(.12), d = rim(a) + rnd(-.55, .5); reeds.push({ x: X + sin(a) * d, z: Z + cos(a) * d, a: rnd(6), s: rnd(.75, 1.25) }); }
     for (let k = 0; k < 11; k++) { const a = rnd(1.1, 5.3), d = rim(a) * rnd(.72, .9); pads[k % 2].push({ x: X + sin(a) * d, z: Z + cos(a) * d, y: .07, a: rnd(6), s: rnd(.75, 1.15) }); }
     c.scatter(c.G3('tw_stone', stoneGeo), MAT.soft, stones, true); c.scatter(c.G3('tw_reed', reedGeo), MAT.sway, reeds, true); c.scatter(c.G3('tw_pad0', () => padGeo('#ff9fc4')), MAT.soft, pads[0], false); c.scatter(c.G3('tw_pad1', () => padGeo('')), MAT.soft, pads[1], false);
@@ -45,7 +46,10 @@ export function makeLake(c) {
   function spot() { for (;;) { const a = rnd(TAU), d = Math.sqrt(Math.random()) * rim(a) * .72, x = X + sin(a) * d, z = Z + cos(a) * d; if (!inDock(x, z) && hypot(x - boat.position.x, z - boat.position.z) > 1.7) return [x, z]; } }
   function spawn(k = choose()) { const m = new THREE.Mesh(pondGeo(k), MAT.food), [x, z] = spot(), [tx, tz] = spot(), s = sizeOf(k), f = { k, m, s, x, z, tx, tz, a: rnd(TAU), st: 'swim', w: rnd(9), v: JUNK[k] ? .12 : rnd(.45, .85), dive: 1, hop: 0, hw: rnd(3, 14), life: rare(k) ? rnd(40, 60) : 1e9, sp: 0 }; m.scale.setScalar(s); m.rotation.order = 'YXZ'; m.position.set(x, -2, z); c.add(m); pond.push(f); return f; }
   const drop = f => { f.m.removeFromParent(); const i = pond.indexOf(f); if (i >= 0) pond.splice(i, 1); if (F === f) F = null; };
-  const splash = (x, z, n = 8) => { burst(x, .15, z, n, 'drop', ['#bfe6ff', '#ffffff'], 3, .13); wave.visible = true; wave.position.set(x, .08, z); wt = 0; };
+  // 퐁당: 왕관처럼 둥글게 튀는 물방울과, 그 자리에서 퍼져 나가는 물결 고리. n = 세기 (3 톡, 6 물고기, 12 풍덩).
+  // 물방울은 26m보다 멀면 화면에서 두 점도 안 되므로 만들지 않는다 (주인공이 호수에서 멀리 있을 때 물고기가 뛰는 것)
+  const ring = (x, z, k) => { if (old) { wave.visible = true; wave.position.set(x, .08, z); wt = 0; } else aqua.ring(x, z, k); };
+  const splash = (x, z, n = 8) => { if (hypot(hero.x - x, hero.z - z) < 26) c.splash(x, .05, z, n / 8, old ? 0 : .13); ring(x, z, min(1.3, .4 + n / 13)); };
   function swim(f, dt, T) {
     f.life -= dt; const mine = f === F && st !== 'got', junk = JUNK[f.k]; let sp = f.v; if (f.st === 'wrap' || f.st === 'ride') return; if (mine && st !== 'aim') sp = 0; else if (mine) sp *= .35; if (f.life < 0 && !mine) { f.dive = min(1.2, f.dive + dt * .9); if (f.dive >= 1.2) { drop(f); due.push(rnd(1, 3)); return; } } else f.dive = max(0, f.dive - dt * .8);
     const dx = f.tx - f.x, dz = f.tz - f.z, d = hypot(dx, dz); if (sp) { if (d < .4) [f.tx, f.tz] = spot(); else { junk ? f.a += dt * .2 : turn(f, atan2(dx, dz), dt * 2.4); const h = junk ? atan2(dx, dz) : f.a; f.x += sin(h) * sp * dt; f.z += cos(h) * sp * dt; } } else turn(f, atan2(hero.x - f.x, hero.z - f.z) + .9, dt * 3);
@@ -108,11 +112,11 @@ export function makeLake(c) {
     if (st === 'aim' && down && t > .05) start1();
     if (st === 'fly') { const k = min(1, t / .62), e = k * k * (3 - 2 * k), tx = verdict > 0 ? at0.x + side : F.x, tz = verdict > 0 ? at0.z - .5 : F.z, r = need * q; if (verdict > 0) { bub.set(at0.x + sin(t * 2) * .5, at0.y + t * 2.2, at0.z, r, 0, .05); if (t > 1) { popAt(burst, bub.position, r, 0); bub.visible = false; sfx.pop(); st = 'oops'; t = 0; miss++; if (F?.st === 'look') F.st = 'swim'; hint(tr('너무 커서 하늘로 날아갔어요! 조금 일찍 손을 떼요.'), 3); } } else { bub.set(mix(at0.x, tx, e), mix(at0.y, .15, e) + sin(k * PI) * .7, mix(at0.z, tz, e), r, glow * .8, .03 + .04 * (1 - k)); if (k >= 1) arrive(); } }
     else if (st === 'oops') { if (t > .8) aimed(); }
-    else if (st === 'ride' && F) { const k = min(1, t / 1.25), e = k * k * (3 - 2 * k), r0 = needOf(F.k, F.s) * (1 + (layer - 1) * .14), r1 = min(r0, .82), s = r1 / r0, x1 = hero.x, y1 = (hero.y || 0) + 2.5 + r1, z1 = hero.z + .15, w = sin(k * PI) * (SCR.w < SCR.h ? .7 : 1.5) * side, y = mix(.2, y1, e) + sin(k * PI) * .6; const fx = mix(F.x, x1, e) + w, fz = mix(F.z, z1, e); F.m.rotation.set(0, F.a + e * TAU * 1.25, 0); F.m.scale.setScalar(F.s * mix(1, s, e)); fit(F.m, F.k, fx, y, fz); wrap.set(fx, y, fz, mix(r0, r1, e), glow * .5, .03); F.r = r1; if (Math.random() < dt * 14) burst(fx, y - r0 * .8, fz, 1, 'drop', ['#dff4ff'], 1, .09); if (k >= 1) land(); }
+    else if (st === 'ride' && F) { const k = min(1, t / 1.25), e = k * k * (3 - 2 * k), r0 = needOf(F.k, F.s) * (1 + (layer - 1) * .14), r1 = min(r0, .82), s = r1 / r0, x1 = hero.x, y1 = (hero.y || 0) + 2.5 + r1, z1 = hero.z + .15, w = sin(k * PI) * (SCR.w < SCR.h ? .7 : 1.5) * side, y = mix(.2, y1, e) + sin(k * PI) * .6; const fx = mix(F.x, x1, e) + w, fz = mix(F.z, z1, e); F.m.rotation.set(0, F.a + e * TAU * 1.25, 0); F.m.scale.setScalar(F.s * mix(1, s, e)); fit(F.m, F.k, fx, y, fz); wrap.set(fx, y, fz, mix(r0, r1, e), glow * .5, .03); F.r = r1; if (Math.random() < dt * 14) c.drip(fx + rnd(-.12, .12), y - r0 * .8, fz + rnd(-.12, .12), .05, old ? 0 : .07); if (k >= 1) land(); }
     else if (st === 'got' && got) { const y = (hero.y || 0) + 2.5 + got.r + sin(T * 2.6) * .06; got.m.rotation.set(0, PI / 2 + sin(T * 1.4) * .7, sin(T * 6) * .06); fit(got.m, got.k, hero.x, y, hero.z + .15); wrap.set(hero.x, y, hero.z + .15, got.r, glow * .4, .022); }
   }
   return {
-    start, step, stand, ripple: (x, z) => splash(x, z, 3), stop: () => { if (st !== 'off') quit(); for (const o of outs) if (!o.d) o.b.free(); outs = []; bub?.free(); wrap?.free(); band?.free(); bub = null; }, get busy() { return st !== 'off'; }, get st() { return st; }, press, lift, begin, quit, get q() { return q; }, get layer() { return layer; }, spawn, take(f) { F = f; }, splash: (x, z) => { wave.visible = true; wave.position.set(x, .08, z); wt = 0; },
+    start, step, stand, ripple: (x, z, n = 3) => splash(x, z, n), ring, stop: () => { if (st !== 'off') quit(); for (const o of outs) if (!o.d) o.b.free(); outs = []; bub?.free(); wrap?.free(); band?.free(); bub = null; }, get busy() { return st !== 'off'; }, get st() { return st; }, press, lift, begin, quit, get q() { return q; }, get layer() { return layer; }, spawn, take(f) { F = f; }, 
     // 방울 대회가 열리는 동안에는 물고기와 배를 치운다
     hush(on, all = 1) { if (on && st !== 'off') quit(); quiet = on; boat.visible = !on || !all; for (const f of pond) f.m.visible = !on; },
     get F() { return F; }, pond: () => pond,

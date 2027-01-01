@@ -25,6 +25,9 @@ if(gA.x>0.){
   gRo=.62;gThin=float(G_THIN);gWax=.5;gSp=.028;
   #elif defined(G_WET)
   gRo=.13;gSp=.05;gWax=0.;
+  #elif defined(G_WATER)
+  /* 호수 같은 진짜 물 (look/water.js): 하늘은 거기서 비침의 세기만큼 섞으므로 여기서는 해의 반짝임만 낸다 */
+  gRo=.1;gSp=.08;gWax=0.;
   #elif defined(G_HEAP)
   /* 눈 둔덕: 아주 많이 겹쳐 놓으므로 결은 위에서 한 번만 짚고, 하늘은 비추지 않는다 */
   gRo=.7;gSp=.02;gWax=1.1;gInk=vec3(.016,.045,.095);
@@ -90,7 +93,7 @@ void RE_IndirectDiffuse_Lambert(const in vec3 irradiance,const in vec3 geometryP
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
 `;
 const OUT = `if(gA.x>0.){vec3 v=normalize(vViewPosition),r=inverseTransformDirection(reflect(-v,normal),viewMatrix);float nv=saturate(dot(normal,v)),f=gSp+max(0.,1.-gRo-gSp)*pow(1.-nv,5.)*.75;
-  #if !defined(G_BLADE)&&!defined(G_LEAF)&&!defined(G_HEAP)
+  #if !defined(G_BLADE)&&!defined(G_LEAF)&&!defined(G_HEAP)&&!defined(G_WATER)
   /* 가벼운 겉면에서는 반들반들한 것(물, 젖은 땅, 사탕)에만 하늘을 비춘다 */
   if(gQ.y<1.||gRo<.3)gGloss+=textureLod(gSky,vec2(atan(r.z,r.x)*.1591549+.5,acos(clamp(r.y,-1.,1.))*.3183099),gRo*5.5).rgb*f*gA.y*gCav*(gRo<.3?1.:1.-gQ.y);
   #endif

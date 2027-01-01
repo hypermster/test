@@ -82,7 +82,7 @@ export function makeDerby(c) {
 
   /* ---------- 방울 불고 태우기 (나와 동물이 똑같이 한다) ---------- */
   const layers = f => JUNK[f.k] ? 1 : f.gold ? 2 : f.cm > 75 ? 3 : f.cm > 27 ? 2 : 1, tugs = f => layers(f) > 1, ease = () => S.derby.n < 1 ? 1 : [.6, .25, 0][cup], speed = q => (q.i ? [1.55, 1.3, 1][cup] : [1.08, .98, .88][cup] + (S.derby.n < 1 ? .2 : 0));
-  const splash = (x, z, n = 8) => { burst(x, .15, z, n, 'drop', ['#bfe6ff', '#ffffff'], 2.8, .12); if (n > 6) c.lake.splash(x, z); };
+  const splash = (x, z, n = 8) => c.lake.ripple(x, z, n);
   const off = q => { if (!q.got) return; const f = q.got, m = f.m; q.got = null; q.wrap.visible = false; popAt(burst, m.position, .5, 0); drops.push({ m, x: m.position.x, y: m.position.y, z: m.position.z, tx: mix(q.x, PX, .42), tz: mix(q.z, PZ, .42), t: 0 }); };
   function take(q, f) { if (q.F && q.F !== f) { q.F.by = null; q.F.st = 'swim'; } q.F = f; f.by = q; f.st = 'look'; f.life = max(f.life, 8); q.layer = 0; q.need0 = needOf(f.k, f.s); }
   function blow(q) { off(q); q.s = 'blow'; q.t = 0; q.q = 0; q.need = q.need0 * (1 + q.layer * .14); q.aim = q.i ? random() < [.26, .15, .07][cup] ? rnd(.6, .8) : rnd(.95, 1.12) : 0; if (q === H) { notes = 0; hero.cheer = 0; sfx.puff(); } }
@@ -141,7 +141,7 @@ export function makeDerby(c) {
   }
   const HOPS = [3.3, 2.1, 1.2];
   function stepPod(dt) {
-    const k = min(1, max(0, t - .35) / .8), y = -2.2 * (1 - k) ** 2 * (1 - k) + (k >= 1 ? sin(T * 1.4) * .02 : 0); if (raft.position.y < -1 && y >= -1) { for (let i = 0; i < 5; i++) splash(PX + (i - 2) * .9, PZ + .9, 9); sfx.wet(); } raft.position.y = y;
+    const k = min(1, max(0, t - .35) / .8), y = -2.2 * (1 - k) ** 2 * (1 - k) + (k >= 1 ? sin(T * 1.4) * .02 : 0); if (raft.position.y < -1 && y >= -1) { for (let i = 0; i < 5; i++) splash(PX + (i - 2) * .9, PZ + .9, 7) /* 다섯 군데가 한꺼번에 튄다: 물방울이 모두 90개를 넘지 않게 (한 군데에 16개) */; sfx.wet(); } raft.position.y = y;
     order.forEach((q, p) => { const b = q.b; if (p > 2) return; const [sx, sh] = STEP[p], tx = PX + sx, tz = PZ - .2; if (!q.hop && t > HOPS[p]) { q.hop = { x: b.x, y: b.y || 0, z: b.z, t: 0 }; sfx.boing(); } if (!q.hop) return; const h = q.hop; h.t = min(1, h.t + dt * 1.7); b.x = mix(h.x, tx, h.t); b.z = mix(h.z, tz, h.t); b.y = mix(h.y, sh + y, h.t) + sin(h.t * PI) * 1.5; turn(b, h.t < .6 ? atan2(tx - h.x, tz - h.z) : 0, dt * 12); if (h.t >= 1 && !h.on) { h.on = 1; burst(tx, sh + .3, tz + .4, 10, 'puff', ['#ffffff'], 1.6, .08); if (p) sfx.friend(5 - p); else crown(q); } });
     if (!prize) return; const q = order[0], u = prize.userData; u.t += dt; const e = min(1, u.t * 1.6), hb = q === H ? 2.16 : 1.55; prize.position.set(q.b.x, q.b.y + hb + (1 - e) * (1 - e) * 3 + sin(u.t * 3) * .05 + (q.b.hop || 0), q.b.z + .05); prize.rotation.y = u.t * 1.6; if (random() < dt * 14) burst(PX + rnd(-2.4, 2.4), 4.2, PZ + rnd(-.6, 1), 1, pick(['star', 'heart']), RAIN, 1.2, .17); if (random() < dt * 1.2) { const o = pick(order.slice(0, 3)); if (o !== H) jump(o.b); }
     if (t > 7.6 && st === 'pod') result();
