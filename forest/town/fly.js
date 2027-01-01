@@ -4,7 +4,7 @@ import { Clay } from '../models.js';
 import { tr } from '../lang.js';
 import { dayNo } from '../daily.js';
 import { WINGY, PACKY, shade } from '../backs.js';
-import { rnd, clamp, mix, pick, RAIN } from '../adv/kit.js';
+import { rnd, clamp, mix, pick, RAIN } from '../quest/kit.js';
 import { SHAPES } from '../shop/base.js';
 import { hoopGeo, birdGeo, wingGeo } from './kiteart.js'; import { prizesOf } from './festkit.js';
 const { sin, cos, hypot, abs, min, max, floor, PI, atan2 } = Math, TAU = PI * 2;

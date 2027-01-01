@@ -1,4 +1,4 @@
-// 이야기책 「꼬마 별 콩이」: 장 목록과 콩이의 모양. 말하는 장면은 adv/tale.js에 있다.
+// 이야기책 「꼬마 별 콩이」: 장 목록과 콩이의 모양. 말하는 장면은 quest/tale.js에 있다.
 import * as THREE from './vendor/three.module.min.js';
 import { Clay, prim, MAT } from './models.js';
 // adv = 그 장에서 하는 모험, tip = 이야기 속에서 할 일

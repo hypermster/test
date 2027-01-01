@@ -5,7 +5,7 @@ import { MAT, ANIMALS, DECOS, decoMesh } from '../models.js';
 import { tr } from '../lang.js';
 import { dayNo } from '../daily.js';
 import { music } from '../sound.js';
-import { rnd, clamp, mix, pick, shuffle, RAIN, ride as sitting, darkness } from '../adv/kit.js';
+import { rnd, clamp, mix, pick, shuffle, RAIN, ride as sitting, darkness } from '../quest/kit.js';
 import { layered } from './art.js';
 import { TOP, ARCH, GOURD, FLAV, TOPK, topGeo, topAt, spotOf, pack, unpack, baseGeo, cakeGeo, candleGeo, flameGeo, tableGeo, archGeo, flagGeo, heapGeo, boxGeo, signGeo, halfGeo, bagGeo, candyGeo, seat2, DAYPRIZE } from './partyart.js';
 const { sin, cos, hypot, atan2, min, max, abs, PI } = Math, TAU = PI * 2, T17 = Math.tan(17 * PI / 180), CAKEY = TOP + .145, FULL = 60, PINK = ['#ff6f91', '#ffb3c6', '#ffd24a'], TUNES = ['cancan', 'susan', 'bounce', 'turk', 'rag', 'candy', 'jingle'];

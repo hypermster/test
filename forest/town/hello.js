@@ -2,7 +2,7 @@
 import { SCR } from '../size.js';
 import { DECOS, LOOKS } from '../models.js';
 import { tr } from '../lang.js';
-import { rnd, clamp, mix, RAIN } from '../adv/kit.js';
+import { rnd, clamp, mix, RAIN } from '../quest/kit.js';
 import { CROPS } from './farm.js';
 const { sin, cos, hypot, atan2, PI, min, max } = Math, T17 = Math.tan(17 * PI / 180), CPS = 34, STAR = 10, END = 50;
 /* 들르는 곳: 자리 이름, 지킴이, 여권 그림, 아이가 설 자리, 토끼가 설 자리 (자리 가운데에서 잰 거리) */

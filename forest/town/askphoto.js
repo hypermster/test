@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { MAT } from '../models.js';
 import { tr } from '../lang.js';
 import { SCR } from '../size.js';
-import { rnd, pick, clamp, shuffle } from '../adv/kit.js';
+import { rnd, pick, clamp, shuffle } from '../quest/kit.js';
 import { benchGeo, markGeo } from './askart.js';
 import { addGroup } from './askalbum.js';
 const { hypot, atan2, sin, cos, min, max, abs, PI } = Math, ME = 'me', GAP = 1.2, SHOTS = 3, BEAT = 2.9;

@@ -5,7 +5,7 @@ import { tr } from '../lang.js';
 import { SCR } from '../size.js';
 import { dayNo } from '../daily.js';
 import { jam, ownSong, music } from '../sound.js';
-import { rnd, pick, shuffle, clamp } from '../adv/kit.js';
+import { rnd, pick, shuffle, clamp } from '../quest/kit.js';
 import { heartRow, grow } from '../friends.js';
 import { festKit, prizesOf } from './festkit.js';
 import { toolGeo, drumGeo, boxGeo, BOXTOP, SET } from './bandart.js';

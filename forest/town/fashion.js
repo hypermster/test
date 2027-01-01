@@ -1,6 +1,6 @@
 // 숲속 패션쇼: 주제를 고르고, 심사위원의 바람을 풀어 옷을 입고, 박자에 맞춰 무대를 걷고, 내 잡지 표지를 만든다
 import { SCR } from '../size.js';
-import { wideOf } from '../adv/kit.js';
+import { wideOf } from '../quest/kit.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { ANIMALS, DECOS, LOOKS, CLOTH_COLORS, MAT } from '../models.js';
 import { WEAR } from '../wear.js';

@@ -7,7 +7,7 @@ import { flat } from './coat.js';
 import { INDOOR, ROOMKINDS, shape, itemsOf, PAL } from './shop/indoor.js';
 import { ITEMS, DISHES, LOVES, brew, soupCol, foodGeo } from './shop/food.js';
 import { ROOMS, W, H, B, F, PAPERS, FLOORS, build, sheetOf, skyMats, blob, halo, doorGeo } from './rooms.js';
-import { darkness, ride } from './adv/kit.js';
+import { darkness, ride } from './quest/kit.js';
 import { music } from './sound.js';
 import { tr, has as josa } from './lang.js'; import { hourNow } from './town/hours.js';
 const { sin, cos, abs, hypot, min, max, PI } = Math, X = PI / 2, TAU = PI * 2, clamp = (v, a, b) => max(a, min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';

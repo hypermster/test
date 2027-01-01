@@ -4,7 +4,7 @@ import { SCR } from '../size.js';
 import { DECOS } from '../models.js';
 import { gape } from '../mouth.js';
 import { tr } from '../lang.js';
-import { rnd, clamp, pick, shuffle, RAIN } from '../adv/kit.js';
+import { rnd, clamp, pick, shuffle, RAIN } from '../quest/kit.js';
 import { timeNow } from './hours.js';
 import { festKit, fitView, prizesOf } from './festkit.js';
 import { standing } from './hand.js';

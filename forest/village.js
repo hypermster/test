@@ -7,7 +7,7 @@ import { boardPics, totalStars } from './album.js'; import { framePic } from './
 import { breadShelf, breadHop } from './bread.js'; import { potStand, nextPot } from './potstand.js';
 import { META, SURF, lay, KINDS, byKind, RANKS, rankOf, newAt, PAL, PALN, defCol } from './shop/index.js';
 import { sizeOf, MOVE, HORSE } from './shop/big.js';
-import { ride } from './adv/kit.js';
+import { ride } from './quest/kit.js';
 import { tr } from './lang.js';
 import { allHearts } from './friends.js'; import { seen } from './town/tricks.js';
 import { ENDS } from './tale.js'; import { HOUSES } from './style/index.js';

@@ -6,7 +6,7 @@ import { tr } from '../lang.js';
 import { music, pace } from '../sound.js';
 import { SPOT } from '../neck.js';
 import { worn } from '../coat.js'; import { speak } from '../mouth.js';
-import { rnd, clamp, mix, pick, shuffle, RAIN } from '../adv/kit.js';
+import { rnd, clamp, mix, pick, shuffle, RAIN } from '../quest/kit.js';
 import { layered } from './art.js';
 import { byDate, seasonNow } from './season.js';
 import { fortGeo, ballGeo, capGeo, blobGeo, bucketGeo, suitGeo, spotGeo, dotGeo, laneGeo, decoyGeo, sleighGeo, boxGeo, signGeo, SNOWPRIZE } from './seasonart.js';

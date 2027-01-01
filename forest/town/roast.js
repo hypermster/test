@@ -3,7 +3,7 @@ import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT } from '../models.js';
 import { tr } from '../lang.js';
-import { rnd, clamp, mix, pick, shuffle, ride as sitting } from '../adv/kit.js';
+import { rnd, clamp, mix, pick, shuffle, ride as sitting } from '../quest/kit.js';
 import { block } from './art.js';
 import { pitGeo, benchGeo, pileGeo, leafRoof, stickGeo, mellow, flameMat, flameGeo } from './palart.js';
 const { sin, cos, hypot, atan2, min, max, abs, PI, random, round, floor } = Math, TAU = PI * 2, T17 = Math.tan(17 * PI / 180), N = 8;

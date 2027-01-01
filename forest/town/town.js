@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { MAT, decoMesh } from '../models.js';
 import { land } from '../lush.js';
 import { tr } from '../lang.js';
-import { wideOf, rnd, clamp, mix, pick } from '../adv/kit.js';
+import { wideOf, rnd, clamp, mix, pick } from '../quest/kit.js';
 import { makeHead, bodyGeo, hullGeo, NECK } from './tort.js';
 import { hillGeo, hillMat, fuse, block, half, thinFlower, lightShade, mark, shopGeo, homeGeo, nameGeo, postGeo, bigSign, padStone } from './art.js';
 import { makeShrubs } from './shrub.js'; import { makeLake } from './lake.js'; import { FISHPRIZE } from './fish.js';

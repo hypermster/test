@@ -1,5 +1,5 @@
 // 숲속 패션쇼의 모양: 옷방(동그란 발판과 전구 거울), 긴 무대, 주제마다 다른 배경 그림과 소품
-import { Clay, SHAPES, MAT, THREE, many } from '../adv/kit.js';
+import { Clay, SHAPES, MAT, THREE, many } from '../quest/kit.js';
 import { DECOS, decoMesh, finely } from '../models.js';
 import { soft } from '../shop/indoor.js';
 import { up, dn } from '../shop/base.js';

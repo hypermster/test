@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { MAT, ANIMALS } from '../models.js';
 import { tr } from '../lang.js';
 import { dayNo } from '../daily.js';
-import { ride as sitting } from '../adv/kit.js';
+import { ride as sitting } from '../quest/kit.js';
 import { music } from '../sound.js';
 import { layered } from './art.js';
 import { stageGeo, drapeGeo, seatGeo } from '../style/stand.js';

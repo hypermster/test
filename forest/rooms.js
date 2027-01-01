@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { MAT, Clay, SHAPES, TREES } from './models.js';
 import { PAL, soft } from './shop/indoor.js';
 import { up, dn } from './shop/base.js';
-import { many, own } from './adv/kit.js';
+import { many, own } from './quest/kit.js';
 export const W = 8.4, H = 3.8, B = -3.1, F = 3.1, TAU = Math.PI * 2, U = 1024 / W;
 export const ROOMS = [['play', '놀이방', -2, 150], ['cook', '부엌', -1, 0], ['live', '거실', 0, 0], ['bed', '침실', 1, 0], ['bath', '욕실', 2, 80]].map(([id, name, i, price]) => ({ id, name, i, price, x: i * W }));
 const { sin, cos } = Math, R = s => () => (s = s * 16807 % 2147483647) / 2147483647, X = Math.PI / 2;

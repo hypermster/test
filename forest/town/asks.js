@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { DECOS } from '../models.js';
 import { tr, has } from '../lang.js';
 import { dayNo } from '../daily.js';
-import { rnd, pick, clamp } from '../adv/kit.js';
+import { rnd, pick, clamp } from '../quest/kit.js';
 import { heartRow, grow } from '../friends.js';
 import { festKit, prizesOf } from './festkit.js';
 import { makeBox } from './askbox.js';

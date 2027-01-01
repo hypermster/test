@@ -1,9 +1,9 @@
 // 거북 할아버지 박물관의 속: 등딱지 안에 난 네 전시실(수족관, 로비, 곤충 온실, 보물 방)과 큰 수조, 조각조각 맞추는 공룡 뼈
-import { Clay, SHAPES, MAT, TREES, THREE, many, own, mix, clamp } from '../adv/kit.js';
+import { Clay, SHAPES, MAT, TREES, THREE, many, own, mix, clamp } from '../quest/kit.js';
 import { finely, DECOS } from '../models.js';
 import { soft } from '../shop/indoor.js';
 import { up, dn } from '../shop/base.js';
-import { PLANT, CORAL } from '../adv/reef.js';
+import { PLANT, CORAL } from '../quest/reef.js';
 import { skyMats, blob, halo } from '../rooms.js';
 import { roofGeo } from './tort.js';
 const { sin: S, cos: C, PI, min, max, abs } = Math, X = PI / 2, TAU = PI * 2, GOLD = '#ffd24a', GOLD2 = '#eab040', INK = '#3a2a33', WHITE = '#fffaf2', WOOD = '#c98f5e', WOOD2 = '#a8703f';

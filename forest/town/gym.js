@@ -1,7 +1,7 @@
 // 아침 체조: 그루터기 위의 선생님을 보고 박자에 맞춰 따라 한다. 외워서 하기, 청개구리처럼 반대로, 한 친구만 보고, 거꾸로, 쉿 멈추기
 import { SCR } from '../size.js';
 import { tr, has as josa } from '../lang.js';
-import { rnd, clamp, pick, shuffle } from '../adv/kit.js';
+import { rnd, clamp, pick, shuffle } from '../quest/kit.js';
 import { block } from './art.js';
 import { stepGeo, buntGeo } from './palart.js';
 const { sin, cos, min, max, abs, PI, random, floor, sign } = Math, TAU = PI * 2, T17 = Math.tan(17 * PI / 180), ease = u => u * u * (3 - 2 * u);

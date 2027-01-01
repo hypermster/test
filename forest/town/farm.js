@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { Clay, SHAPES, MAT, finely } from '../models.js';
 import { tr } from '../lang.js';
-import { rnd, clamp } from '../adv/kit.js';
+import { rnd, clamp } from '../quest/kit.js';
 import { block, bedGeo, railGeo, scareGeo, canGeo, shedGeo } from './art.js';
 const { sin, cos, hypot, atan2, PI, min, max } = Math, G1 = '#5fb356', G2 = '#7cc668', G3 = '#4f9d4a';
 const at3 = f => { for (const [x, z] of [[-.5, -.42], [.5, -.42], [0, .42]]) f(x, z); }, rows = f => { for (const x of [-.54, 0, .54]) for (const z of [-.5, 0, .5]) f(x, z); }, tuft = (b, x, z, h, n = 5, w = .05, c = G1) => { for (let k = 0; k < n; k++) { const a = k / n * 6.283 + x * 3; b.add('mid', k % 2 ? c : G2, [x + cos(a) * h * .22, .26 + h * .42, z + sin(a) * h * .22], [w, h * .5, w * .6], [sin(a) * .5, 0, -cos(a) * .5]); } };

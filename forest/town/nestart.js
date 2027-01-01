@@ -1,5 +1,5 @@
 // 친구 방 꾸며 주기의 모양: 부탁이 붙은 안내판과 선물 네 가지
-import { Clay, SHAPES } from '../adv/kit.js';
+import { Clay, SHAPES } from '../quest/kit.js';
 import { DECOS } from '../models.js';
 import { soft } from '../shop/indoor.js';
 
