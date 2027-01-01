@@ -2213,7 +2213,6 @@ export default {
   "말랑 인형 뽑기": "Squishy Claw Machine",
   "인형 뽑기": "Claw Game",
   "손가락으로 밀어 집게를 옮기고, 단추로 내려요!": "Slide to move the claw, then tap the button to drop it!",
-  "동그라미가 초록이 되면 딱 맞는 자리! 뽑은 인형은 내 것이 되고, 딱 맞게 잡으면 한 번 더 할 수 있어요.": "When the ring turns green, you're right on target! Every plush you catch is yours, and a perfect grab gives you one more try.",
   "내리기": "Drop",
   "와르르 깡통 맞히기": "Can Crash",
   "깡통 맞히기": "Can Crash",
@@ -5308,4 +5307,8 @@ export default {
   "주전자": "Teapot",
   "도자기 한 개 굽기": "Fire one pot",
   "떡국 한 그릇 끓이기": "Cook a rice cake soup",
+  "딱 잡았어요!": "Perfect grab!",
+  "덤으로 하나 더!": "A bonus one!",
+  "초록 동그라미일 때 내리면 잘 잡혀요!": "Drop it when the ring is green for a sure grab!",
+  "동그라미가 초록이 되면 딱 맞는 자리! 뽑은 인형은 내 것이 되고, 세 번 연속으로 뽑거나 왕관 인형을 뽑으면 더 할 수 있어요.": "When the ring turns green, you’re right on target! Every plush you catch is yours, and three in a row or a crowned plush gives you extra tries.",
 };

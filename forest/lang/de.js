@@ -2213,7 +2213,6 @@ export default {
   "말랑 인형 뽑기": "Kuscheltier-Greifer",
   "인형 뽑기": "Greifer",
   "손가락으로 밀어 집게를 옮기고, 단추로 내려요!": "Finger bewegt den Greifer, Knopf senkt ihn!",
-  "동그라미가 초록이 되면 딱 맞는 자리! 뽑은 인형은 내 것이 되고, 딱 맞게 잡으면 한 번 더 할 수 있어요.": "Wird der Ring grün, bist du genau richtig! Gefangene Kuscheltiere gehören dir, und ein perfekter Griff schenkt dir einen Versuch.",
   "내리기": "Runter",
   "와르르 깡통 맞히기": "Dosenwerfen",
   "깡통 맞히기": "Dosen",
@@ -5308,4 +5307,8 @@ export default {
   "주전자": "Kanne",
   "도자기 한 개 굽기": "Brenn ein Töpferstück",
   "떡국 한 그릇 끓이기": "Koch eine Neujahrssuppe",
+  "딱 잡았어요!": "Perfekt gegriffen!",
+  "덤으로 하나 더!": "Noch eins dazu!",
+  "초록 동그라미일 때 내리면 잘 잡혀요!": "Senke ihn, wenn der Ring grün ist – dann greift er gut!",
+  "동그라미가 초록이 되면 딱 맞는 자리! 뽑은 인형은 내 것이 되고, 세 번 연속으로 뽑거나 왕관 인형을 뽑으면 더 할 수 있어요.": "Wird der Ring grün, bist du genau richtig! Gefangene Kuscheltiere gehören dir, und drei hinter­ein­ander oder eines mit Krone schenken dir mehr Versuche.",
 };
