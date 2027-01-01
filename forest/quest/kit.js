@@ -3,7 +3,7 @@ import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { light, leafMat, Clay, SHAPES, MAT, mesh, prim, TREES, PROPS, decoMesh, animalMesh } from '../models.js';
 import { tr } from '../lang.js';
-import { MEDAL } from '../adv.js';
+import { MEDAL } from '../quest.js';
 export { THREE, Clay, SHAPES, MAT, mesh, prim, TREES, PROPS, decoMesh, animalMesh, tr };
 export const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), int = n => Math.random() * n | 0, pick = a => a[int(a.length)];
 /* 글자나 화면 크기가 바뀌었을 때만 너비를 다시 잰다 (매번 재면 달릴 때 버벅인다) */

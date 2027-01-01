@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT } from '../models.js';
 import { layered } from '../town/art.js';
-import { ride as sitting } from '../adv/kit.js';
+import { ride as sitting } from '../quest/kit.js';
 import { HOUSES, houseOf, dropHouse } from './houses.js';
 import { RIDES, rideOf } from './rides.js';
 import { TRAILS, makeTrail, trailSample } from './trails.js';

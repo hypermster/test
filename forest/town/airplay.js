@@ -5,7 +5,7 @@ import { tr } from '../lang.js';
 import { dayNo } from '../daily.js';
 import { SHAPES } from '../shop/base.js';
 import { shade } from '../backs.js';
-import { rnd, clamp, mix, RAIN } from '../adv/kit.js';
+import { rnd, clamp, mix, RAIN } from '../quest/kit.js';
 import { prizesOf } from './festkit.js'; import { makeWplay } from './wplay.js';
 const { sin, cos, hypot, abs, min, max, PI, atan2, floor } = Math, TAU = PI * 2, O = new THREE.Object3D(), V = new THREE.Vector3(), ease = u => u * u * (3 - 2 * u);
 /* 수첩에 적힌 놀이: [이름, 하는 때, 하는 법, 가는 곳, 하는 날씨] */

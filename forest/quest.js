@@ -1,4 +1,4 @@
-// 깜짝 모험: 저마다 노는 방법이 다른 짧은 모험들. 각 모험은 adv/ 안의 파일 하나이고, 처음 고를 때만 불러온다.
+// 깜짝 모험: 저마다 노는 방법이 다른 짧은 모험들. 각 모험은 quest/ 안의 파일 하나이고, 처음 고를 때만 불러온다.
 // 모험 파일은 start(c) 하나를 내보내고, { step(dt, T), view(l, e, tall, asp), bot() ... } 를 돌려준다. bot()은 시험에서 대신 놀아 줄 때 쓴다.
 export const ADV = {
   sled: { name: '씽씽 눈썰매', tip: '옆으로 피하고, 단추로 폴짝!', line: '동물 친구들과 눈길 경주', how: '왼쪽, 오른쪽으로 피하고 단추를 눌러 뛰어넘어요. 화살표 길을 밟으면 더 빨라져요!', card: '#5a8fd6', btn: '점프', gift: 'g_sled', song: ['jingle', 'rush'] },
@@ -59,6 +59,6 @@ export const END = {
   cans: { file: 'cans', card: '#c4e6fb', name: '와르르 깡통 맞히기', short: '깡통 맞히기', tip: '맞히고 싶은 곳을 톡 눌러요!', how: '아래쪽 깡통을 맞히면 와르르 무너져요. 다 쓰러뜨리면 공을 세 개 더 받아요. 공이 다 떨어지면 끝!', goal: [30, 80, 150, 260], song: ['cancan', 'rag'] },
   mole: { file: 'mole', card: '#c9ecb8', name: '통통 두더지 잡기', short: '두더지', tip: '두더지가 나오면 콩! 토끼는 놀라게 하지 말아요!', how: '연속으로 맞히면 점수가 두 배, 세 배! 전구를 다 켜면 황금 두더지 잔치가 열려요.', goal: [30, 70, 130, 220], song: ['rag', 'susan'] },
 };
-export const load = id => import(`./adv/${id}.js`).then(m => m.default);
+export const load = id => import(`./quest/${id}.js`).then(m => m.default);
 // 날마다 하나씩 돌아가는 오늘의 모험 (별 두 배)
 export const today = (d = new Date()) => { const k = Object.keys(ADV), n = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); return k[(n * 4 + d.getFullYear()) % k.length]; };

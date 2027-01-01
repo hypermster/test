@@ -1,6 +1,6 @@
 // 거북 할아버지 박물관: 방울로 만난 물고기가 헤엄치는 수족관, 곤충 온실, 보물 방, 뼈를 하나씩 맞추는 공룡. 손님이 오면 보고 싶어 하는 전시물로 데려간다
 import { SCR } from '../size.js';
-import { wideOf } from '../adv/kit.js';
+import { wideOf } from '../quest/kit.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT, ANIMALS, DECOS } from '../models.js';
 import { land } from '../lush.js';

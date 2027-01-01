@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { MAT, ANIMALS, DECOS } from '../models.js';
 import { tr } from '../lang.js';
 import { music, pace } from '../sound.js';
-import { rnd, clamp, mix, pick, shuffle, RAIN } from '../adv/kit.js';
+import { rnd, clamp, mix, pick, shuffle, RAIN } from '../quest/kit.js';
 import { layered } from './art.js'; import { speak } from '../mouth.js'; import { heroFace } from './festkit.js';
 import { POND, JUNK, pondGeo, outNow } from './fish.js'; import { ball, ringOf, wandGeo, hold, needOf, fit, sizeAt, judge, tick, deep, popAt, POP } from './bubble.js';
 import { tubGeo, podGeo, cupGeo, boardGeo, STEP, TUBF, TUBC, CUPPRIZE } from './derbyart.js';

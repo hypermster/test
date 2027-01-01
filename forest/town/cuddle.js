@@ -5,7 +5,7 @@ import { DECOS, Clay, MAT } from '../models.js';
 import { tr, has as josa } from '../lang.js';
 import { dayNo } from '../daily.js';
 import { heartRow, grow } from '../friends.js';
-import { rnd, clamp, pick, shuffle } from '../adv/kit.js';
+import { rnd, clamp, pick, shuffle } from '../quest/kit.js';
 import { festKit, prizesOf } from './festkit.js';
 import { TRICKS, ALL, seen } from './tricks.js';
 const { sin, cos, abs, min, max, PI, hypot, floor, random, atan2 } = Math, T17 = Math.tan(17 * PI / 180);

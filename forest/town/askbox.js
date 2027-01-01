@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT } from '../models.js';
 import { tr } from '../lang.js';
-import { rnd, pick, clamp } from '../adv/kit.js';
+import { rnd, pick, clamp } from '../quest/kit.js';
 import { TALL, COLS, loadGeo, baseGeo, topGeo, arrowGeo } from './askart.js';
 const { hypot, atan2, sin, cos, min, max, abs, PI, round } = Math;
 /* k 돌아오는 힘, d 잦아드는 힘, g 걸음에 휘청이는 정도, lim 넘어지는 기울기, max 빠르기, soft 걸음이 바뀌는 빠르기, gust 바람 */

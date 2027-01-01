@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { MAT, Clay } from '../models.js';
 import { SCR } from '../size.js';
 import { tr } from '../lang.js';
-import { rnd, clamp, mix, pick, RAIN } from '../adv/kit.js';
+import { rnd, clamp, mix, pick, RAIN } from '../quest/kit.js';
 import { block, lakeMesh, dockGeo, boatGeo, reedGeo, padGeo, stoneGeo } from './art.js';
 import { POND, JUNK, pondGeo, outNow } from './fish.js';
 import { ball, ringOf, wandGeo, hold, needOf, fit, sizeAt, judge, tick, deep, popAt, POP, LAY, SPEED } from './bubble.js';

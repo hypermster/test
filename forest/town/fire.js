@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { MAT } from '../models.js';
 import { tr } from '../lang.js';
 import { music } from '../sound.js';
-import { rnd, clamp, mix, pick, shuffle, darkness } from '../adv/kit.js';
+import { rnd, clamp, mix, pick, shuffle, darkness } from '../quest/kit.js';
 import { layered } from './art.js';
 import { seasonNow } from './season.js';
 import { festKit } from './festkit.js';

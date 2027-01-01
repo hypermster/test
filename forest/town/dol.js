@@ -5,7 +5,7 @@ import { DECOS } from '../models.js';
 import { PETS, kidLook, dressPet } from '../pets.js';
 import { tr } from '../lang.js';
 import { music } from '../sound.js';
-import { rnd, clamp, mix, pick, shuffle, RAIN } from '../adv/kit.js';
+import { rnd, clamp, mix, pick, shuffle, RAIN } from '../quest/kit.js';
 import { festKit, fitView } from './festkit.js';
 import { standing } from './hand.js';
 import { DISH, DREAM, SPOTS, CALLERS, HEARTS, MAT, GRAB, CALLAT, levelOf, holds, puzzle, toys, hearts, newBaby, crawl, starsOf } from './dolrule.js';

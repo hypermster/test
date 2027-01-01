@@ -3,7 +3,7 @@ import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { DECOS } from '../models.js';
 import { tr } from '../lang.js';
-import { clamp } from '../adv/kit.js';
+import { clamp } from '../quest/kit.js';
 import { byDate } from './season.js';
 import { speak } from '../mouth.js';
 const { min, max, abs, hypot, sin, cos, PI } = Math;

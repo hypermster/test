@@ -1,6 +1,6 @@
 // 호수의 물고기 열여덟 가지와 모양
 import { Clay, SHAPES, DECOS, finely } from '../models.js';
-import { RAIN } from '../adv/kit.js';
+import { RAIN } from '../quest/kit.js';
 const INK = '#3a2a33', GOLD = '#ffd24a', { sin, cos, PI } = Math;
 /* [이름, 드문 정도 1~4, 작은 것 cm, 큰 것 cm, 나오는 때('' 언제나, 'd' 낮, 'n' 밤), 한마디, 모양]
    모양: { a 몸, b 배, f 지느러미, l 길이, h 높이, w 두께, p 무늬, pc 무늬 색 } */

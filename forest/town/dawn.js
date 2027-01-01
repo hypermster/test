@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { MAT, SHAPES, DECOS } from '../models.js';
 import { tr } from '../lang.js';
 import { music } from '../sound.js';
-import { rnd, clamp, mix, pick, shuffle, fitter } from '../adv/kit.js';
+import { rnd, clamp, mix, pick, shuffle, fitter } from '../quest/kit.js';
 import { layered, boatGeo } from './art.js';
 import { festKit } from './festkit.js';
 import { pavilionGeo, eaveGeo, bellGeo, logGeo, ropeGeo, quiltGeo, matGeo, lotusGeo, tubeGeo, wishLamp, PIV, ROPE } from './dawnart.js';

@@ -5,7 +5,7 @@ import { META } from './shop/index.js';
 import { bugMesh } from './bugs.js';
 import { PETS } from './pets.js';
 import { toy, toyGeo, NOTES, SONG, REST } from './toys.js';
-import { darkness, over } from './adv/kit.js';
+import { darkness, over } from './quest/kit.js';
 import { land } from './lush.js';
 import { tr } from './lang.js';
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), { sin, cos, PI, hypot, abs } = Math;

@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { DECOS, ANIMALS } from '../models.js';
 import { tr, has as josa } from '../lang.js';
 import { dayNo } from '../daily.js';
-import { rnd } from '../adv/kit.js';
+import { rnd } from '../quest/kit.js';
 import { LOVES, ITEMS } from '../shop/food.js';
 import { HEARTS, heartsOf, heartRow, allHearts, grow } from '../friends.js';
 import { timeNow } from './hours.js';

@@ -7,7 +7,7 @@ import { dressPet } from '../pets.js';
 import { gape, mouthOf } from '../mouth.js';
 import { tr } from '../lang.js';
 import { music } from '../sound.js';
-import { rnd, clamp, mix, pick, shuffle } from '../adv/kit.js';
+import { rnd, clamp, mix, pick, shuffle } from '../quest/kit.js';
 import { layered } from './art.js';
 import { festKit, fitView } from './festkit.js';
 import { reach, standing } from './hand.js';

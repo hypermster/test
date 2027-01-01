@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { MAT } from '../models.js';
 import { tr } from '../lang.js';
 import { music } from '../sound.js';
-import { rnd, clamp, mix, pick } from '../adv/kit.js';
+import { rnd, clamp, mix, pick } from '../quest/kit.js';
 import { layered } from './art.js';
 import { festKit } from './festkit.js';
 import { GLAZE, PARTS, STAMPS, SIZES, NR, CLAY, DRYC, at, enc, Lump, Skin, glazeMat, potGeo, potMesh, sizeOf, pots, keepPot, SHINE } from '../pottery.js';

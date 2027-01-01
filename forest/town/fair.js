@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { Clay, MAT, finely } from '../models.js';
 import { tr } from '../lang.js';
 import { flat } from '../coat.js';
-import { rnd, clamp, mix, ride as sitting } from '../adv/kit.js';
+import { rnd, clamp, mix, ride as sitting } from '../quest/kit.js';
 import { plushGeo } from './plush.js';
 import { rideOf } from '../style/rides.js';
 import { block, layered, gateGeo, boothGeo, STALL, wheelLegs, wheelTurn, cabinGeo, CABS, WR, WY, WN, caroGeo, cupGeo, HR, HF, flagGeo, buntGeo } from './art.js';

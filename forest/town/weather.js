@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { Clay, MAT, life } from '../models.js';
 import { weatherSound } from '../sound.js';
-import { clamp, mix } from '../adv/kit.js';
+import { clamp, mix } from '../quest/kit.js';
 import { skyNow } from './hours.js';
 const { sin, cos, hypot, abs, min, max, PI, atan2 } = Math, TAU = PI * 2, C = v => new THREE.Color(v), O = new THREE.Object3D(), V = new THREE.Vector3(), ease = u => u * u * (3 - 2 * u), END = '\n#include <colorspace_fragment>\n}';
 export const WNAME = { clear: '맑음', rain: '비', snow: '함박눈', wind: '바람', bow: '무지개' };

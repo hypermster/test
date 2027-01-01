@@ -1,7 +1,7 @@
 // 마을 숨바꼭질: 덤불과 나무 뒤에 숨은 친구들을 찾고, 그다음에는 내가 숨는다. 술래 눈에서 나오는 빛은 덤불과 나무에 막힌다
 import * as THREE from '../vendor/three.module.min.js';
 import { tr } from '../lang.js';
-import { rnd, pick, clamp, shuffle } from '../adv/kit.js';
+import { rnd, pick, clamp, shuffle } from '../quest/kit.js';
 import { arrowGeo } from './askart.js';
 const { hypot, atan2, sin, cos, min, max, abs, PI, ceil } = Math;
 const RAYS = 30, WIDE = .56, FAR = 13.5, AREAS = ['picnic', 'camp', 'homes', 'fest', 'fash', 'nest'];

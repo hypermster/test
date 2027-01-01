@@ -1,7 +1,7 @@
 // 마을의 하늘: 아침 안개, 맑은 낮, 노을, 달밤. 하늘과 빛이 천천히 바뀌고, 저녁이 되면 창문과 가로등에 하나씩 불이 들어온다
 import * as THREE from '../vendor/three.module.min.js';
 import { tr } from '../lang.js';
-import { clamp, mix } from '../adv/kit.js';
+import { clamp, mix } from '../quest/kit.js';
 import { POOL, FIELD } from '../look/matter.js';
 import { TIMES, SKIES, timeNow, skyNow, hourNow, dayNow } from './hours.js'; import { makeWeather, WNAME } from './weather.js'; import { pondClock } from './fish.js';
 const { min, max, hypot, floor, ceil, sin } = Math, C = v => new THREE.Color(v), ease = u => u * u * (3 - 2 * u);

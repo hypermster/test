@@ -5,7 +5,7 @@ import { MAT } from '../models.js';
 import { SPOT } from '../neck.js';
 import { tr } from '../lang.js';
 import { music } from '../sound.js';
-import { rnd, clamp, mix, pick, shuffle, fitter } from '../adv/kit.js';
+import { rnd, clamp, mix, pick, shuffle, fitter } from '../quest/kit.js';
 import { layered } from './art.js';
 import { festKit } from './festkit.js';
 import { newYear } from './dawn.js';

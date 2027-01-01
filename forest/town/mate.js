@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { Clay, SHAPES, MAT } from '../models.js';
 import { tr } from '../lang.js';
 import { dayNo } from '../daily.js';
-import { rnd, clamp, mix, pick, RAIN } from '../adv/kit.js';
+import { rnd, clamp, mix, pick, RAIN } from '../quest/kit.js';
 import { GEMS, SETS, GEMPRIZE, gemGeo } from './gems.js';
 const { sin, cos, hypot, atan2, PI, min, max } = Math, TAU = PI * 2, COUNT = 5, PAY = [0, 6, 12, 25], RATE = [0, 10, 5, 2], HEAT = [26, 15, 8.5, 4.6, 2.1], BROWN = ['#b98a5c', '#a87848', '#c59a6c', '#96683c'];
 // 친구마다 잘하는 것이 하나씩 있다

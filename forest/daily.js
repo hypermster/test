@@ -1,7 +1,7 @@
 // 오늘의 사건: 마당에 나온 친구가 날마다 새 사건을 들고 온다. 풀면 도장 하나, 일곱 개마다 특별한 선물. 빠진 날이 있어도 도장은 그대로 남는다.
 import { SCR } from './size.js';
-import { wideOf } from './adv/kit.js';
-import { CASES } from './adv/case.js';
+import { wideOf } from './quest/kit.js';
+import { CASES } from './quest/case.js';
 const GIFT = ['k_lamp', 'k_board', 'k_desk', 'k_tent'], LV = [2, 1, 2, 3, 1, 2, 3], WIN = 20;
 export const dayNo = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5);
 export function makeDaily(c) {
@@ -34,6 +34,6 @@ export function makeDaily(c) {
     solve() {
       if (done()) return ''; D.d = no(); D.n++; let more = ''; c.addStars(WIN); if (D.n % 7 === 0) { const k = GIFT[D.n / 7 - 1]; if (k) { S.store[k] = (S.store[k] || 0) + 1; S.gift[c.DECOS[k][3]] = 1; more = `<img alt="" src="${c.thumb('d', k)}"><p>${tr('도장 일곱 개! 「{0}」 선물을 받았어요!', tr(c.DECOS[k][0]))}<br>${tr('마을 꾸미기 상자에 넣어 두었어요.')}</p>`; } else { c.addStars(100); more = `<p>${tr('도장 일곱 개! 별 100개를 받았어요!')}</p>`; } } c.save(); return `<p class="day">${tr('오늘의 사건 해결! 별 {0}개 더!', WIN)}</p>${row(true)}${more}`;
     },
-    book: () => open() ? `<button class="book day" data-ch="day"><img alt="" src="assets/adv_case.jpg"><span><small>${done() ? tr('내일 또 만나요') : tr('오늘의 사건')}</small>${tr('꼬마 탐정')}${row()}</span></button>` : '',
+    book: () => open() ? `<button class="book day" data-ch="day"><img alt="" src="assets/quest_case.jpg"><span><small>${done() ? tr('내일 또 만나요') : tr('오늘의 사건')}</small>${tr('꼬마 탐정')}${row()}</span></button>` : '',
   };
 }

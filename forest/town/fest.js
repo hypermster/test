@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT, light } from '../models.js';
 import { tr } from '../lang.js';
-import { rnd, pick } from '../adv/kit.js';
+import { rnd, pick } from '../quest/kit.js';
 import { block } from './art.js';
 import { ORDER, THEME, byDate, seasonNow } from './season.js';
 import { treeGeo, flagGeo } from './seasonart.js';

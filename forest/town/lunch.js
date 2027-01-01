@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { MAT } from '../models.js';
 import { tr } from '../lang.js';
 import { foodGeo, DISHES } from '../shop/food.js';
-import { rnd, clamp, pick, shuffle } from '../adv/kit.js';
+import { rnd, clamp, pick, shuffle } from '../quest/kit.js';
 import { block } from './art.js';
 import { matGeo, trayGeo, dishGeo, hamperGeo } from './palart.js';
 const { sin, cos, hypot, min, max, abs, PI, random, floor } = Math, T17 = Math.tan(17 * PI / 180), RAY = new THREE.Raycaster(), V2 = new THREE.Vector2(), HIT = new THREE.Vector3(), PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);

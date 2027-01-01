@@ -3,7 +3,7 @@ import { SCR } from '../size.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { MAT } from '../models.js';
 import { tr } from '../lang.js';
-import { rnd, clamp, pick } from '../adv/kit.js';
+import { rnd, clamp, pick } from '../quest/kit.js';
 import { flatGeo, lotusGeo } from './palart.js';
 const { sin, cos, hypot, atan2, min, max, abs, PI, random, floor } = Math, T17 = Math.tan(17 * PI / 180), RAY = new THREE.Raycaster(), V2 = new THREE.Vector2(), HIT = new THREE.Vector3(), PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.06), O = new THREE.Object3D(), COL = new THREE.Color();
 const STONES = 5, RINGS = 12, PLAN = [[6, 0], [8, 0], [9, .12], [9, .2]];

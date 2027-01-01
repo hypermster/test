@@ -33,6 +33,6 @@ function build(o) {
 export function breadShelf(m, S) {
   const L = loaves(S).slice(0, 3); m.userData.loaf = []; if (!L.length) return m;
   const put = () => { if (!m.parent || m.userData.loaf.length) return; const now = new Set(L.map(o => JSON.stringify(o))); for (const [k, q] of made) if (!now.has(k)) { q.g.dispose(); q.f.dispose(); q.mat.dispose(); made.delete(k); } L.forEach((o, i) => { const id = JSON.stringify(o), q = made.get(id) || build(o); made.set(id, q); const g = new THREE.Group(), a = new THREE.Mesh(q.g, q.mat), b = new THREE.Mesh(q.f, MAT.soft), [x, y, z, s] = SPOT[i]; a.position.set(-q.x, -q.y, 0); b.position.set(q.at[0] - q.x, q.at[1] - q.y, q.at[2]); a.castShadow = a.receiveShadow = true; g.add(a, b); g.scale.setScalar(q.s * s); g.position.set(x, y, z); g.rotation.y = x * .35; g.userData.y = y; m.add(g); m.userData.loaf.push(g); }); };
-  kit ? put() : import('./adv/dough.js').then(k => { kit = k; put(); }).catch(() => {}); return m;
+  kit ? put() : import('./quest/dough.js').then(k => { kit = k; put(); }).catch(() => {}); return m;
 }
 export function breadHop(m, T) { for (const [i, g] of (m.userData.loaf || []).entries()) { const t = (T * .55 + i * .37) % 2.4, h = t < 1 ? Math.abs(Math.sin(t * Math.PI * 2)) * (1 - t * .4) : 0; g.position.y = g.userData.y + h * .2; g.rotation.z = Math.sin(T * 1.7 + i * 2) * .06; } }
