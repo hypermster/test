@@ -33,7 +33,7 @@ export function festKit(c, o) {
     note(html, cls = '') { box?.querySelector('.dn')?.remove(); if (!html || !box) return; const d = document.createElement('div'); d.className = 'dn ' + cls; d.innerHTML = html; box.append(d); },
     // 말풍선
     tag() { const d = c.bubble(''); d.classList.add('talk', 'dtag'); return d; }, talk(q, s, l = 1.4) { q.tag.textContent = s; q.say = l; speak(q.b, l); },
-    say(q, x, y, z, dt, top = 60, right = SCR.w) { q.say = max(0, (q.say || 0) - dt); c.putTag(q.tag, x, y, z, q.say > 0); if (q.tag.hidden) { said.delete(q); return; } const h = q.tag.offsetHeight, k = q.tag.offsetWidth / 2 + 6, p = project(x, y, z), u = max(k, min(p[0], right - k)); let v = max(h + top, p[1]), low = false;
+    say(q, x, y, z, dt, top = 60, right = SCR.w, spot = null) { q.say = max(0, (q.say || 0) - dt); c.putTag(q.tag, x, y, z, q.say > 0); if (q.tag.hidden) { said.delete(q); return; } const h = q.tag.offsetHeight, k = q.tag.offsetWidth / 2 + 6, p = spot || project(x, y, z), u = max(k, min(p[0], right - k)); let v = max(h + top, p[1]), low = false;
       /* 먼저 말한 친구의 말풍선과 겹치면 위로(자리가 없으면 아래로) 비켜 선다 */
       for (const [o, r] of said) { if (o === q) break; if (abs(r.u - u) < r.k + k - 6 && v > r.v - r.h - 4 && v - h < r.v + 4) { low ||= r.v - r.h - 5 - h < top; v = low ? r.v + h + 5 : r.v - r.h - 5; } }
       said.set(q, { u, v, h, k }); q.tag.style.transform = `translate(${u.toFixed(1)}px,${v.toFixed(1)}px) translate(-50%,-100%)`; },
