@@ -1,6 +1,6 @@
 // 그림 엔진: 결·노멀·거칠기(matter), 하늘(sky), 마지막 화면(lens), 입자(motes), 물에 비침(mirror)을 묶고, 휴대폰 힘에 맞춰 단계를 고른다.
 import * as THREE from '../vendor/three.module.min.js';
-import { makeGrain } from './grain.js'; import { makeSky, skyMat } from './sky.js'; import { patch, G } from './matter.js'; import { makeLens, GRADES } from './lens.js'; import { makeMotes } from './motes.js'; import { makeMirror } from './mirror.js'; import { aqua } from './water.js'; import { STEPS } from '../pace.js';
+import { makeGrain } from './grain.js'; import { makeSky, skyMat } from './sky.js'; import { patch, G } from './matter.js'; import { makeLens, GRADES } from './lens.js'; import { makeMotes } from './motes.js'; import { makeMirror } from './mirror.js'; import { aqua } from './water.js'; import { makeBounce } from './bounce.js'; import { STEPS } from '../pace.js';
 const KEY = 'forest-gfx', read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, write = o => { try { localStorage.setItem(KEY, JSON.stringify(bad ? { ...o, bad } : o)); } catch { } };
 const grain = makeGrain(), sky = makeSky(), time = { value: 0 }; sky.set('#dff2fb', '#7cc3f2', '#cfe0b0', '#ffeccf', [13, 27, 9]); aqua.U.wSky.value = sky.tex;
 // 3 = 모두, 2 = 물에 비침 빼고, 1 = 틈새 그늘·빛줄기·번지는 빛 없이 색 보정만, 0 = 아주 가볍게
@@ -26,18 +26,18 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
   if (bad) q = 0; else patch(grain, sky.tex);
   // 이 휴대폰의 그림 칩이 새 그림을 알아듣지 못하면, 한 번만 다시 열어 예전 그림으로 논다
   renderer.debug.onShaderError = (gl, p, v, f) => { console.error('THREE.WebGLProgram: Shader Error', gl.getProgramInfoLog(p), gl.getShaderInfoLog(v), gl.getShaderInfoLog(f)); if (bad || gl.isContextLost()) return; try { localStorage.setItem(KEY, JSON.stringify({ bad: today })); } catch { return; } if (read().bad) location.reload(); };
-  const lens = makeLens({ renderer, sun, grain }), motes = makeMotes({ scene, sun, renderer }), mirror = makeMirror({ renderer, scene, asScreen: lens.asScreen }), a = new THREE.Vector3(), b = new THREE.Vector3(), H = [.5, .5, .1, .1], C = new THREE.Color();
+  const lens = makeLens({ renderer, sun, grain }), motes = makeMotes({ scene, sun, renderer }), mirror = makeMirror({ renderer, scene, asScreen: lens.asScreen }), /* 바닥에 튕긴 빛 (예전 그림으로 노는 휴대폰은 쓰지 않는다) */ bounce = bad ? null : makeBounce({ renderer, scene, sun, hemi, G, asScreen: lens.asScreen }), a = new THREE.Vector3(), b = new THREE.Vector3(), H = [.5, .5, .1, .1], C = new THREE.Color();
   let kept = ''; const save = () => { const o = { v: 3, q, n: home, fix, d: day, still, ...(had.hold && { hold: 1 }) }, k = JSON.stringify(o); if (k !== kept) write(o); kept = k; };       /* 같은 것을 또 적느라 멈칫하지 않게 */
   /* 그림 단계가 놀이 중에 바뀔 때 화면이 한 장면 만에 확 달라지면 불빛이 깜빡이는 것처럼 보인다. 그래서 단계마다 켜고 끄는 것은 모두 세기(0~1)를 두고
      FADE초에 걸쳐 스르르 넘긴다: F[0] 틈새 그늘·빛줄기·번지는 빛, F[1] 물에 비침, F[2] 가벼운 겉면(1 = 결 그림을 짚지 않는다), F[3] 겉면의 반짝임과 색 보정, F[4] 그림자.
      다 옅어진 뒤에야 가벼운 그리기로 넘어간다 (세기가 0이면 두 그림이 똑같다). 막 뒤에서 재거나 어른이 고를 때는 바로 바뀐다 */
   const FADE = .8, F = [0, 0, 0, 0, 1]; let gl = 1, lite = 0, shade = 1, soft = 0, back = null; const aim = () => [q > 1 ? 1 : 0, q > 2 ? 1 : 0, lite, q > 0 ? 1 : 0, shade];
   /* 세기를 그림에 옮긴다. 그림자는 다 옅어진 뒤에야 그리기를 멈춘다 (me.mute = 그림자 그리기를 멈추고 다시 하는 일, game.js가 넣어 준다) */
-  const level = () => { G.gA.value.x = F[3]; G.gA.value.y = .5 * gl * F[3]; G.gQ.value.y = F[2]; G.gQ.value.x = F[4] > 0 ? soft : 2; sun.shadow.intensity = F[4]; me.mute?.(!(F[4] > 0)); /* 물의 섬세함(바닥의 자갈, 빛 그물의 얼룩, 작은 고리)도 틈새 그늘과 같은 단계에서 켜고 끈다 */ aqua.fine(F[0]); };
+  const level = () => { G.gA.value.x = F[3]; G.gA.value.y = .5 * gl * F[3]; G.gQ.value.y = F[2]; G.gQ.value.x = F[4] > 0 ? soft : 2; sun.shadow.intensity = F[4]; me.mute?.(!(F[4] > 0)); /* 물의 섬세함(바닥의 자갈, 빛 그물의 얼룩, 작은 고리)도 틈새 그늘과 같은 단계에서 켜고 끈다 */ aqua.fine(F[0]); /* 튕긴 빛도 틈새 그늘과 같은 단계에서 켜고 끈다 (가벼운 단계에서는 찍지도 않는다) */ bounce?.level(F[0]); };
   const snap = () => { const A = aim(); for (let i = 0; i < 5; i++) F[i] = A[i]; back = null; level(); };
   const on = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
   const me = {
-    lens, motes, mirror, sky, grain, G, GRADES, time, /* 물: 비침·바닥의 빛·물결 고리 (look/water.js) */ water: aqua, dome: skyMat(sky, grain, time), pool: null, unseen: () => [], grade: 'plain', motion: 0, base: 0, sharp: 0,
+    lens, motes, mirror, bounce, sky, grain, G, GRADES, time, /* 물: 비침·바닥의 빛·물결 고리 (look/water.js) */ water: aqua, dome: skyMat(sky, grain, time), pool: null, unseen: () => [], grade: 'plain', motion: 0, base: 0, sharp: 0,
     get q() { return q; }, get fix() { return fix; }, get step() { return n; }, get bad() { return !!bad; }, /* 그림 칩의 이름과 넘겨짚은 힘 (?speed 화면에 적는다) */ chip, power: tier, hold: !!had.hold, get still() { return !!still; }, /* 먼 것을 성긴 모양으로 바꾸는 거리의 배율 (느린 휴대폰일수록 작다) */ get lod() { return lod; },
     // 어른이 고른 단계 (null = 저절로)
     pick(v) { if (bad) return; fix = v != null; q = fix ? v : STEPS[n][0]; snap(); save(); }, calm(v) { still = v; save(); },
@@ -67,6 +67,7 @@ export function makeLook({ renderer, scene, cam, sun, hemi }) {
       time.value = aqua.clock.value = T; aqua.tick(); if ((t += dt) > 1.2) { t = 0; if (me.free) me.follow(scene.background); }
       motes.p.visible = q > 0 && me.dust; if (motes.p.visible) motes.step(T, me.at.x, me.at.y, me.at.z);
       if (!back) { const d = Math.min(1, dt / FADE), A = aim(); let moved = false; for (let i = 0; i < 5; i++) if (F[i] !== A[i]) { F[i] += Math.max(-d, Math.min(d, A[i] - F[i])); moved = true; } if (moved) level(); }
+      bounce?.step(dt);
       const P = me.pool; mirror.draw(cam, F[1] > 0 && F[3] > 0 && P && on(P.o) ? P.o : null, P?.r, P?.y, P?.hide || me.unseen(), P?.k ?? 1, P?.every ?? 1, P?.far, F[1]);
       const E = me.eye; if (E && who && me.see > 0) { cam.updateMatrixWorld(); a.copy(who); a.y += .3; a.applyMatrix4(cam.matrixWorldInverse); E.value.set(a.x, a.y, a.z, me.see); }
       try { me.shot(dt, T, who); } finally { if (E) E.value.w = 0; }
