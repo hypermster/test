@@ -1,20 +1,26 @@
 // 도전장: 내 기록과 길 번호를 짧은 링크에 담아 친구에게 보낸다. 이름처럼 누군지 알 수 있는 것은 하나도 넣지 않는다.
-const KIND = { s: 'sled', j: 'jump', c: 'cake', r: 'coaster', p: 'show', b: 'balloon', d: 'crayon' }, MOST = { sled: 99999, jump: 99999, cake: 9999, coaster: 999, show: 9999, balloon: 9999, crayon: 999 }, HOME = 'https://hypermster.github.io/test/forest/', FINE = 70;
+const KIND = { s: 'sled', j: 'jump', c: 'cake', r: 'coaster', p: 'show', b: 'balloon', d: 'crayon', w: 'claw', n: 'cans', m: 'mole' }, MOST = { sled: 99999, jump: 99999, cake: 9999, coaster: 999, show: 9999, balloon: 9999, crayon: 999, claw: 999, cans: 9999, mole: 9999 }, HOME = 'https://hypermster.github.io/test/forest/', FINE = 70;
 export const fine = h => Math.round(h * FINE) / FINE;                       // 링크에 담을 수 있는 높이 칸에 맞춘다
 const sum = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(), 16777619); return ((h >>> 0) % 46656).toString(36).padStart(3, '0'); };
-// { id, seed, sc, box: { hs, pc } (롤러코스터) 또는 { rec } (인형극) } → 글자
+/* v114까지 놀이동산 놀이 셋은 이름표가 빠져 「.씨앗.점수.합」으로 나갔다. 그렇게 나간 링크도 연다: 어느 놀이인지는 받은 사람이 고른다 (값 = 그 놀이에서 나올 만한 가장 큰 기록) */
+const LOST = { claw: 60, cans: 9999, mole: 9999 };
+// { id, seed, sc, box: { hs, pc } (롤러코스터) 또는 { rec } (인형극) } → 글자. 이름표가 없는 놀이는 이름을 그대로 적는다 (빈칸으로 나가지 않게)
 export function pack({ id, seed, sc, box }) {
-  const L = [Object.keys(KIND).find(k => KIND[k] === id), (seed >>> 0).toString(36), Math.round(sc).toString(36)]; if (box) L.push(box.rec || box.pc.join('') + box.hs.map(h => Math.round(h * FINE).toString(36).padStart(2, '0')).join(''));
+  const L = [Object.keys(KIND).find(k => KIND[k] === id) || id, (seed >>> 0).toString(36), Math.round(sc).toString(36)]; if (box) L.push(box.rec || box.pc.join('') + box.hs.map(h => Math.round(h * FINE).toString(36).padStart(2, '0')).join(''));
   const s = L.join('.'); return s + '.' + sum(s);
 }
 // 잘렸거나 이상한 링크는 null
 export function unpack(t) {
-  const m = /^((([a-z])\.([0-9a-z]{1,7})\.([0-9a-z]{1,4}))(?:\.([\w-]{8,1500}))?)\.([0-9a-z]{3})$/.exec(t || ''); if (!m || sum(m[1]) !== m[7] || !Object.hasOwn(KIND, m[3])) return null;
-  const id = KIND[m[3]], seed = parseInt(m[4], 36) | 0, sc = parseInt(m[5], 36), d = m[6]; if (!(sc > 0 && sc <= MOST[id]) || !d !== !/coaster|show|crayon/.test(id) || id === 'coaster' && !/^([0-2]{6}[0-9a-z]{12}|[0-2]{8}[0-9a-z]{16})$/.test(d)) return null; if (id === 'show' || id === 'crayon') return { id, seed, sc, code: t, box: { rec: d } };
+  const m = /^((([a-z]{0,12})\.([0-9a-z]{1,7})\.([0-9a-z]{1,4}))(?:\.([\w-]{8,1500}))?)\.([0-9a-z]{3})$/.exec(t || ''); if (!m || sum(m[1]) !== m[7]) return null;
+  const id = Object.hasOwn(KIND, m[3]) ? KIND[m[3]] : m[3], seed = parseInt(m[4], 36) | 0, sc = parseInt(m[5], 36), d = m[6];
+  if (!id) { const ids = d ? [] : Object.keys(LOST).filter(k => sc > 0 && sc <= LOST[k]); return ids.length ? { id: ids.length > 1 ? null : ids[0], ids, seed, sc, code: t, box: null } : null; }
+  if (!(sc > 0 && sc <= (MOST[id] ?? 99999)) || !d !== !/coaster|show|crayon/.test(id) || id === 'coaster' && !/^([0-2]{6}[0-9a-z]{12}|[0-2]{8}[0-9a-z]{16})$/.test(d)) return null; if (id === 'show' || id === 'crayon') return { id, seed, sc, code: t, box: { rec: d } };
   const n = d?.length / 3; return { id, seed, sc, code: t, box: d ? { pc: [...d.slice(0, n)].map(Number), hs: Array.from({ length: n }, (_, i) => parseInt(d.substr(n + i * 2, 2), 36) / FINE) } : null };
 }
 export const link = d => (location.hostname.endsWith('github.io') ? location.origin + location.pathname.replace(/index\.html$/, '') : HOME) + '#d=' + pack(d);
-export const here = () => unpack(/^#d=(.+)$/.exec(location.hash)?.[1]);
+/* 메신저가 링크 뒤에 붙인 글자(마침표, 괄호, &꼬리표)나 %로 바꾼 글자는 떼고 읽는다 */
+export const tidy = h => { let t = /^#d=(.+)$/.exec(h || '')?.[1] || ''; try { t = decodeURIComponent(t); } catch { /* 그대로 읽는다 */ } return t.trim().split(/[&?#\s]/)[0].replace(/[^0-9a-z]+$/, ''); };
+export const here = () => unpack(tidy(location.hash));
 
 /* ---------- 옆에 있는 친구가 카메라로 비추는 네모 그림 (QR, 바이트 방식, 고침 M, 1~6판) ---------- */
 const VER = [[10, 1, 16], [16, 1, 28], [26, 1, 44], [18, 2, 64], [24, 2, 86], [16, 4, 108]], EXP = [], LOG = []; for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x = x << 1 ^ (x > 127 ? 285 : 0); }

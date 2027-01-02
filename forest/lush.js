@@ -5,7 +5,9 @@ import { life, LIFE } from './models.js';
 
 const PUSH = 6;
 export const land = { map: null, mask: null, size: 1, g: null, m: null };              // 지금 땅의 그림과 풀 자리 (흰 곳에만 풀이 난다)
-const U = { uMask: { value: null }, uMap: { value: null }, uLand: { value: 1 }, uEye: { value: new THREE.Vector2() }, uPush: { value: Array.from({ length: PUSH }, () => new THREE.Vector3(0, 0, -1)) }, uTall: { value: 1 }, uTip: { value: new THREE.Color(1.3, 1.22, .72) }, uRoot: { value: new THREE.Color(.42, .6, .56) }, uBloom: { value: Array.from({ length: 4 }, () => new THREE.Color('#fff')) }, uSheen: { value: new THREE.Vector3(1.5, 1, .5) }, uDrift: { value: 0 }, uLens: { value: 1 } };
+const U = { uMask: { value: null }, uMap: { value: null }, uLand: { value: 1 }, uEye: { value: new THREE.Vector2() }, uPush: { value: Array.from({ length: PUSH }, () => new THREE.Vector3(0, 0, -1)) }, uTall: { value: 1 }, uTip: { value: new THREE.Color(1.3, 1.22, .72) }, uRoot: { value: new THREE.Color(.42, .6, .56) }, uBloom: { value: Array.from({ length: 4 }, () => new THREE.Color('#fff')) }, uSheen: { value: new THREE.Vector3(1.5, 1, .5) }, uDrift: { value: 0 }, uEco: { value: null }, uEcoK: { value: 0 }, uLens: { value: 1 } };
+/* 자리 지도 (eco.js): 칸마다 [볕, 물기, 밟힘, 풀이 덮는 몫]. 없으면 어디나 볕 잘 드는 풀밭으로 본다 */
+export const habitat = t => { U.uEco.value = t; U.uEcoK.value = t ? 1 : 0; };
 // 고리마다 [네모의 크기, 네모 하나의 잎 수, 잎의 마디, 잎의 반 너비, 나타나는 거리 둘, 사라지는 거리 둘]
 const RINGS = [[2, 200, 3, .026, -2, -1, 17, 23], [4, 230, 2, .054, 17, 23, 36, 46], [8, 280, 1, .125, 36, 46, 78, 92]], BLOOM = [4, 24, 50, 64];
 
@@ -31,12 +33,13 @@ function blooms([size, per]) {
   }
   const g = pack({ position: P, normal: N, blade: B, luck: C }, I, { position: 3, normal: 3, blade: 4, luck: 3 }); g.userData = { n: I.length / per, per }; return g;
 }
-const HEAD = `attribute vec4 blade;attribute vec2 cell;attribute vec3 luck;uniform sampler2D uMask;uniform sampler2D uMap;uniform float uLand;uniform float uTall;uniform vec2 uEye;uniform float uLens;uniform vec3 uPush[${PUSH}];uniform vec3 uWither;uniform vec3 uTip;uniform vec3 uRoot;uniform vec3 uBloom[4];uniform vec3 uSheen;uniform float uDrift;varying vec3 vTone;
+const HEAD = `attribute vec4 blade;attribute vec2 cell;attribute vec3 luck;uniform sampler2D uMask;uniform sampler2D uMap;uniform float uLand;uniform float uTall;uniform vec2 uEye;uniform float uLens;uniform vec3 uPush[${PUSH}];uniform vec3 uWither;uniform vec3 uTip;uniform vec3 uRoot;uniform vec3 uBloom[4];uniform vec3 uSheen;uniform float uDrift;uniform sampler2D uEco;uniform float uEcoK;varying vec3 vTone;
 float gust(vec2 q){float a=dot(q,vec2(.86,.5));return .5+.5*sin(a*.42-uTime*1.5+sin(dot(q,vec2(-.5,.86))*.23+uTime*.31)*2.1);}
 `;
 const SPOT = `
     float turnA=floor(fract(sin(dot(mod(cell,97.),vec2(12.9898,78.233)))*4375.5453)*4.)*1.5708,ca=cos(turnA),sa=sin(turnA);mat2 tm=mat2(ca,sa,-sa,ca);
     vec2 q=cell+tm*blade.xy,uvq=vec2(q.x,-q.y)/uLand+.5;float dE=distance(q,uEye)*uLens,room=texture2D(uMask,uvq).r*step(.0,.5-max(abs(uvq.x-.5),abs(uvq.y-.5)));/* 겨울: 눈이 쌓인 데는 풀이 묻히고, 군데군데 서리 풀이 올라온다 */ if(uDrift>0.)room*=mix(1.,smoothstep(-.3,.55,sin(q.x*.41+sin(q.y*.31)*1.6)*sin(q.y*.37+.7)+.4*sin(q.x*.93-q.y*.71)),uDrift);
+    /* 자리: 볕(r)·물기(g)·밟힘(b)과 풀이 덮는 몫(a). bare = 길과 구멍만 따진 자리 */ vec4 eco=mix(vec4(1.,0.,0.,1.),texture2D(uEco,uvq),uEcoK);float bare=room;room*=eco.a;
     float gu=gust(q),wave=(gu*gu)*(.55+.45*sin(uTime*3.1+q.x*1.3+luck.y*5.)),big=.5+.5*sin(q.x*.43+sin(q.y*.31)*2.)*sin(q.y*.37+1.);`;
 const PRESS = `float mow=1.;for(int i=0;i<${PUSH};i++){vec3 u=uPush[i];if(u.z>0.){vec2 d=q-u.xy;float k=1.-smoothstep(0.,u.z,length(d));lean+=normalize(d+.001)*k*.9;hh*=1.-.55*k;if(u.z>1.5)mow*=smoothstep(u.z*.66,u.z,length(d));}}hh*=mow;`;
 const GRAY = flat => `vTone*=mix(vec3(1.),DIM,cloudy(q));float gray=mix(${flat},dot(vTone,vec3(.3,.5,.2)),.4);vTone=mix(mix(vec3(gray),uWither*(.35+gray),.6),vTone,alive)+alive*(1.-alive)*1.5*vec3(1.,.8,.4);`;
@@ -50,17 +53,20 @@ const made = (key, body, defs) => {
 };
 const grassMat = i => { const q = RINGS[i], f = v => v.toFixed(1); return made('g' + i, `
     float y=position.y,alive=lifeAt(q+vec2(sin(q.y*.9),cos(q.x*.9))*.5),fade=smoothstep(${f(q[4])},${f(q[5])},dE)*(1.-smoothstep(${f(q[6])},${f(q[7])},dE));
-    float hh=blade.z*uTall*(.72+.56*big)*(.3+.7*room)*mix(.5,1.,alive)*fade;float fa=1.3*sin(q.x*.31+sin(q.y*.23)*1.7)+.9*sin(q.y*.37-q.x*.11);vec2 dir=normalize(tm*vec2(cos(luck.z),sin(luck.z))*.75+vec2(cos(fa),sin(fa))),lean=dir*(blade.w+.12)+vec2(.86,.5)*(.06+.5*wave)*uGale;${PRESS}
+    float hh=blade.z*uTall*(.72+.56*big)*(.3+.7*room)*mix(.5,1.,alive)*fade;/* 물가에서는 길게, 그늘과 밟히는 자리에서는 짧게 */ hh*=(1.+.5*eco.g)*mix(.6,1.,smoothstep(.25,.7,eco.r))*(1.-.5*smoothstep(.1,.6,eco.b));float fa=1.3*sin(q.x*.31+sin(q.y*.23)*1.7)+.9*sin(q.y*.37-q.x*.11);vec2 dir=normalize(tm*vec2(cos(luck.z),sin(luck.z))*.75+vec2(cos(fa),sin(fa))),lean=dir*(blade.w+.12)+vec2(.86,.5)*(.06+.5*wave)*uGale;${PRESS}
     float on=step(luck.x*.9+.1,room);vec2 side=tm*position.xz*(1.+.35*big);
     vec3 transformed=on*vec3(side.x,y*hh*(1.-.22*dot(lean,lean)),side.y);transformed+=vec3(q.x+lean.x*y*y*hh,0.,q.y+lean.y*y*y*hh);
     vec3 base=texture2D(uMap,uvq).rgb;vTone=base*mix(uRoot,uTip,y*(.55+.45*y))*(1.+(luck.y-.5)*.16);vTone+=base*uSheen*y*y*(gu*gu*gu*.34+big*.12);${GRAY('dot(base,vec3(.3,.5,.2))')}vTone*=mix(mix(.92,1.42,y*y),1.,alive);`); };
 const GM = RINGS.map((_, i) => grassMat(i));
 const BM = made('b', `
-    float alive=lifeAt(q),patchy=sin(q.x*.21+sin(q.y*.17)*1.7)*sin(q.y*.23+.6)+sin(q.x*.47-q.y*.39)*.45,on=step(.82,room)*step(luck.x,(.36+.6*patchy)*(1.-.45*smoothstep(18.,48.,dE)))*(1.-smoothstep(${BLOOM[2].toFixed(1)},${BLOOM[3].toFixed(1)},dE))*alive*(1.+.35*sin(alive*3.1416));
+    int kd=int(luck.z+.01);float eo=smoothstep(.45,.75,eco.r),ef=1.-smoothstep(.12,.4,eco.b);
+    /* 꽃마다 좋아하는 자리 (eco.js LIKES와 같은 셈): 흰 데이지는 볕과 길가, 노랑은 볕과 물기, 파랑은 반그늘과 물가, 분홍은 탁 트인 볕 */
+    float hab=kd==0?eo*(1.-smoothstep(.5,.85,eco.b))*(1.+.8*smoothstep(.15,.5,eco.b)):kd==1?eo*ef*(.5+1.4*eco.g):kd==2?ef*max(.3,max(1.7*(smoothstep(.2,.4,eco.r)-smoothstep(.55,.8,eco.r)),1.6*eco.g)):eo*ef*(1.-.75*eco.g);hab=mix(1.,hab*step(.12,eco.a)*1.12,uEcoK);
+    float alive=lifeAt(q),patchy=sin(q.x*.21+sin(q.y*.17)*1.7)*sin(q.y*.23+.6)+sin(q.x*.47-q.y*.39)*.45,on=step(.82,bare)*step(luck.x,(.36+.6*patchy)*hab*(1.-.45*smoothstep(18.,48.,dE)))*(1.-smoothstep(${BLOOM[2].toFixed(1)},${BLOOM[3].toFixed(1)},dE))*alive*(1.+.35*sin(alive*3.1416));
     float hh=blade.z*uTall*(.8+.56*big);vec2 lean=vec2(.86,.5)*(.05+.32*wave)*uGale;${PRESS}float s=on*smoothstep(.3,.7,mow)*(1.+smoothstep(12.,46.,dE)*.5);
     vec3 p0=position*vec3(s,s,s);float tl=.55+.5*luck.y;p0=vec3(p0.x,p0.y*cos(tl)-p0.z*sin(tl),p0.z*cos(tl)+p0.y*sin(tl));
     vec3 transformed=vec3(q.x+p0.x+lean.x*hh,(hh+p0.y)*step(.01,s),q.y+p0.z+lean.y*hh);
-    int kd=int(luck.z+.01);bool mid=fract(luck.z)>.3;vTone=mid?(kd==1?vec3(.95,.42,.05):vec3(1.,.66,.06)):uBloom[kd];vTone*=.92+.16*luck.y;${GRAY('dot(vTone,vec3(.3,.5,.2))')}`, {});
+    bool mid=fract(luck.z)>.3;vTone=mid?(kd==1?vec3(.95,.42,.05):vec3(1.,.66,.06)):uBloom[kd];vTone*=.92+.16*luck.y;${GRAY('dot(vTone,vec3(.3,.5,.2))')}`, {});
 // 바람결: 풀밭 위로 하얀 실 같은 바람이 휘리릭 돌며 지나간다
 const WINDS = 5, uWind = { value: Array.from({ length: WINDS }, () => new THREE.Vector4(0, 0, -99, 0)) }; let breeze = null;
 function winds() {
