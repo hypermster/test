@@ -73,13 +73,13 @@ export default function sandbox(c) {
   /* 칸에서 바로 끌어다 놓기: 칸을 넘기는 방향이 아니라 모래 쪽으로 끌 때만 */
   let pull = null, hand = null; const full = k => have(k) >= KIND[k][1] || items.length >= ALL, enough = () => { c.sfx.no(); say(tr('여기까지! 다른 놀잇감도 놓아 볼까요?'), 3); };
   slots.forEach((b, i) => {
-    const k = KEYS[i]; b.addEventListener('pointerdown', e => { if (ph === 'play' && !press && !pull && openK(k)) pull = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false }; });
+    const k = KEYS[i]; b.addEventListener('pointerdown', e => { const mouse = e.pointerType === 'mouse'; if (mouse && e.button || ph !== 'play' || press || pull?.on || !openK(k)) return; pull = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false }; /* 손가락은 누른 칸에 저절로 붙잡히지만 마우스는 아니다. 붙잡아 두어야 칸 밖에서 떼어도 알고, 빠르게 끌어도 놓치지 않는다 */ if (mouse) try { b.setPointerCapture(e.pointerId); } catch { /* 벌써 뗐다 */ } });
     b.addEventListener('pointermove', e => {
-      if (!pull || e.pointerId !== pull.id) return; const x = e.clientX, y = e.clientY;
+      if (!pull || e.pointerId !== pull.id) return; const x = e.clientX, y = e.clientY; if (!pull.on && e.pointerType === 'mouse' && !(e.buttons & 1)) { pull = null; return; }
       if (!pull.on) { const a = tallNow() ? pull.y - y : pull.x - x, o = tallNow() ? abs(x - pull.x) : abs(y - pull.y); if (a < 12 || a < o) return; if (full(k)) { pull = null; return enough(); } pull.on = true; try { b.setPointerCapture(e.pointerId); } catch { /* 벌써 뗐다 */ } if (put) use('dig'); const q = born(k, 0, 0); q.held = true; press = { x, y, p: floorAt(x, y), q, on: 2, fresh: 1, t: 0 }; idle = 0; c.sfx.pop(); say(tr(KIND[k][5]), 5); count(); }
       hand.drag(x, y);
     });
-    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, e => { if (!pull || e.pointerId !== pull.id) return; const was = pull.on; pull = null; if (was) { b.quiet = performance.now(); hand.up(); } });
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, e => { if (!pull || e.pointerId !== pull.id) return; const was = pull.on; pull = null; if (was) { b.quiet = performance.now(); hand.up(); } else if (e.pointerType === 'mouse') { /* 붙잡아 둔 마우스는 칸 밖에서 떼어도 그 칸을 눌렀다고 알려 온다: 끌고 나가서 뗀 것은 고르기가 아니다 */ const r = b.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) b.quiet = performance.now(); } });
   });
   /* 한 장면에 하나씩 찍는다: 켜질 때 멈칫하지 않게 */ const shots = KEYS.slice();
   bW.addEventListener('click', () => { if (ph !== 'play') return; if (sure <= 0) { sure = 3.5; bW.classList.add('beat'); c.sfx.boing(); return say(tr('한 번 더 누르면 파도가 와서 모두 쓸어 가요!'), 3.5); } sure = 0; bW.classList.remove('beat'); ph = 'wash'; pt = 0; c.sfx.wet(); c.sfx.rustle(); });
