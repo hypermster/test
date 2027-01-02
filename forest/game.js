@@ -64,7 +64,7 @@ const cam = new THREE.PerspectiveCamera(34, 1, .5, 160);
 const hemi = new THREE.HemisphereLight('#ffffff', '#e6c6d2', 1.85), sun = new THREE.DirectionalLight('#ffeccf', 1.9);
 sun.castShadow = true; sun.shadow.mapSize.set(1600, 1600); Object.assign(sun.shadow.camera, { left: -25, right: 25, top: 25, bottom: -25, near: 1, far: 70 }); sun.shadow.bias = -.0008; sun.shadow.normalBias = .04;
 scene.add(hemi, sun, sun.target);
-enroll(); const LOOK = makeLook({ renderer, scene, cam, sun, hemi }), SHADE = saveShadows(renderer, sun); renderer.setOpaqueSort(byKind); LOOK.eye = life.uPeek;
+enroll(); const LOOK = makeLook({ renderer, scene, cam, sun, hemi }), SHADE = saveShadows(renderer, sun); renderer.setOpaqueSort(byKind); LOOK.eye = life.uPeek; if (LOOK.bounce) { LOOK.bounce.still.push(life.uCloud); LOOK.bounce.wake = life.uSpots; }
 let W = 1, H = 1, ratio = Math.min(devicePixelRatio || 1, 2), stale = false, close = false;
 // 옷장처럼 가까이 보는 화면에서는 휴대폰 화면만큼 촘촘하게 그린다 (느린 휴대폰은 그대로)
 const crisp = () => close ? Math.min(devicePixelRatio || 1, 2.6) : ratio;
@@ -138,7 +138,7 @@ function stepFall(dt, cx, cz) { flakes.forEach((f, i) => { f.y -= dt * f.s; if (
 /* ---------- 세계 만들기 ---------- */
 const freeBones = o => { if (o.isSkinnedMesh) { o.skeleton.dispose(); o.userData.coat?.dispose(); } };       // 뼈 자리표와 껍질 재질도 치운다
 const sweep = root => root.traverse(o => { freeBones(o); if (o.isInstancedMesh) { o.dispose(); } if (o.userData.worn) o.material.dispose(); if (o.userData.geo) o.geometry.dispose(); if (o.userData.own) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } });
-function clearWorld() { LOOK.pool = null; $('place').classList.remove('on'); if (hero.m) hero.m.g.rotation.x = 0; TW.stop(); if ((HS.live || DR.live || MU.live || FA.live) && sheet !== null) closeSheet(); HS.leave(); DR.leave(); MU.leave(); FA.leave(); sweep(world); world.traverse(o => o.geometry?.dispose()); restore(); flush(); scene.remove(world); world = new THREE.Group(); scene.add(world); $('tags').textContent = ''; for (const f of Object.values(FX)) f.list = []; }
+function clearWorld() { LOOK.pool = null; LOOK.bounce?.want(); $('place').classList.remove('on'); if (hero.m) hero.m.g.rotation.x = 0; TW.stop(); if ((HS.live || DR.live || MU.live || FA.live) && sheet !== null) closeSheet(); HS.leave(); DR.leave(); MU.leave(); FA.leave(); sweep(world); world.traverse(o => o.geometry?.dispose()); restore(); flush(); scene.remove(world); world = new THREE.Group(); scene.add(world); $('tags').textContent = ''; for (const f of Object.values(FX)) f.list = []; }
 // 풀밭 땅: 짙은 풀빛과 밝은 풀빛이 커다랗고 부드러운 얼룩으로 섞인다
 function meadow(g, P, N, k) {
   const A = new THREE.Color(P.ground), B = new THREE.Color(P.ground2), T = new THREE.Color(), rgba = (c, a) => `rgba(${c.r * 255 | 0},${c.g * 255 | 0},${c.b * 255 | 0},${a})`; A.convertLinearToSRGB(); B.convertLinearToSRGB();
@@ -193,6 +193,7 @@ function lookOf(P) {
   const L = P.light || LIGHT; hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2]; sun.color.set(L.sun[0]); sun.intensity = L.sun[1]; sunAt = L.at; skyOf(P);
   scene.background = new THREE.Color(P.sky); scene.fog.color.set(P.sky); life.uWither.value.set(P.wither); life.uSnow.value = P.snow || 0; life.uCloud.value = P.clouds ?? 0;
   leafy(P.fall2 || [P.fall]); fall.visible = !P.sea; for (const s of life.uSpots.value) s.set(0, 0, 0);
+  /* 바닥에 튕긴 빛: 장면이 자리 잡으면 새로 찍는다 (P.bounce = 이곳에서의 세기, 0이면 쓰지 않는다) */ LOOK.bounce?.want(P.bounce ?? 1);
 }
 const bubble = html => { const d = document.createElement('div'); d.className = 'tag'; d.innerHTML = html; d.hidden = true; $('tags').append(d); return d; };
 const _v = new THREE.Vector3();
@@ -437,7 +438,7 @@ async function prepare(most) {
   if (mode === 'home') await Promise.race([Promise.all([arrive, TW.ready()]).catch(() => { }), late]); if (world !== here) return rt.dispose();
   const R = renderer, L = [], was = R.getRenderTarget(); scene.traverse(o => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isSprite)) { o.frustumCulled = false; L.push(o); } });
   try { R.setRenderTarget(rt); R.compile(scene, cam); const town = mode === 'home', lip = town && homeA.map(a => mouthOf(a.m, a.kind)).find(Boolean); if (lip) lip.visible = true; if (town) homeA.forEach(a => a.m.visible = true); for (const v of town ? [1, 0] : [1]) { if (town) TW.lods(v); R.render(scene, cam); } if (lip) lip.visible = false; if (town) { TW.photo(); booth(); } } catch (e) { console.error(e); }
-  R.setRenderTarget(was); rt.dispose(); for (const o of L) o.frustumCulled = true; const again = warmed++; if (LOOK.q > 0) LOOK.lens.warm(); /* 놀다가 그림 단계가 바뀌어도 멈칫하지 않게, 마지막 그림 셰이더 여섯 개를 처음부터 다 만들어 둔다 */ if (again) bigAim(R, scene, cam); primed = again ? bigLand() : null; /* 크게 보일 캐릭터의 큰 그림을 받아서, 막을 열기 전에 올라가기를 잠깐 기다린다 (처음 켤 때는 기다리지 않는다) */ PACE.clear(); return true;
+  R.setRenderTarget(was); rt.dispose(); for (const o of L) o.frustumCulled = true; const again = warmed++; if (LOOK.q > 0) { LOOK.lens.warm(); LOOK.bounce?.warm(); } /* 놀다가 그림 단계가 바뀌어도 멈칫하지 않게, 마지막 그림 셰이더 여섯 개를 처음부터 다 만들어 둔다 */ if (again) bigAim(R, scene, cam); primed = again ? bigLand() : null; /* 크게 보일 캐릭터의 큰 그림을 받아서, 막을 열기 전에 올라가기를 잠깐 기다린다 (처음 켤 때는 기다리지 않는다) */ PACE.clear(); return true;
 }
 function flash(f) { if (__fast) return f(); const e = $('fade'); e.style.backgroundImage = 'none'; e.classList.add('mini'); e.classList.remove('off'); setTimeout(async () => { cover(); try { f(); } catch (e) { console.error(e); if (f !== startHome) startHome(); } /* 막이 내려온 채로 멈추지 않게 */ await settled(1800); await primed; requestAnimationFrame(() => requestAnimationFrame(() => { e.classList.add('off'); setTimeout(() => e.classList.remove('mini'), 360); })); }, 340); }
 function useItem(i) { const D = G.dream; if (!i || D.over || i.used) return; D.hint = null; hero.a = Math.atan2(i.x + DX - hero.x, i.z - hero.z); if (hero.m) hero.m.s.tw = 1; hero.throwT = .6; i.use(); }

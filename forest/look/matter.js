@@ -2,12 +2,13 @@
 // 모양을 만드는 곳은 하나도 고치지 않아도 된다: 빛깔을 보고 나무인지 돌인지 잎인지 알아챈다.
 import * as THREE from '../vendor/three.module.min.js';
 const same = v => (v.clone = () => v, v);               // 재질마다 베끼지 않고 하나를 같이 쓴다
-export const G = { gA: { value: same(new THREE.Vector4(1, 1, 0, 0)) }, gGrain: { value: null }, gSky: { value: null }, gN: { value: same(new THREE.Vector4(0, 0, 0, 0)) }, gQ: { value: same(new THREE.Vector4(0, 0, 0, 0)) }, gPool: { value: null }, gDay: { value: same(new THREE.Color('#fff')) } };        // gA = 결의 세기, 하늘 비침, 눈, 때
+export const G = { gA: { value: same(new THREE.Vector4(1, 1, 0, 0)) }, gGrain: { value: null }, gSky: { value: null }, gN: { value: same(new THREE.Vector4(0, 0, 0, 0)) }, gQ: { value: same(new THREE.Vector4(0, 0, 0, 0)) }, gPool: { value: null }, gDay: { value: same(new THREE.Color('#fff')) }, gBounce: { value: null }, gB: { value: same(new THREE.Vector4(0, 1 / 128, 0, 0)) }, gB2: { value: same(new THREE.Vector4(0, 4, 4, 1)) } };        // gA = 결의 세기, 하늘 비침, 눈, 때
 // gDay = 빛을 받지 않는 캐릭터 그림에 씌우는 때의 빛깔 (밤에는 달빛). gN = 등불의 세기, 젖은 정도, 창문 불빛. gQ = 느린 휴대폰에서 덜어 내는 것: 그림자(0 부드럽게, 1 네 번만 짚기, 2 없음), 겉면(1 = 결 그림을 짚지 않기). 값만 바꾸므로 셰이더를 새로 만들지 않는다. gPool = 위에서 내려다본 불빛 지도 (붉은 칸: 등불이 비추는 자리, 초록 칸: 불 켜진 집). 등불이 몇 개든 한 번만 짚으면 된다
+// gBounce = 바닥에 튕긴 빛의 지도 (look/bounce.js). gB = 세기, 1/지도 한 변, 지도 한가운데(x, z). gB2 = 땅의 높이, 가장 밝은 값, 높이마다 뭉개는 정도, 벽에서 떼어 짚는 거리
 export const POOL = 256, FIELD = 128; const pool = same(new THREE.DataTexture(new Uint8Array(POOL * POOL * 2), POOL, POOL, THREE.RGFormat)); pool.minFilter = pool.magFilter = THREE.LinearFilter; G.gPool.value = pool;
 const TOP = `precision highp sampler2DArray;
 #define G_TOP 1
-uniform mat3 normalMatrix;uniform vec4 gA,gN,gQ;const float GM[8]=float[8](GM_TABLE);uniform sampler2DArray gGrain;uniform sampler2D gSky,gPool;varying vec3 vGp,vGn,vGw;
+uniform mat3 normalMatrix;uniform vec4 gA,gN,gQ;const float GM[8]=float[8](GM_TABLE);uniform sampler2DArray gGrain;uniform sampler2D gSky,gPool;varying vec3 vGp,vGn,vGw,vGb;
 float gRo=.6,gSp=.04,gThin=0.,gWax=.4,gCav=1.;vec3 gGloss=vec3(0.),gInk=vec3(.085,.03,.022);
 vec4 gTap(vec3 p,vec3 n,float k,out vec3 b){
   vec3 w=abs(n)+1e-4;w*=w;w*=w;w/=w.x+w.y+w.z;vec3 dx=dFdx(p),dy=dFdy(p);vec4 s=vec4(0.),t;b=vec3(0.);
@@ -88,7 +89,13 @@ void RE_Direct_Lambert(const in IncidentLight directLight,const in vec3 geometry
     gGloss+=irr*min(a*a/(max(.1,lh*lh)*(gRo*4.+2.)*q*q),16.)*gSp*RECIPROCAL_PI*gA.x;
     float band=smoothstep(-.45,.1,nl)*(1.-smoothstep(.1,.62,nl));reflectedLight.directDiffuse+=directLight.color*band*gWax*material.diffuseColor*gInk*gA.x;}
 }
-void RE_IndirectDiffuse_Lambert(const in vec3 irradiance,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in LambertMaterial material,inout ReflectedLight reflectedLight){reflectedLight.indirectDiffuse+=irradiance*gCav*BRDF_Lambert(material.diffuseColor);}
+void RE_IndirectDiffuse_Lambert(const in vec3 irradiance,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in LambertMaterial material,inout ReflectedLight reflectedLight){vec3 irr=irradiance;
+  /* 바닥에 튕긴 빛 (look/bounce.js): 어디에나 똑같이 넣던 「땅에서 올라오는 빛」에, 이 자리 아래와 앞의 땅이 실제로 내보내는 빛의 몫(보통 땅 = 1)을 곱한다.
+     몫은 꼭짓점에서 짚어 온다 (vGb = 몫 - 1, 아래의 꼭짓점 셰이더). 아래를 보는 면일수록 많이 받는다 (하늘빛과 같은 셈) */
+  #if NUM_HEMI_LIGHTS>0
+  irr+=hemisphereLights[0].groundColor*vGb*(.5-.5*dot(geometryNormal,hemisphereLights[0].direction));
+  #endif
+  reflectedLight.indirectDiffuse+=irr*gCav*BRDF_Lambert(material.diffuseColor);}
 #define RE_Direct RE_Direct_Lambert
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
 `;
@@ -133,7 +140,7 @@ export function patch(grain, sky) {
   G.gGrain.value = same(grain); G.gSky.value = same(sky); if (done) return; done = true;
   const s = THREE.ShaderLib.lambert, C = THREE.ShaderChunk, swap = (a, b, c) => { if (!a.includes(b)) throw Error('재질을 고칠 자리가 없어요: ' + b); return a.replace(b, () => c); };
   Object.assign(s.uniforms, G);
-  s.vertexShader = swap(swap(s.vertexShader, 'varying vec3 vViewPosition;', 'varying vec3 vViewPosition,vGp,vGn,vGw;'), 'vViewPosition = - mvPosition.xyz;', `vViewPosition = - mvPosition.xyz;
+  s.vertexShader = swap(swap(s.vertexShader, 'varying vec3 vViewPosition;', 'varying vec3 vViewPosition,vGp,vGn,vGw,vGb;uniform vec4 gB,gB2;uniform sampler2D gBounce;'), 'vViewPosition = - mvPosition.xyz;', `vViewPosition = - mvPosition.xyz;
   {mat4 gm=modelMatrix;
   #ifdef USE_INSTANCING
   gm=modelMatrix*instanceMatrix;
@@ -141,6 +148,16 @@ export function patch(grain, sky) {
   vec3 gs=vec3(length(gm[0].xyz),length(gm[1].xyz),length(gm[2].xyz));vGp=position*gs;vGn=normal/max(gs,vec3(1e-4));vGw=(gm*vec4(transformed,1.)).xyz;
   #ifdef USE_INSTANCING
   vGp+=fract(instanceMatrix[3].xyz*.371)*3.;
+  #endif
+  /* 바닥에 튕긴 빛: 제 발밑 둘레의 지도를 꼭짓점에서 짚는다 (점마다 짚으면 화면이 크게 느려진다: 재 보니 20~60%).
+     땅에서 높을수록 넓게 뭉갠 칸을 짚는다. 지도 밖과 집 안쪽(모르는 칸)은 0 = 예전 값 그대로.
+     땅·풀·물과 잎은 받지 않는다 (꼭짓점이 아주 많다). 처마보다 높은 곳(지붕, 굴뚝)도 짚지 않는다: 높을수록 넓은 땅의 평균을 받으므로
+     몫이 1에 가까워진다 (꼭짓점의 절반이 지붕에 있다) */
+  vGb=vec3(0.);
+  #if NUM_HEMI_LIGHTS>0&&!defined(G_GROUND)&&!defined(G_BLADE)&&!defined(G_HEAP)&&!defined(G_WATER)&&!defined(G_WET)&&!defined(G_THIN)
+  if(gB.x>0.){float bh=max(vGw.y-gB2.x,0.);if(bh<3.6){vec2 bu=(vGw.xz-gB.zw)*vec2(gB.y,-gB.y)+.5,be=abs(bu-.5);
+    vec4 bt=textureLod(gBounce,bu,gB2.w+bh*gB2.z);vec3 bb=bt.rgb/max(bt.a,.02);
+    vGb=(bb*bb*gB2.y-1.)*(gB.x*clamp(bt.a*3.6-.07,0.,1.)*clamp((.5-max(be.x,be.y))*16.,0.,1.)*clamp(3.6-bh,0.,1.));}}
   #endif
   }`);
   s.fragmentShader = swap(swap(swap(swap(s.fragmentShader, '#include <common>', '#include <common>\n' + TOP.replace('GM_TABLE', (grain.userData.rough || Array(8).fill(.6)).map(v => v.toFixed(3)).join(','))), '#include <lights_lambert_pars_fragment>', LIT), '#include <lights_lambert_fragment>', FEEL + '#include <lights_lambert_fragment>'), 'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;', OUT);
