@@ -5311,4 +5311,5 @@ export default {
   "덤으로 하나 더!": "Un de plus en cadeau !",
   "초록 동그라미일 때 내리면 잘 잡혀요!": "Descends quand le cercle est vert : ça attrape bien !",
   "동그라미가 초록이 되면 딱 맞는 자리! 뽑은 인형은 내 것이 되고, 세 번 연속으로 뽑거나 왕관 인형을 뽑으면 더 할 수 있어요.": "Quand le cercle devient vert, c’est pile au bon endroit ! Les doudous attrapés sont à toi, et trois d’affilée ou un doudou couronné donnent des essais en plus.",
+  "어떤 놀이의 도전장인지 골라 주세요.": "Choisis le jeu de ce défi.",
 };

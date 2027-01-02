@@ -60,6 +60,8 @@ export function makeSparse(skip) {
       }
       if (L.some(q => !q.o)) L = L.filter(q => q.o);
     },
+    /* 잠깐 모두 제 모양으로 (풀 자리를 살필 때). 돌려주는 함수를 부르면 성기게 해 둔 것이 도로 성겨진다 */
+    full() { const B = L.filter(q => q.o && !q.on && q.o.geometry === q.lo); for (const q of B) q.o.geometry = q.hi; return () => { for (const q of B) if (q.o && q.o.geometry === q.hi) q.o.geometry = q.lo; }; },
     /* 마을을 떠날 때: 모두 제 모양으로 돌리고 성긴 모양은 버린다 */
     stop() { for (const q of L) if (q.o && !q.on) { q.o.geometry = q.hi; q.on = 1; } for (const t of all) t.dispose(); all.length = 0; L = []; made = new WeakMap(); seen = new WeakMap(); },
   };

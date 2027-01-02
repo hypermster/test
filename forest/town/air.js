@@ -8,12 +8,14 @@ const { min, max, hypot, floor, ceil, sin } = Math, C = v => new THREE.Color(v),
 const COL = ['lo', 'hi', 'mid', 'sun', 'skyc', 'gnd', 'fog', 'veil', 'day'], NUM = ['band', 'sunI', 'hemI', 'stars', 'moon', 'hide', 'cloud', 'wisp', 'lamp', 'win', 'near', 'far'];
 const blank = () => ({ ...Object.fromEntries(COL.map(k => [k, C('#fff')])), ...Object.fromEntries(NUM.map(k => [k, 0])), at: [13, 27, 9] });
 const copy = (a, b) => { for (const k of COL) a[k].copy(b[k]); for (const k of NUM) a[k] = b[k]; a.at = b.at; a.sk = b.sk; return a; };
+/* 아침과 노을의 해 자리 (낮은 철마다 다르다). 풀이 자랄 자리를 따질 때도 이 길을 쓴다 (eco.js) */
+export const SUNS = { morn: [20, 12, 5], dusk: [-21, 9.5, -7] };
 export const TNAME = { morn: '아침', day: '낮', dusk: '노을', night: '밤' };
 /* 때마다 다른 하늘과 빛. P = 계절의 낮 모습. 나머지 때는 계절의 빛깔에 섞어서 만든다 */
 const LOOKS = {
   day: () => ({}),
-  morn: P => ({ lo: C('#ffd6c6'), hi: C(P.high).lerp(C('#8cb8f6'), .7), mid: C('#ffd0c0'), sun: C('#ffd0a0'), sunI: 2.75, skyc: C('#dfe9ff'), gnd: C(P.light.hemi[1]).lerp(C('#ffd2cc'), .45), hemI: P.light.hemi[2] * 1.06, fog: C('#ffe0d8'), veil: C('#fff0ea'), day: C('#fffaf3'), near: .68, far: .96, at: [20, 12, 5], sk: [5.6, 2.3, -20] }),
-  dusk: P => ({ lo: C('#ffb870'), hi: C('#3c4f9e'), mid: C('#e99bb0'), band: 1, sun: C('#ffa45e'), sunI: 2.5, skyc: C('#a9b6f4'), gnd: C('#a08cb0'), hemI: 1.5, fog: C('#d49fae'), veil: C('#ffc9b0'), wisp: 0, day: C('#ffe9dc'), lamp: .75, win: .95, near: .8, far: 1, at: [-21, 9.5, -7], sk: [-5.4, 1.75, -20] }),
+  morn: P => ({ lo: C('#ffd6c6'), hi: C(P.high).lerp(C('#8cb8f6'), .7), mid: C('#ffd0c0'), sun: C('#ffd0a0'), sunI: 2.75, skyc: C('#dfe9ff'), gnd: C(P.light.hemi[1]).lerp(C('#ffd2cc'), .45), hemI: P.light.hemi[2] * 1.06, fog: C('#ffe0d8'), veil: C('#fff0ea'), day: C('#fffaf3'), near: .68, far: .96, at: SUNS.morn, sk: [5.6, 2.3, -20] }),
+  dusk: P => ({ lo: C('#ffb870'), hi: C('#3c4f9e'), mid: C('#e99bb0'), band: 1, sun: C('#ffa45e'), sunI: 2.5, skyc: C('#a9b6f4'), gnd: C('#a08cb0'), hemI: 1.5, fog: C('#d49fae'), veil: C('#ffc9b0'), wisp: 0, day: C('#ffe9dc'), lamp: .75, win: .95, near: .8, far: 1, at: SUNS.dusk, sk: [-5.4, 1.75, -20] }),
   night: P => { const w = P.snow ? 1 : 0; return { lo: C(w ? '#4a5fae' : '#3a4a98'), hi: C('#111a54'), mid: C('#3a4a98'), sun: C('#a9c0ff'), sunI: w ? .95 : 1.15, skyc: C('#8c9ef0'), gnd: C(w ? '#5a6bb4' : '#4a5aa0'), hemI: w ? .92 : 1.12, fog: C(w ? '#4457a4' : '#34438c'), veil: C('#5e6cb0'), stars: 1, moon: 1, hide: 1, cloud: .5, day: C('#b8c2f2'), lamp: 1, win: 1, near: .75, far: 1, at: [-13, 21, 9], sk: [-4, 4, -20] }; },
 };
 // 불을 켜는 꾸미기: [불이 있는 높이, 비추는 넓이, 세기]
