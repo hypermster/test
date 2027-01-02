@@ -21,9 +21,9 @@ export function makeShrubs(c, { at, hero, sfx, burst }) {
   // 씨앗이 같은 난수: 언제 와도 같은 자리에 있다
   function places(R, L, free) {
     let n = 7; const rnd = () => (n = n * 16807 % 2147483647) / 2147483647, out = [];
-    const keep = [[at.lake, 9.6], [at.farm, 8], [at.fair, 10], [at.plaza, 6.5], [at.fest, 6], [at.camp, 5.6], [at.camp && [at.camp[0] + .3, at.camp[1] + 8.4], 5.4], [at.lunch, 5.6], [at.lunch && [at.lunch[0], at.lunch[1] + 5], 5], [at.lake && [at.lake[0] - .7, at.lake[1] + 13], 5], [at.nest, 3], [at.fash, 5], [at.shop, 4], [at.dress, 4], [at.post, 4], [at.deco, 4], [at.dex, 5]].filter(q => q[0]);
+    const keep = [[at.lake, 9.6], [at.farm, 8], [at.fair, 10], [at.plaza, 6.5], [at.fest, 6], [at.camp, 5.6], [at.camp && [at.camp[0] + .3, at.camp[1] + 8.4], 5.4], [at.lunch, 5.6], [at.lunch && [at.lunch[0], at.lunch[1] + 5], 5], [at.lake && [at.lake[0] - .7, at.lake[1] + 13], 5], [at.nest, 3], [at.fash, 5], [at.shop, 4], [at.dress, 4], [at.post, 4], [at.deco, 4], [at.dex, 5], /* 바깥 땅 셋: 놀이 자리(꽃·바람개비·수정)와 둘레 장식까지 비운다 */ [at.wind, 7.8], [at.bee, 7.8], [at.gem, 7.8]].filter(q => q[0]);
     const ok = (x, z, r) => hypot(x, z) > R + 1.6 && keep.every(([p, d]) => hypot(x - p[0], z - p[1]) > d) && free(x, z, r) && out.every(o => hypot(o.x - x, o.z - z) > .95);
-    for (let i = 0; i < 900 && out.length < 74; i++) {
+    for (let i = 0; i < 1400 && out.length < 112; i++) {
       const a = rnd() * 2 * PI, d = R + 1.6 + rnd() * (L - R - 7), x = sin(a) * d, z = cos(a) * d; if (!ok(x, z, 1.9) || out.some(o => o.head && hypot(o.x - x, o.z - z) < 5.4)) continue;
       out.push({ x, z, s: 1 + rnd() * .35, k: 0, head: 1 }); const b = rnd() * 2 * PI, m = 1 + (rnd() * 2.4 | 0); for (let j = 0; j < m; j++) { const e = b + j * 2.1 + rnd() * .5, u = x + sin(e) * 1.25, v = z + cos(e) * 1.1; if (ok(u, v, 1.7)) out.push({ x: u, z: v, s: .75 + rnd() * .45, k: 1 }); }
     } return out;

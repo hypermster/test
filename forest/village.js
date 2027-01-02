@@ -123,7 +123,7 @@ export function makeVillage(c) {
   function pickHouse(k) { sfx.pop(); spin = 0; const now = ST.mine(); if (ownHouse(k)) { trial = null; const same = now.k === k; S.home = { k, c: same ? now.c || 0 : 0 }; ST.dress(k, S.home.c); if (!same) shine(); save(); } else if (trial?.k === k) dropTrial(); else { trial = { k, c: 0 }; ST.dress(k, 0); burst(0, 2.2, -1.5, 12, 'puff', ['#ffffff'], 3.4, .3); } }
   function houseClick(f) { if (f.startsWith('col:')) { const n = +f.slice(4), H = trial || (S.home = { ...ST.mine() }); H.c = n; ST.dress(H.k, n); burst(0, 3.4, -2.6, 8, 'star', undefined, 3); } else if (f === 'no') dropTrial(); else if (f === 'yes' && trial) { const p = c.cost('house', trial.k, HOUSES[trial.k].price); if (HOUSES[trial.k].lv > S.rank || !c.pay(p)) return; S.homes[trial.k] = 1; S.home = trial; trial = null; hero.cheer = 1.6; shine(); } }
   // 선물로 받는 물건: [얼마나 모았는지, 어떻게 받는지]. 새 선물이 표에 없어도 상점은 멈추지 않는다
-  const size = o => Object.keys(o || {}).length, GIFT = {
+  const WILD = { sea: '조개 바닷가', wind: '바람 들판', bee: '꿀벌 꽃밭', gem: '수정 숲' }, size = o => Object.keys(o || {}).length, GIFT = {
     bug: [n => tr('곤충 도감 {0}/{1}', size(S.bug), n), n => tr('곤충을 {0}가지 찾으면 드려요.', n)], pho: [n => tr('바다 사진 별 {0}/{1}', Math.min(totalStars(), n), n), n => tr('바다 사진첩의 별을 {0}개 모으면 드려요.', n)],
     day: [n => tr('오늘의 사건 도장 {0}/{1}', S.daily?.n || 0, n), n => tr('오늘의 사건 도장을 {0}개 모으면 드려요.', n)], sec: [n => tr('비밀 수첩 {0}/{1}', size(S.sec), n), n => tr('마을의 비밀을 {0}가지 찾으면 드려요.', n)],
     trip: [n => tr('여러 모험 하기 {0}/{1}', Object.values(S.adv).filter(q => q.s.some(Boolean)).length, n), n => tr('모험 {0}가지를 해내면 드려요.', n)],
@@ -146,6 +146,8 @@ export function makeVillage(c) {
     derby: [n => tr('방울 대회 1등 {0}/{1}', S.derby?.w || 0, n), n => tr('방울 대회에서 1등을 {0}번 하면 드려요.', n)],
     bday: [n => tr('생일잔치 {0}/{1}', S.party?.n || 0, n), n => tr('생일잔치를 {0}번 열면 드려요.', n)],
     wish: [n => tr('모래 놀이터 친구 바람 {0}/{1}', S.box?.sand?.n || 0, n), n => tr('「졸졸 물길」의 내 모래 놀이터에서 바람을 {0}가지 들어주면 드려요.', n)],
+    shell: [n => tr('조개 도감 {0}', `${size(S.wild?.sh)}/${n}`), n => tr('조개 바닷가에서 조개를 {0}가지 모으면 드려요.', n)],
+    wild: [n => n === 'all' ? tr('마음 꽃 {0}', `${['sea', 'gem', 'wind', 'bee'].filter(k => S.wild?.st?.[k] >= 4).length}/4`) : tr('{0}의 마음 꽃', tr(WILD[n])), n => n === 'all' ? tr('바깥 땅 네 곳의 마음 새싹을 모두 꽃피우면 드려요.') : tr('{0}의 마음 새싹을 꽃피우면 드려요.', tr(WILD[n]))],
     toy: [() => tr('인형 뽑기에서 뽑기'), () => tr('놀이동산의 인형 뽑기에서 뽑을 수 있어요.')], lost: [() => tr('콩알 대모험에서 찾기'), () => tr('「콩알 대모험」의 숨은 샛길에 있어요.')], tale: [() => tr('이야기책 선물'), n => tr('이야기책에서 「{0}」 결말을 보면 드려요.', ENDS[n].name)],
   }, gift = (adv, i) => { const [p, n] = adv.split(':'), A = c.ADV[adv]; return n && GIFT[p] ? GIFT[p][i](n) : !A ? tr('선물이에요!') : i ? tr('깜짝 모험 「{0}」에서 별 셋을 받으면 드려요.', tr(A.name)) : tr('「{0}」 선물', tr(A.name)); };
   function html() {
