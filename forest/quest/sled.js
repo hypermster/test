@@ -67,7 +67,7 @@ export default function start(c) {
       draw(dt); far.to(h.x, el(me.s) - 6, h.z); ST.step(dt, T, { x: h.x, y: h.y + .7, z: h.z }, 1.25, 1.9); if (h.m) h.m.g.visible = !(me.inv > .3 && Math.sin(T * 38) > .35);
       if (!done) { rank = place(); c.num(`<span>${c.icon('crown')}${tr('{0}등', rank)}</span>`); c.time(1 - me.s / LEN); }
     },
-    view(l, e, tall) { const s = me.s, d = tall ? 9.6 : 7.6, u = tall ? 5.6 : 4; e.set(mix(cx(s - 3), cx(s), .5) + me.o * .7, el(s) + u + me.y * .35, -s + d); l.set(cx(s + 8) + me.o * .55, el(s + 8) + .6 + me.y * .3, -s - 8); },
+    view(l, e, tall) { const s = me.s, d = tall ? 11.4 : 9.2, u = tall ? 6.6 : 4.8; e.set(mix(cx(s - 3), cx(s), .5) + me.o * .7, el(s) + u + me.y * .35, -s + d); l.set(cx(s + 8) + me.o * .55, el(s + 8) + .6 + me.y * .3, -s - 8); },
     pose(m) { ride(m, 0, done || me.y > .6); },
     bot() { if (done) return {}; let to = me.o; const S = me.s, near = items.filter(q => q.s > S + 1 && q.s < S + 15 && SIZE[q.k]), good = items.find(q => q.s > S + 2 && q.s < S + 22 && q.k === 'boost' && !q.off); if (good) to = good.o; const free = o => near.every(q => Math.abs(q.o - o) > SIZE[q.k][0] + .75); if (!free(to)) { let b = 99; for (let o = -3; o <= 3; o += .3) if (free(o) && Math.abs(o - me.o) < b) { b = Math.abs(o - me.o); to = o; } } const hit = near.find(q => q.s - S < me.v * .32 + 1 && Math.abs(q.o - me.o) < SIZE[q.k][0] + .5); return { x: clamp((to - me.o) * 1.4, -1, 1), fire: !!hit && hit.k !== 'snowman' && me.y <= 0 && !fired }; },
   };

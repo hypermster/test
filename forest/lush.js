@@ -5,7 +5,7 @@ import { life, LIFE } from './models.js';
 
 const PUSH = 6;
 export const land = { map: null, mask: null, size: 1, g: null, m: null };              // 지금 땅의 그림과 풀 자리 (흰 곳에만 풀이 난다)
-const U = { uMask: { value: null }, uMap: { value: null }, uLand: { value: 1 }, uEye: { value: new THREE.Vector2() }, uPush: { value: Array.from({ length: PUSH }, () => new THREE.Vector3(0, 0, -1)) }, uTall: { value: 1 }, uTip: { value: new THREE.Color(1.3, 1.22, .72) }, uRoot: { value: new THREE.Color(.42, .6, .56) }, uBloom: { value: Array.from({ length: 4 }, () => new THREE.Color('#fff')) }, uSheen: { value: new THREE.Vector3(1.5, 1, .5) }, uDrift: { value: 0 } };
+const U = { uMask: { value: null }, uMap: { value: null }, uLand: { value: 1 }, uEye: { value: new THREE.Vector2() }, uPush: { value: Array.from({ length: PUSH }, () => new THREE.Vector3(0, 0, -1)) }, uTall: { value: 1 }, uTip: { value: new THREE.Color(1.3, 1.22, .72) }, uRoot: { value: new THREE.Color(.42, .6, .56) }, uBloom: { value: Array.from({ length: 4 }, () => new THREE.Color('#fff')) }, uSheen: { value: new THREE.Vector3(1.5, 1, .5) }, uDrift: { value: 0 }, uLens: { value: 1 } };
 // 고리마다 [네모의 크기, 네모 하나의 잎 수, 잎의 마디, 잎의 반 너비, 나타나는 거리 둘, 사라지는 거리 둘]
 const RINGS = [[2, 200, 3, .026, -2, -1, 17, 23], [4, 230, 2, .054, 17, 23, 36, 46], [8, 280, 1, .125, 36, 46, 78, 92]], BLOOM = [4, 24, 50, 64];
 
@@ -31,12 +31,12 @@ function blooms([size, per]) {
   }
   const g = pack({ position: P, normal: N, blade: B, luck: C }, I, { position: 3, normal: 3, blade: 4, luck: 3 }); g.userData = { n: I.length / per, per }; return g;
 }
-const HEAD = `attribute vec4 blade;attribute vec2 cell;attribute vec3 luck;uniform sampler2D uMask;uniform sampler2D uMap;uniform float uLand;uniform float uTall;uniform vec2 uEye;uniform vec3 uPush[${PUSH}];uniform vec3 uWither;uniform vec3 uTip;uniform vec3 uRoot;uniform vec3 uBloom[4];uniform vec3 uSheen;uniform float uDrift;varying vec3 vTone;
+const HEAD = `attribute vec4 blade;attribute vec2 cell;attribute vec3 luck;uniform sampler2D uMask;uniform sampler2D uMap;uniform float uLand;uniform float uTall;uniform vec2 uEye;uniform float uLens;uniform vec3 uPush[${PUSH}];uniform vec3 uWither;uniform vec3 uTip;uniform vec3 uRoot;uniform vec3 uBloom[4];uniform vec3 uSheen;uniform float uDrift;varying vec3 vTone;
 float gust(vec2 q){float a=dot(q,vec2(.86,.5));return .5+.5*sin(a*.42-uTime*1.5+sin(dot(q,vec2(-.5,.86))*.23+uTime*.31)*2.1);}
 `;
 const SPOT = `
     float turnA=floor(fract(sin(dot(mod(cell,97.),vec2(12.9898,78.233)))*4375.5453)*4.)*1.5708,ca=cos(turnA),sa=sin(turnA);mat2 tm=mat2(ca,sa,-sa,ca);
-    vec2 q=cell+tm*blade.xy,uvq=vec2(q.x,-q.y)/uLand+.5;float dE=distance(q,uEye),room=texture2D(uMask,uvq).r*step(.0,.5-max(abs(uvq.x-.5),abs(uvq.y-.5)));/* 겨울: 눈이 쌓인 데는 풀이 묻히고, 군데군데 서리 풀이 올라온다 */ if(uDrift>0.)room*=mix(1.,smoothstep(-.3,.55,sin(q.x*.41+sin(q.y*.31)*1.6)*sin(q.y*.37+.7)+.4*sin(q.x*.93-q.y*.71)),uDrift);
+    vec2 q=cell+tm*blade.xy,uvq=vec2(q.x,-q.y)/uLand+.5;float dE=distance(q,uEye)*uLens,room=texture2D(uMask,uvq).r*step(.0,.5-max(abs(uvq.x-.5),abs(uvq.y-.5)));/* 겨울: 눈이 쌓인 데는 풀이 묻히고, 군데군데 서리 풀이 올라온다 */ if(uDrift>0.)room*=mix(1.,smoothstep(-.3,.55,sin(q.x*.41+sin(q.y*.31)*1.6)*sin(q.y*.37+.7)+.4*sin(q.x*.93-q.y*.71)),uDrift);
     float gu=gust(q),wave=(gu*gu)*(.55+.45*sin(uTime*3.1+q.x*1.3+luck.y*5.)),big=.5+.5*sin(q.x*.43+sin(q.y*.31)*2.)*sin(q.y*.37+1.);`;
 const PRESS = `float mow=1.;for(int i=0;i<${PUSH};i++){vec3 u=uPush[i];if(u.z>0.){vec2 d=q-u.xy;float k=1.-smoothstep(0.,u.z,length(d));lean+=normalize(d+.001)*k*.9;hh*=1.-.55*k;if(u.z>1.5)mow*=smoothstep(u.z*.66,u.z,length(d));}}hh*=mow;`;
 const GRAY = flat => `vTone*=mix(vec3(1.),DIM,cloudy(q));float gray=mix(${flat},dot(vTone,vec3(.3,.5,.2)),.4);vTone=mix(mix(vec3(gray),uWither*(.35+gray),.6),vTone,alive)+alive*(1.-alive)*1.5*vec3(1.,.8,.4);`;
@@ -94,12 +94,14 @@ export const thin = (k, force, how) => {
 };
 // 화면에 들어오는 네모만 고른다
 function pickCells(cam) {
-  grow(); const G = land.m; if (!G?.visible || !cam) return; box.setFromProjectionMatrix(mx.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse.copy(cam.matrixWorld).invert())); const ex = cam.position.x, ez = cam.position.z, half = land.size / 2; U.uEye.value.set(ex, ez);
+  grow(); const G = land.m; if (!G?.visible || !cam) return; box.setFromProjectionMatrix(mx.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse.copy(cam.matrixWorld).invert())); const ex = cam.position.x, ez = cam.position.z, half = land.size / 2, L = U.uLens.value; U.uEye.value.set(ex, ez);
   for (const o of G.userData.rings) {
-    const s = o.size, r = s * .72 + .6, far = Math.min(o.far.far, 95), n = Math.ceil(far / s), cx = Math.round(ex / s), cz = Math.round(ez / s), g = o.m.geometry; let a = g.attributes.cell, A = a.array, k = 0;
-    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const x = (cx + i) * s, z = (cz + j) * s, d = Math.hypot(x - ex, z - ez); if (d > far + r || d < o.near - r || Math.abs(x) > half || Math.abs(z) > half) continue; ball.center.set(x, .25, z); ball.radius = r; if (!box.intersectsSphere(ball)) continue; if (k * 2 + 2 > A.length) { const B = new Float32Array(Math.max(256, A.length * 2)); B.set(A); g.setAttribute('cell', a = new THREE.InstancedBufferAttribute(B, 2)); a.setUsage(THREE.DynamicDrawUsage); g._maxInstanceCount = undefined; A = B; } A[k * 2] = x; A[k * 2 + 1] = z; k++; }
+    const s = o.size, r = s * .72 + .6, far = Math.min(o.far.far, 95) / L, n = Math.ceil(far / s), cx = Math.round(ex / s), cz = Math.round(ez / s), g = o.m.geometry; let a = g.attributes.cell, A = a.array, k = 0;
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const x = (cx + i) * s, z = (cz + j) * s, d = Math.hypot(x - ex, z - ez); if (d > far + r || d < o.near / L - r || Math.abs(x) > half || Math.abs(z) > half) continue; ball.center.set(x, .25, z); ball.radius = r; if (!box.intersectsSphere(ball)) continue; if (k * 2 + 2 > A.length) { const B = new Float32Array(Math.max(256, A.length * 2)); B.set(A); g.setAttribute('cell', a = new THREE.InstancedBufferAttribute(B, 2)); a.setUsage(THREE.DynamicDrawUsage); g._maxInstanceCount = undefined; A = B; } A[k * 2] = x; A[k * 2 + 1] = z; k++; }
     g.instanceCount = k; o.m.visible = k > 0; a.clearUpdateRanges(); a.addUpdateRange(0, k * 2); a.needsUpdate = true;
   }
 }
+/* 넓은 렌즈로 보면 같은 거리의 풀잎이 화면에서 더 작다. 그만큼 고리들을 눈 쪽으로 당겨 잎 수를 줄인다 (34도일 때 1) */
+export const lens = fov => { U.uLens.value = Math.max(1, Math.tan(fov * Math.PI / 360) / .3057); };
 export function graze(who, cam) { U.uPush.value.forEach((u, i) => { const a = who[i]; a ? u.set(a.x, a.z, a.r || .75) : u.z = -1; }); pickCells(cam); if (breeze?.visible) blow(cam); }
 export const grassLoad = () => (land.m?.userData.rings || []).map(o => [o.m.geometry.instanceCount, o.m.geometry.instanceCount * o.m.geometry.attributes.position.count]);
