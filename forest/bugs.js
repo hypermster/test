@@ -104,7 +104,7 @@ export function makeBugs(c) {
     $('msg').classList.add('off'); const e = $('got'); e.innerHTML = `<img alt="" src="${thumb('b', b.k)}"><p><small>${first ? tr('새 곤충을 만났어요!') : tr('{0}번째 만남', V.bug[b.k])}</small><b>${tr(D[0])}</b></p><i><svg><use href="#i-star"/></svg>${n}</i>`; e.hidden = false; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); clearTimeout(got.t); got.t = setTimeout(() => e.hidden = true, 2800);
   }
   function step(dt, T, hide) {
-    if ((wait -= dt) < 0) { wait = rnd(14, 24); if (L.filter(b => !b.free).length < (where === 'home' ? 2 : 4)) wild(); }
+    if ((wait -= dt) < 0) { wait = rnd(14, 24); if (L.filter(b => !b.free).length < (where === 'home' ? 3 : 4)) wild(); }
     for (const b of [...L]) {
       const D = BUGS[b.k], air = D[4] === 'fly', d = Math.hypot(hero.x - b.x, hero.z - b.z); b.t += dt; b.m.visible = !hide;
       // 뛰어오면 놀라 달아나고, 살금살금 오거나 멈추면 마음을 놓는다

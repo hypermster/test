@@ -13,7 +13,7 @@
 //     그래서 때와 날씨마다 골라 둔 그늘의 빛깔(노을의 보랏빛 등)은 그대로이고, 자리마다 밝기와 빛깔이 달라진다.
 import * as THREE from '../vendor/three.module.min.js';
 export const BN = 256 /* 위에서 찍는 그림의 칸 수 */, MN = 128 /* 빛 지도의 칸 수: 넓게 뭉개서 쓰므로 성겨도 된다 */, BMAX = 4 /* 지도에 적는 몫의 가장 큰 값 */, TINT = .55 /* 땅 빛깔이 묻어나는 정도 (1 = 그대로) */;
-const TOP = 40, DEEP = 4, LAYER = 9, PART = 60000, WAIT = 3, FADE = .7, LOOKS = 1.5, REST = 5, MAXSIZE = 160;
+const TOP = 40, DEEP = 4, LAYER = 9, PART = 60000, WAIT = 3, FADE = .7, LOOKS = 1.5, REST = 5, MAXSIZE = 184;
 const VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 /* uL = 지도 위에서 해가 있는 쪽(x, y), 해의 기울기(tan), 해의 높이(sin). uK = 찍은 그림 한 칸의 길이(m), 지도 한 변의 길이(m) */
 const FRAG = `precision highp float;uniform sampler2D tA;uniform highp sampler2D tG,tS,tL;uniform vec3 uSun,uSky;uniform vec4 uL,uK;varying vec2 vUv;

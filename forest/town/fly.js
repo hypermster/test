@@ -8,7 +8,7 @@ import { rnd, clamp, mix, pick, RAIN } from '../quest/kit.js';
 import { SHAPES } from '../shop/base.js';
 import { hoopGeo, birdGeo, wingGeo } from './kiteart.js'; import { prizesOf } from './festkit.js';
 const { sin, cos, hypot, abs, min, max, floor, PI, atan2 } = Math, TAU = PI * 2;
-const LOW = 3.3, TOP = 12.5, N = 104, H0 = N / 2, STARS = 12, PAY = 2, BONUS = 16;
+const LOW = 3.3, TOP = 12.5, N = 176 /* 높이 지도의 칸 수: 넓어진 땅 끝(±88 m)까지 */, H0 = N / 2, STARS = 12, PAY = 2, BONUS = 16;
 /* 꾸러미 날개는 날 때 저마다 다른 반짝이가 뒤따른다 */
 const ZIP = { royal: ['heart', ['#ffd24a', '#ff9fc8', '#ffffff']], floss: ['flower', ['#ff9fc8', '#a9e0f7', '#ffe27a']], mermaid: ['drop', ['#a9e6f7', '#ffffff', '#c9b2f7']], galaxy: ['star', ['#ffe27a', '#c9b2f7', '#ffffff']] };
 export const FLIES = k => k === 'bee' || k === 'butterfly' || !!WINGY[k] || !!PACKY[k]?.fly;
